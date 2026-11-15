@@ -8,4 +8,5 @@ pydantic
 email-validator
 pyjwt
 pwdlib[argon2]
+redis
 pytest>=8.0

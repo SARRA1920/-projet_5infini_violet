@@ -1,15 +1,56 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from jwt import PyJWTError
+from redis.exceptions import RedisError
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
+    hash_password,
+    verify_password,
+)
+from app.core.token_store import (
+    consume_refresh_token,
+    revoke_all_user_tokens,
+    store_refresh_token,
+)
 from app.models.models import Portfolio, User, UserRole
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserPublic
+from app.schemas.auth import (
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+    UserPublic,
+)
+from app.services.audit import AuditOp, log_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _auth_unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Service d'authentification momentanément indisponible",
+    )
+
+
+def _issue_tokens(user: User) -> TokenResponse:
+    """Émet une paire access token (15 min) + refresh token (7 jours, enregistré dans Redis)."""
+    refresh_token = create_refresh_token(user.id)
+    jti = decode_refresh_token(refresh_token)["jti"]
+    try:
+        store_refresh_token(user.id, jti)
+    except RedisError:
+        raise _auth_unavailable()
+    return TokenResponse(
+        access_token=create_access_token(user.id, user.role.value),
+        refresh_token=refresh_token,
+    )
 
 
 @router.post("/register", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
@@ -50,15 +91,60 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)):
-    """Vérifie e-mail et mot de passe, puis renvoie un jeton JWT."""
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    """Vérifie e-mail et mot de passe, puis renvoie un access token et un refresh token."""
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if user is None or not verify_password(body.password, user.hashed_password):
+        # On garde l'e-mail saisi (utile pour repérer une attaque), jamais le mot de passe.
+        log_event(
+            AuditOp.LOGIN_FAILED,
+            user_id=user.id if user else None,
+            details={"email": body.email.lower()},
+            request=request,
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou mot de passe incorrect",
         )
-    return TokenResponse(access_token=create_access_token(user.id, user.role.value))
+
+    tokens = _issue_tokens(user)
+    log_event(AuditOp.LOGIN, user_id=user.id, request=request)
+    return tokens
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(body: RefreshRequest, request: Request, db: Session = Depends(get_db)):
+    """Échange un refresh token contre une nouvelle paire. L'ancien devient inutilisable (rotation)."""
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Refresh token invalide ou expiré",
+    )
+    try:
+        payload = decode_refresh_token(body.refresh_token)
+        user_id = int(payload["sub"])
+        jti = payload["jti"]
+    except (PyJWTError, KeyError, ValueError):
+        raise unauthorized
+
+    try:
+        consumed = consume_refresh_token(user_id, jti)
+        if not consumed:
+            # Jeton valide mais déjà utilisé ou révoqué : réutilisation suspecte,
+            # on coupe toutes les sessions de cet utilisateur.
+            revoke_all_user_tokens(user_id)
+    except RedisError:
+        raise _auth_unavailable()
+
+    if not consumed:
+        log_event(AuditOp.REFRESH_REUSE, user_id=user_id, request=request)
+        raise unauthorized
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise unauthorized
+
+    # Le rôle est relu en base : un changement de rôle s'applique au prochain renouvellement.
+    return _issue_tokens(user)
 
 
 @router.get("/me", response_model=UserPublic)
