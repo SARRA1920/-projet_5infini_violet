@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.core.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, limiter
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -54,7 +55,8 @@ def _issue_tokens(user: User) -> TokenResponse:
 
 
 @router.post("/register", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
-def register(body: RegisterRequest, db: Session = Depends(get_db)):
+@limiter.limit(REGISTER_LIMIT)
+def register(body: RegisterRequest, request: Request, db: Session = Depends(get_db)):
     """Crée un compte et son portefeuille (100 000 de cash)."""
     email = body.email.lower()
     username = body.username.strip()
@@ -91,6 +93,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit(LOGIN_LIMIT)
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """Vérifie e-mail et mot de passe, puis renvoie un access token et un refresh token."""
     user = db.scalar(select(User).where(User.email == body.email.lower()))

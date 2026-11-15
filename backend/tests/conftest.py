@@ -1,5 +1,8 @@
 """Pytest fixtures: in-memory SQLite database + seed data."""
 import pytest
+import os
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+
 from datetime import date
 from decimal import Decimal
 

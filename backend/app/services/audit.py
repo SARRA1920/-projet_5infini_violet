@@ -20,6 +20,7 @@ class AuditOp:
     ORDER_SELL = "ORDER_SELL"
     ADMIN_CONFIG_CHANGE = "ADMIN_CONFIG_CHANGE"
     REFRESH_REUSE = "REFRESH_REUSE"
+    RATE_LIMITED = "RATE_LIMITED"
 
 
 # Toute clé qui contient l'un de ces mots est masquée dans les détails.

@@ -9,4 +9,5 @@ email-validator
 pyjwt
 pwdlib[argon2]
 redis
+slowapi
 pytest>=8.0
