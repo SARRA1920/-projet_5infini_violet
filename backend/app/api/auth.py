@@ -77,6 +77,7 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
         username=username,
         hashed_password=hash_password(body.password),
         role=UserRole.USER,
+        phone_number=body.phone_number,  # chiffré automatiquement par le type EncryptedString
     )
     user.portfolios.append(Portfolio())
     db.add(user)

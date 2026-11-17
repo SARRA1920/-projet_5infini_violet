@@ -10,4 +10,5 @@ pyjwt
 pwdlib[argon2]
 redis
 slowapi
+cryptography
 pytest>=8.0
