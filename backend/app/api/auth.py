@@ -111,6 +111,15 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
             detail="E-mail ou mot de passe incorrect",
         )
 
+    # Le blocage n'est signalé qu'après un mot de passe correct : on ne révèle pas
+    # l'état d'un compte à quelqu'un qui ne connaît pas ses identifiants.
+    if user.is_blocked:
+        log_event(AuditOp.LOGIN_BLOCKED, user_id=user.id, request=request)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Ce compte est bloqué. Contactez un administrateur.",
+        )
+
     tokens = _issue_tokens(user)
     log_event(AuditOp.LOGIN, user_id=user.id, request=request)
     return tokens
@@ -146,6 +155,11 @@ def refresh(body: RefreshRequest, request: Request, db: Session = Depends(get_db
     user = db.get(User, user_id)
     if user is None:
         raise unauthorized
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Ce compte est bloqué. Contactez un administrateur.",
+        )
 
     # Le rôle est relu en base : un changement de rôle s'applique au prochain renouvellement.
     return _issue_tokens(user)

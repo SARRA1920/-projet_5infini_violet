@@ -16,6 +16,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -56,6 +57,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True)
     hashed_password: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.USER)
+    # Compte bloqué par un administrateur : refusé au login, au refresh et sur toutes les routes
+    is_blocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # Formation : niveau issu du QCM d'entrée (debutant / intermediaire / pro)
     level: Mapped[str | None] = mapped_column(String(20), nullable=True)
