@@ -59,8 +59,8 @@ export default function AdminLayout() {
       </nav>
       <div className="admin-body">
         <p className="admin-note">
-          Aperçu statique : les boutons modifient l'écran, rien n'est enregistré
-          en base.
+          La page Utilisateurs est connectée à la base ; les autres pages sont
+          des aperçus statiques.
         </p>
         <Outlet />
       </div>
