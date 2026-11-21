@@ -1,6 +1,6 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -16,6 +16,7 @@ from app.schemas.trading import (
     RiskOut,
     TransactionOut,
 )
+from app.services.audit import AuditOp, log_event
 from app.services.prices import PriceUnavailableError, get_current_price
 from app.services.risk import (
     INITIAL_CASH,
@@ -76,6 +77,7 @@ def _transaction_out(transaction: Transaction) -> TransactionOut:
 @router.post("/orders", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
 def create_order(
     body: OrderRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -99,7 +101,24 @@ def create_order(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     db.commit()
     db.refresh(transaction)
-    return _transaction_out(transaction)
+    result = _transaction_out(transaction)
+
+    # Audit : on ne trace que les ordres réellement exécutés (après le commit).
+    log_event(
+        AuditOp.ORDER_BUY if transaction.side == TransactionSide.BUY else AuditOp.ORDER_SELL,
+        user_id=current_user.id,
+        details={
+            "transaction_id": transaction.id,
+            "symbol": result.symbol,
+            "quantity": transaction.quantity,
+            "price": transaction.price,
+            "stop_loss": transaction.stop_loss,
+            "take_profit": transaction.take_profit,
+            "realized_pnl": transaction.realized_pnl,
+        },
+        request=request,
+    )
+    return result
 
 
 @router.post("/orders/preview", response_model=OrderPreviewOut)

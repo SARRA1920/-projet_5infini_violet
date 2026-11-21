@@ -11,4 +11,5 @@ pwdlib[argon2]
 redis
 slowapi
 cryptography
+httpx2
 pytest>=8.0
