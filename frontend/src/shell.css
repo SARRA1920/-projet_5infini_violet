@@ -471,34 +471,136 @@
 }
 
 .data-table {
+  --g-actions: #2f7cf6;
+  --g-devises: #38bdf8;
+  --g-matieres: #e0a93a;
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin-top: 0.6rem;
 }
 
 .data-table th {
-  color: #8ea0b8;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  color: #7c8aa3;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   text-align: left;
   text-transform: uppercase;
+  padding: 0 0.7rem 0.6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.data-table th,
 .data-table td {
-  padding: 0.75rem 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.7rem 0.7rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  vertical-align: middle;
 }
 
-.data-table td strong,
-.data-table td span {
+.data-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.data-table th:not(:first-child),
+.data-table td:not(:first-child) {
+  text-align: right;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: #c3cde0;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  text-align: right;
+  font-family: inherit;
+}
+
+/* Instrument : avatar colore par classe d'actif + nom / code */
+.instrument {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.instrument-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--g, rgba(255, 255, 255, 0.18));
+  background: color-mix(in srgb, var(--g, #7c8aa3) 14%, transparent);
+  color: var(--g, #c3cde0);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.instrument-id {
+  min-width: 0;
+}
+
+.instrument-id strong {
   display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
-.data-table td span {
-  color: #8ea0b8;
-  font-size: 0.78rem;
+.instrument-id span {
+  display: block;
+  margin-top: 0.1rem;
+  color: #65728a;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+}
+
+.data-table td.price strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #e8eef8;
+}
+
+.trend-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.trend-value::before {
+  font-size: 0.68em;
+}
+
+.trend-value.up {
+  color: #3dd68c;
+}
+
+.trend-value.up::before {
+  content: "▲";
+}
+
+.trend-value.down {
+  color: #ff5d73;
+}
+
+.trend-value.down::before {
+  content: "▼";
+}
+
+.data-table .spark {
+  display: block;
+  margin-left: auto;
 }
 
 .empty-panel {

@@ -8,8 +8,19 @@ pydantic
 email-validator
 pyjwt
 pwdlib[argon2]
+pytest>=8.0
+numpy
+scipy
+httpx
+# --- Module Sécurité (rate limiting, refresh tokens, chiffrement, tests) ---
 redis
 slowapi
 cryptography
 httpx2
-pytest>=8.0
+bandit
+# --- Module IA (prédiction, sentiment, agent) ---
+scikit-learn>=1.4
+pandas>=2.0
+joblib>=1.3
+vaderSentiment>=3.3
+apscheduler
