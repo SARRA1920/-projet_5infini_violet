@@ -31,6 +31,7 @@ export default function PredictionPage() {
   const [data, setData] = useState(null);
   const [featureImp, setFeatureImp] = useState(null);
   const [diag, setDiag] = useState(null);
+  const [precisionData, setPrecisionData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,6 +42,7 @@ export default function PredictionPage() {
     setData(null);
     setFeatureImp(null);
     setDiag(null);
+    setPrecisionData(null);
     try {
       const result = await iaApi(`/predict/${symbol.toUpperCase()}`, { horizon });
       setData(result);
@@ -52,6 +54,11 @@ export default function PredictionPage() {
       iaApi(`/diagnostics/${symbol.toUpperCase()}`, { horizon })
         .then(setDiag)
         .catch(() => setDiag(null));
+      // Précision passée de ce symbole : chaque prédiction est loguée puis
+      // confrontée au prix réel à J+horizon (mesure construite dans le temps).
+      iaApi("/precision", { symbol: symbol.toUpperCase() })
+        .then(setPrecisionData)
+        .catch(() => setPrecisionData(null));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -322,6 +329,90 @@ export default function PredictionPage() {
                   </p>
                 </div>
               </div>
+            </div>
+          )}
+          {precisionData && (
+            <div className="ia-precision">
+              <h3>Précision des prédictions passées</h3>
+              <p className="ia-chart-note">
+                Chaque prédiction affichée est conservée, puis confrontée au prix
+                réel à J+horizon dès qu'il existe en base. Le taux de réussite
+                mesure la <em>direction</em> (signe prédit vs signe réel) — pas le
+                niveau au centime près. La mesure se construit au fil des jours :
+                elle est vide au début, c'est normal et c'est honnête.
+              </p>
+              {precisionData.n_resolved === 0 ? (
+                <p className="banner">
+                  Aucune prédiction résolue pour l'instant
+                  {precisionData.n_logged > 0
+                    ? ` (${precisionData.n_logged} loguée(s), dont ${precisionData.n_pending} en attente d'échéance).`
+                    : " — la première prédiction vient d'être loguée."}{" "}
+                  Revenez dans quelques jours : les statistiques se constituent
+                  toutes seules.
+                </p>
+              ) : (
+                <>
+                  <div className="ia-metrics">
+                    <div className="metric">
+                      <span className="metric-label">Réussite directionnelle</span>
+                      <strong className="metric-value">
+                        {precisionData.hit_rate !== null
+                          ? fmtPct(precisionData.hit_rate)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className="metric">
+                      <span className="metric-label">Erreur moy. absolue</span>
+                      <strong className="metric-value">
+                        {precisionData.mean_abs_error !== null
+                          ? fmtPct(precisionData.mean_abs_error)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className="metric">
+                      <span className="metric-label">IC (Spearman)</span>
+                      <strong className="metric-value">
+                        {precisionData.information_coefficient !== null
+                          ? `${precisionData.information_coefficient >= 0 ? "+" : ""}${precisionData.information_coefficient.toFixed(2)}`
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className="metric">
+                      <span className="metric-label">Prédictions résolues</span>
+                      <strong className="metric-value">
+                        {precisionData.n_resolved} / {precisionData.n_logged}
+                      </strong>
+                    </div>
+                  </div>
+                  <table className="diag-table precision-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Horizon</th>
+                        <th>Prédit</th>
+                        <th>Réel</th>
+                        <th>Direction</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {precisionData.recent
+                        .filter((r) => r.resolved)
+                        .slice(0, 5)
+                        .map((r) => (
+                          <tr key={r.id}>
+                            <td>{r.price_date}</td>
+                            <td>J+{r.horizon}</td>
+                            <td className={toneOf(r.predicted_return)}>{fmtPct(r.predicted_return)}</td>
+                            <td className={toneOf(r.actual_return)}>{fmtPct(r.actual_return)}</td>
+                            <td className={r.correct ? "up" : "down"}>
+                              {r.correct ? "✓ correcte" : "✗ incorrecte"}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
             </div>
           )}
         </div>

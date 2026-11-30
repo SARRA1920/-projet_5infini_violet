@@ -746,3 +746,99 @@
 }
 .diag-ic-list strong.up { color: #2ee6a8; }
 .diag-ic-list strong.down { color: #ff5d73; }
+
+/* ---------------------------------------------------------------------------
+   v4 — Stratégie nommée de l'agent (cahier §3.4)
+   --------------------------------------------------------------------------- */
+.agent-strategy {
+  margin-top: 0.9rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-left: 4px solid #22d3ee;
+  border-radius: 12px;
+  background: rgba(34, 211, 238, 0.07);
+}
+.agent-strategy .strategy-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #93a0b5;
+  margin-bottom: 0.2rem;
+}
+.agent-strategy .strategy-name {
+  font-size: 1.05rem;
+  color: #e8eef8;
+}
+.agent-strategy .strategy-detail {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #b6c2d4;
+}
+
+/* ---------------------------------------------------------------------------
+   v4 — Précision des prédictions passées (page Prédiction)
+   --------------------------------------------------------------------------- */
+.ia-precision {
+  margin-top: 1.4rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(21, 26, 36, 0.55);
+}
+.ia-precision h3 {
+  margin: 0 0 0.4rem;
+}
+.ia-precision .ia-metrics {
+  margin: 0.8rem 0;
+}
+.precision-table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.precision-table td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e8eef8;
+}
+.precision-table td.up { color: #2ee6a8; }
+.precision-table td.down { color: #ff5d73; }
+
+/* ---------------------------------------------------------------------------
+   v4 — Corrélation sentiment ↔ rendements (page Sentiment)
+   --------------------------------------------------------------------------- */
+.ia-corr {
+  margin-top: 1.2rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(21, 26, 36, 0.55);
+}
+.ia-corr h3 {
+  margin: 0 0 0.6rem;
+}
+.corr-points {
+  list-style: none;
+  margin: 0.7rem 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.corr-points li {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 1fr 1fr;
+  gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #b6c2d4;
+}
+.corr-points li .up { color: #2ee6a8; }
+.corr-points li .down { color: #ff5d73; }
+@media (max-width: 560px) {
+  .corr-points li {
+    grid-template-columns: 1fr 1fr;
+  }
+}

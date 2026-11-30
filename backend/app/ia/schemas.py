@@ -66,6 +66,10 @@ class AgentDecisionOut(BaseModel):
     threshold: float = Field(
         0.25, description="Seuil de décision utilisé (affiché tel quel par le frontend)"
     )
+    # Cahier des charges §3.4 : « propose une stratégie adaptée aux conditions
+    # du marché » — nom lisible + explication en une phrase.
+    strategy: str = Field("", description="Nom de la stratégie adaptée au régime de marché")
+    strategy_detail: str = Field("", description="Explication de la stratégie en une phrase")
 
 
 class RetrainOut(BaseModel):
@@ -220,3 +224,120 @@ class NewsFeedOut(BaseModel):
 
     updated_at: str = Field(..., description="Horodatage de l'agrégation (ISO 8601)")
     items: list[NewsItemOut]
+
+
+# ---------------------------------------------------------------------------
+# Suivi de précision des prédictions (precision.py)
+# ---------------------------------------------------------------------------
+
+
+class PrecisionRowOut(BaseModel):
+    """Une prédiction loguée (résolue si le prix réel J+horizon est connu)."""
+
+    id: str
+    symbol: str
+    horizon: int
+    price_date: str = Field(..., description="Date du cours au moment de la prédiction (ISO)")
+    created_at: str = Field(..., description="Horodatage du log (ISO 8601)")
+    predicted_return: float
+    last_close: float
+    resolved: bool = Field(..., description="Le rendement réel a-t-il été mesuré ?")
+    actual_return: float | None = Field(None, description="Rendement réel mesuré, si résolue")
+    correct: bool | None = Field(
+        None, description="Signe prédit == signe réel ? (None : prédiction sans direction)"
+    )
+
+
+class PrecisionSymbolOut(BaseModel):
+    """Taux de réussite d'un actif (par symbole)."""
+
+    symbol: str
+    n_resolved: int
+    hit_rate: float | None
+
+
+class PrecisionOut(BaseModel):
+    """Statistiques de précision des prédictions passées.
+
+    « Votre IA est fiable à combien ? » : hit_rate (réussite directionnelle),
+    erreur moyenne absolue, IC (Spearman prédit/réel) et détail par actif.
+    """
+
+    symbol: str | None = Field(None, description="Filtre éventuel par symbole")
+    horizon: int | None = None
+    n_logged: int = Field(..., description="Prédictions loguées (filtre appliqué)")
+    n_resolved: int = Field(..., description="Prédictions résolues contre les cours réels")
+    n_pending: int = Field(..., description="Prédictions en attente d'échéance")
+    hit_rate: float | None = Field(
+        None, description="Part de directions correctes (résolues avec direction)"
+    )
+    mean_abs_error: float | None = Field(
+        None, description="Erreur moyenne absolue |prédit − réel| (fraction)"
+    )
+    information_coefficient: float | None = Field(
+        None, description="Spearman(prédit, réel) — ≥ 5 résolues requises"
+    )
+    avg_predicted: float | None = None
+    avg_actual: float | None = None
+    by_symbol: list[PrecisionSymbolOut]
+    recent: list[PrecisionRowOut] = Field(
+        default_factory=list, description="30 dernières prédictions, plus récentes d'abord"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Corrélation sentiment ↔ rendements (correlation.py)
+# ---------------------------------------------------------------------------
+
+
+class CorrelationPointOut(BaseModel):
+    """Un jour commun : score moyen des news du jour et rendement du jour."""
+
+    day: str
+    sentiment: float
+    ret: float
+    n_headlines: int
+
+
+class CorrelationOut(BaseModel):
+    """Corrélation concomitante sentiment des news ↔ rendement réel d'un actif."""
+
+    symbol: str
+    pearson: float | None
+    spearman: float | None
+    n_days: int = Field(..., description="Jours communs news + cours analysés")
+    sufficient: bool = Field(..., description="Assez de points pour une corrélation ?")
+    note: str = Field(..., description="Lecture honnête du résultat (limitations incluses)")
+    points: list[CorrelationPointOut]
+
+
+# ---------------------------------------------------------------------------
+# Résumé quotidien du fil d'actualités (news_feed.news_digest)
+# ---------------------------------------------------------------------------
+
+
+class DigestThemeOut(BaseModel):
+    """Un thème métier détecté dans le fil et le nombre de titres concernés."""
+
+    theme: str
+    count: int
+
+
+class NewsDigestOut(BaseModel):
+    """Résumé du jour du fil d'actualités (extraction pure, hors-ligne)."""
+
+    symbol: str | None
+    scope: str = Field(..., description="'pour AAPL' | 'sur le marché' (portée réelle)")
+    total: int
+    positif: int
+    negatif: int
+    neutre: int
+    themes: list[DigestThemeOut]
+    top_positive: list[NewsItemOut] = Field(
+        default_factory=list, description="Titres les plus positifs (≤ 2)"
+    )
+    top_negative: list[NewsItemOut] = Field(
+        default_factory=list, description="Titres les plus négatifs (≤ 2)"
+    )
+    summary: str = Field(..., description="Paragraphe de synthèse en français")
+    generated_at: str

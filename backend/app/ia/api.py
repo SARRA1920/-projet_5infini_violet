@@ -5,15 +5,18 @@ utilisent le pool de threads de FastAPI (les calculs scikit-learn sont
 synchrones et ne bloquent pas la boucle d'événements).
 
 Routes :
-- GET  /api/ia/predict/{symbol}?horizon=5   → prédiction de cours
+- GET  /api/ia/predict/{symbol}?horizon=5   → prédiction de cours (loguée pour le suivi de précision)
 - GET  /api/ia/sentiment/{symbol}           → sentiment des actualités (titres filtrés)
 - POST /api/ia/sentiment/analyze            → analyse d'un texte libre (FR/EN)
-- GET  /api/ia/agent/{symbol}?horizon=5     → décision de l'agent de trading
+- GET  /api/ia/agent/{symbol}?horizon=5     → décision de l'agent de trading (+ stratégie nommée)
 - GET  /api/ia/backtest/{symbol}            → backtest walk-forward (sans fuite de données)
 - GET  /api/ia/diagnostics/{symbol}         → diagnostic du modèle (IC, biais, calibration)
+- GET  /api/ia/precision?symbol=&horizon=   → précision des prédictions passées (réussite, IC)
+- GET  /api/ia/correlation/{symbol}         → corrélation sentiment des news vs rendements
 - POST /api/ia/retrain/{symbol}?horizon=5   → réentraîner le modèle
 - GET  /api/ia/status                       → état du module (scikit-learn dispo ?)
 - GET  /api/ia/news/live?limit=20           → fil d'actualités en direct (pop-ups)
+- GET  /api/ia/news/digest?symbol=          → résumé quotidien du fil (extraction FR)
 """
 
 from datetime import datetime
@@ -31,6 +34,8 @@ from . import prediction as pred
 from . import sentiment as sent
 from . import agent as agent_mod
 from . import news_feed
+from . import precision as precision_mod
+from . import correlation as correlation_mod
 from .schemas import (
     AgentDecisionOut,
     AgentReasonOut,
@@ -38,13 +43,20 @@ from .schemas import (
     BacktestOut,
     BacktestTradeOut,
     CalibrationBucketOut,
+    CorrelationOut,
+    CorrelationPointOut,
     DiagnosticsOut,
+    DigestThemeOut,
     FeatureICOut,
     FeatureImportanceItemOut,
     FeatureImportanceOut,
     HeadlineSentimentOut,
+    NewsDigestOut,
     NewsFeedOut,
     NewsItemOut,
+    PrecisionOut,
+    PrecisionRowOut,
+    PrecisionSymbolOut,
     PredictionOut,
     RetrainOut,
     SentimentOut,
@@ -89,6 +101,12 @@ def predict(
         result = pred.predict(db, symbol, horizon=horizon)
     except ValueError as e:
         raise _bad_request(str(e))
+    # Suivi de précision : la prédiction est loguée pour être résolue plus
+    # tard contre le prix réel à J+horizon (une ligne max par jour/symbole/
+    # horizon). Jamais d'échec de /predict à cause du suivi.
+    precision_mod.log_prediction(
+        db, symbol, horizon, result.predicted_return, result.last_close
+    )
     return PredictionOut(
         symbol=result.symbol,
         horizon=result.horizon,
@@ -175,6 +193,8 @@ def agent_decision(
         predicted_return=decision.predicted_return,
         horizon=decision.horizon,
         threshold=decision.threshold,
+        strategy=decision.strategy,
+        strategy_detail=decision.strategy_detail,
         reasons=[
             AgentReasonOut(
                 signal=r.signal, detail=r.detail, contribution=r.contribution
@@ -309,6 +329,139 @@ def news_live(
             )
             for i in items
         ],
+    )
+
+
+@router.get("/precision", response_model=PrecisionOut)
+def precision(
+    symbol: str | None = Query(None, description="Filtrer sur un actif (ex : AAPL)"),
+    horizon: int | None = Query(None, ge=1, le=30, description="Filtrer sur un horizon"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Précision des prédictions passées : « votre IA est fiable à combien ? ».
+
+    Chaque appel à /predict est logué ; dès que le cours réel à J+horizon
+    existe en base, la prédiction est **résolue** (rendement réel, direction
+    correcte). Cette route résout d'abord les prédictions arrivées à échéance,
+    puis agrège : taux de réussite directionnel (hit_rate), erreur moyenne
+    absolue, IC de Spearman prédit/réel et répartition par actif. Le filtre
+    `symbol`/`horizon` est optionnel.
+    """
+    stats = precision_mod.precision_stats(db, symbol=symbol, horizon=horizon)
+    return PrecisionOut(
+        symbol=stats["symbol"],
+        horizon=stats["horizon"],
+        n_logged=stats["n_logged"],
+        n_resolved=stats["n_resolved"],
+        n_pending=stats["n_pending"],
+        hit_rate=stats["hit_rate"],
+        mean_abs_error=stats["mean_abs_error"],
+        information_coefficient=stats["information_coefficient"],
+        avg_predicted=stats["avg_predicted"],
+        avg_actual=stats["avg_actual"],
+        by_symbol=[
+            PrecisionSymbolOut(
+                symbol=b["symbol"], n_resolved=b["n_resolved"], hit_rate=b["hit_rate"]
+            )
+            for b in stats["by_symbol"]
+        ],
+        recent=[
+            PrecisionRowOut(
+                id=r.get("id", ""),
+                symbol=r.get("symbol", ""),
+                horizon=r.get("horizon", 0),
+                price_date=r.get("price_date", ""),
+                created_at=r.get("created_at", ""),
+                predicted_return=r.get("predicted_return", 0.0),
+                last_close=r.get("last_close", 0.0),
+                resolved=r.get("actual_return") is not None,
+                actual_return=r.get("actual_return"),
+                correct=r.get("correct"),
+            )
+            for r in stats["recent"]
+        ],
+    )
+
+
+@router.get("/correlation/{symbol}", response_model=CorrelationOut)
+def correlation(
+    symbol: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Corrélation sentiment des news ↔ rendement réel, actif par actif.
+
+    Pour chaque jour commun entre les titres de news datés (flux RSS de
+    l'actif, filtrés par alias) et les cours en base : score moyen de
+    sentiment du jour et rendement du jour. Pearson + Spearman sur ces
+    points, avec une lecture honnête : la relation est **concomitante**
+    (le sentiment capte l'information du jour) — la valeur prédictive se
+    mesure au backtest et à la page Précision.
+    """
+    try:
+        result = correlation_mod.sentiment_return_correlation(db, symbol)
+    except ValueError as e:
+        raise _bad_request(str(e))
+    return CorrelationOut(
+        symbol=result.symbol,
+        pearson=result.pearson,
+        spearman=result.spearman,
+        n_days=result.n_days,
+        sufficient=result.sufficient,
+        note=result.note,
+        points=[
+            CorrelationPointOut(
+                day=p.day, sentiment=p.sentiment, ret=p.ret, n_headlines=p.n_headlines
+            )
+            for p in result.points
+        ],
+    )
+
+
+@router.get("/news/digest", response_model=NewsDigestOut)
+def news_digest_route(
+    symbol: str | None = Query(None, description="Résumer seulement un actif (ex : AAPL)"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Résumé quotidien du fil d'actualités (extraction pure, hors-ligne).
+
+    Construit à partir du fil déjà agrégé (aucun appel réseau nouveau) :
+    décompte positif/négatif/neutre, thèmes dominants (résultats, analystes,
+    macro, M&A, régulation, produits), titres extrêmes et paragraphe de
+    synthèse en français. Sans `symbol`, la portée est le marché entier ;
+    avec `symbol`, seuls les titres de l'actif — avec repli transparent sur
+    le fil global si l'actif n'a pas de titres propres aujourd'hui.
+    """
+    items = news_feed.live_news(db, limit=20)
+    digest = news_feed.news_digest(items, symbol=symbol)
+    return NewsDigestOut(
+        symbol=digest.symbol,
+        scope=digest.scope,
+        total=digest.total,
+        positif=digest.n_positive,
+        negatif=digest.n_negative,
+        neutre=digest.n_neutral,
+        themes=[DigestThemeOut(theme=t, count=c) for t, c in digest.themes],
+        top_positive=[
+            NewsItemOut(
+                id=i.id, title=i.title, link=i.link, symbols=i.symbols, score=i.score,
+                label=i.label, source=i.source,
+                published=i.published.isoformat() if i.published else None,
+            )
+            for i in digest.top_positive
+        ],
+        top_negative=[
+            NewsItemOut(
+                id=i.id, title=i.title, link=i.link, symbols=i.symbols, score=i.score,
+                label=i.label, source=i.source,
+                published=i.published.isoformat() if i.published else None,
+            )
+            for i in digest.top_negative
+        ],
+        summary=digest.summary,
+        generated_at=digest.generated_at,
     )
 
 
