@@ -62,12 +62,28 @@ export default function NewsFeed() {
   const [seen, setSeen] = useState(loadSeen);
   const [panelOpen, setPanelOpen] = useState(false);
   const [popup, setPopup] = useState(null);
+  const [digest, setDigest] = useState(null);
   const cooldownUntil = useRef(0);
 
   // Première apparition : on laisse le temps à la page de se poser.
   useEffect(() => {
     cooldownUntil.current = Date.now() + FIRST_POPUP_DELAY_MS;
   }, []);
+
+  // Résumé IA du fil : récupéré quand le panneau s'ouvre (extraction
+  // pure côté backend — aucun appel réseau supplémentaire).
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    let cancelled = false;
+    iaApi("/news/digest")
+      .then((d) => {
+        if (!cancelled) setDigest(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [panelOpen]);
 
   const refresh = useCallback(async () => {
     try {
@@ -192,6 +208,22 @@ export default function NewsFeed() {
               </button>
             </div>
           </header>
+          {digest && (
+            <div className="nf-digest">
+              <span className="nf-digest-title">Résumé IA — {digest.scope}</span>
+              <p className="nf-digest-text">{digest.summary}</p>
+              <div className="nf-digest-chips">
+                <em className="up">{digest.positif} positif(s)</em>
+                <em className="down">{digest.negatif} négatif(s)</em>
+                <em>{digest.neutre} neutre(s)</em>
+                {digest.themes.slice(0, 3).map((t) => (
+                  <em key={t.theme}>
+                    {t.theme} ({t.count})
+                  </em>
+                ))}
+              </div>
+            </div>
+          )}
           <ul className="nf-list">
             {items.length === 0 && (
               <li className="nf-empty">

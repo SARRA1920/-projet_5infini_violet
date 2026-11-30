@@ -265,3 +265,48 @@
     width: calc(100vw - 1.8rem);
   }
 }
+
+/* Résumé IA du fil (v4) : en-tête du panneau Actus. */
+.nf-digest {
+  margin: 0.6rem 0.9rem 0.3rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 10px;
+  background: rgba(34, 211, 238, 0.06);
+}
+.nf-digest-title {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #22d3ee;
+  margin-bottom: 0.25rem;
+}
+.nf-digest-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #d6deea;
+}
+.nf-digest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.nf-digest-chips em {
+  font-style: normal;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #b6c2d4;
+}
+.nf-digest-chips em.up {
+  border-color: rgba(46, 230, 168, 0.45);
+  color: #2ee6a8;
+}
+.nf-digest-chips em.down {
+  border-color: rgba(255, 93, 115, 0.45);
+  color: #ff5d73;
+}

@@ -297,3 +297,142 @@ def live_news(db: Session, limit: int = 20) -> list[NewsItem]:
 
     _FEED_CACHE = (now, items)
     return items[:limit]
+
+
+# ---------------------------------------------------------------------------
+# Résumé quotidien (digest) : extraction **pure** du fil — aucun LLM externe,
+# aucune dépendance réseau supplémentaire. Le « résumé » est construit à
+# partir de ce que le module IA sait déjà faire : compter, classer par
+# sentiment, détecter les thèmes par lexique, extraire les titres dominants.
+# ---------------------------------------------------------------------------
+
+# Thèmes métier : mots-clés normalisés (sans accents, minuscules) couvrant
+# FR et EN. Un titre est rattaché au premier thème dont il contient un mot.
+_THEME_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
+    ("Résultats & bénéfices", (
+        "earnings", "revenue", "revenues", "profit", "profits", "benefice",
+        "benefices", "results", "resultats", "quarter", "trimestre", "guidance",
+        "forecast", "beats", "misses", "chiffre", "affaires",
+    )),
+    ("Analystes & notations", (
+        "upgrade", "upgrades", "downgrade", "downgrades", "analyst", "rating",
+        "notation", "price target", "objectif", "recommandation", "initiates",
+    )),
+    ("Macro & taux", (
+        "fed", "inflation", "rates", "taux", "recession", "gdp", "economy",
+        "economie", "unemployment", "chomage", "bce", "ecb", "banque centrale",
+        "yields", "obligations",
+    )),
+    ("Fusions & acquisitions", (
+        "acquisition", "merger", "takeover", "rachat", "buyout", "deal",
+        "acquires", "fusions", "opa",
+    )),
+    ("Régulation & justice", (
+        "lawsuit", "probe", "regulator", "regulateur", "sec", "sanction",
+        "sanctions", "enquete", "amende", "fine", "fraud", "fraude", "antitrust",
+    )),
+    ("Produits & innovation", (
+        "launch", "launches", "unveils", "devoile", "ai", "product", "produit",
+        "innovation", "patent", "brevet", "robot", "chip", "puce", "battery",
+    )),
+]
+
+# Mots déclencheurs de « chute / hausse » pour repérer les titres les plus
+# informationnels même quand le score est proche de 0 (hors sentiment).
+_CRASH_WORDS = ("crash", "plunge", "plunges", "slump", "tumbles", "krach", "chute", "chutent", "plonge", "effondre")
+_SURGE_WORDS = ("surge", "surges", "soars", "rally", "rallies", "bondit", "envole", "rebond", "rebonds")
+
+
+@dataclass
+class NewsDigest:
+    """Résumé structuré du fil d'actualités."""
+
+    symbol: str | None                 # None = fil global
+    scope: str                         # "pour AAPL" | "sur le marché" (affichage)
+    total: int
+    n_positive: int
+    n_negative: int
+    n_neutral: int
+    themes: list[tuple[str, int]]      # (thème, nombre de titres) trié
+    top_positive: list[NewsItem]       # 2 titres les plus positifs
+    top_negative: list[NewsItem]       # 2 titres les plus négatifs
+    summary: str                       # paragraphe lisible en français
+    generated_at: str                  # horodatage ISO
+
+
+def news_digest(items: list[NewsItem], symbol: str | None = None) -> NewsDigest:
+    """Construit le résumé du jour à partir des items du fil (fonction pure).
+
+    Si `symbol` est fourni, seuls les titres mentionnant cet actif sont
+    résumés ; sans titre spécifique, le digest retombe sur le fil global
+    (mieux vaut un résumé marché qu'un résumé vide).
+    """
+    norm_sym = symbol.upper() if symbol else None
+    scoped = [i for i in items if norm_sym and norm_sym in i.symbols]
+    fallback = bool(norm_sym) and not scoped   # repli transparent sur le fil global
+    scoped = scoped or items
+    scope_label = f"pour {norm_sym}" if norm_sym and not fallback else "sur le marché"
+
+    n_pos = sum(1 for i in scoped if i.label == "positif")
+    n_neg = sum(1 for i in scoped if i.label == "négatif")
+    n_neu = len(scoped) - n_pos - n_neg
+
+    themes: list[tuple[str, int]] = []
+    for theme, keywords in _THEME_KEYWORDS:
+        count = 0
+        for item in scoped:
+            norm = _strip_accents(item.title.lower())
+            if any(kw in norm for kw in keywords):
+                count += 1
+                break           # un titre compte pour un seul thème (le premier match)
+        if count:
+            themes.append((theme, count))
+    themes.sort(key=lambda kv: -kv[1])
+
+    def _rank(item: NewsItem) -> float:
+        """Score de tri : sentiment + bonus si verbe de mouvement fort."""
+        norm = _strip_accents(item.title.lower())
+        bonus = 0.2 if any(w in norm for w in _SURGE_WORDS) else (
+            -0.2 if any(w in norm for w in _CRASH_WORDS) else 0.0
+        )
+        return item.score + bonus
+
+    positives = sorted(scoped, key=_rank, reverse=True)
+    top_pos = [i for i in positives if i.score > 0][:2]
+    top_neg = sorted(scoped, key=_rank)[:2]
+    top_neg = [i for i in top_neg if i.score < 0]
+
+    parts: list[str] = [
+        f"{len(scoped)} actualités analysées {scope_label} : {n_pos} positive(s), "
+        f"{n_neg} négative(s), {n_neu} neutre(s)."
+    ]
+    if themes:
+        dominant, count = themes[0]
+        parts.append(
+            f"Thème dominant : {dominant.lower()} ({count} titre(s))."
+        )
+    if n_pos > n_neg:
+        parts.append("L'ambiance générale penche du côté positif.")
+    elif n_neg > n_pos:
+        parts.append("L'ambiance générale penche du côté négatif.")
+    else:
+        parts.append("Le flux est équilibré, sans ton dominant.")
+    if top_pos:
+        parts.append(f"Titre le plus positif : « {top_pos[0].title} ».")
+    if top_neg:
+        parts.append(f"Titre le plus négatif : « {top_neg[0].title} ».")
+
+    summary = " ".join(parts)
+    return NewsDigest(
+        symbol=norm_sym,
+        scope=scope_label,
+        total=len(scoped),
+        n_positive=n_pos,
+        n_negative=n_neg,
+        n_neutral=n_neu,
+        themes=themes,
+        top_positive=top_pos,
+        top_negative=top_neg,
+        summary=summary,
+        generated_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+    )

@@ -77,6 +77,14 @@ export default function AgentPage() {
             <span className="action-symbol">{decision.symbol}</span>
           </div>
 
+          {decision.strategy && (
+            <div className="agent-strategy">
+              <span className="strategy-label">Stratégie proposée</span>
+              <strong className="strategy-name">{decision.strategy}</strong>
+              <p className="strategy-detail">{decision.strategy_detail}</p>
+            </div>
+          )}
+
           <div className="ia-metrics">
             <div className="metric">
               <span className="metric-label">Confiance</span>

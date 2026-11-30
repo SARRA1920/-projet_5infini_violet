@@ -201,6 +201,39 @@ def volume_ratio(volumes: list[float | None], window: int = 20) -> np.ndarray:
     return out
 
 
+def recent_return_baseline(
+    closes: list[float], horizon: int, window: int = 20
+) -> np.ndarray:
+    """Moyenne des `window` derniers rendements réalisés sur `horizon` jours.
+
+    baseline_t = moyenne des rendements r_(k → k+horizon) pour les k dont la
+    fenêtre se termine À ou AVANT t (k + horizon <= t) : la baseline du jour t
+    ne dépend donc QUE du passé — aucune fuite, même en walk-forward.
+
+    C'est la référence « drift récent » du titre : entraîner le modèle sur
+    y_excédentaire = rendement futur − baseline (au lieu du rendement brut)
+    supprime le biais de signe structurel (sur un titre qui monte, la moyenne
+    des rendements bruts est positive → le régresseur prédit presque toujours
+    du positif). Le rendement brut est reconstruit à l'inférence en rajoutant
+    la baseline du jour courant.
+
+    Renvoie un tableau de longueur n : NaN tant que moins de `window`
+    rendements `horizon`-jour sont réalisables (t < horizon + window - 1).
+    """
+    p = _to_array(closes)
+    n = len(p)
+    out = np.full(n, np.nan)
+    h_returns = np.full(n, np.nan)          # r_(k → k+horizon) placé à k
+    if n > horizon:
+        h_returns[: n - horizon] = p[horizon:] / p[: n - horizon] - 1.0
+    for t in range(horizon + window - 1, n):
+        # Fenêtre des rendements réalisés avant t : k ∈ [t-horizon-window+1, t-horizon].
+        seg = h_returns[t - horizon - window + 1 : t - horizon + 1]
+        if np.all(np.isfinite(seg)):
+            out[t] = float(np.mean(seg))
+    return out
+
+
 FEATURE_COLUMNS = [
     "ret_1",
     "ret_5",
