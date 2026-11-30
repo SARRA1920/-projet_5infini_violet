@@ -160,3 +160,168 @@
 .shap-track.plain::after {
   display: none;
 }
+
+/* ---- Mise en page : réglages, résumé, onglets ---- */
+.stress-controls {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: #151a24;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.stress-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  align-items: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+.stress-controls .trade-field {
+  margin: 0;
+}
+
+.stress-field-bank {
+  flex: 2 1 16rem;
+}
+
+.stress-field-scenario {
+  flex: 2 1 14rem;
+}
+
+.stress-field-small {
+  flex: 0 1 10rem;
+}
+
+.stress-controls select,
+.stress-controls input {
+  width: 100%;
+}
+
+.stress-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+.stress-kpis .stat-card strong {
+  font-size: 1.1rem;
+}
+
+.stress-kpis .stat-card em {
+  display: block;
+  opacity: 0.65;
+}
+
+.stress-kpi-verdict.bad {
+  border-color: rgba(255, 93, 115, 0.5);
+}
+
+.stress-kpi-verdict.good {
+  border-color: rgba(61, 214, 140, 0.45);
+}
+
+.stress-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stress-tab {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #93a0b5;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stress-tab:hover {
+  color: #fff;
+}
+
+.stress-tab.active {
+  color: #5eead4;
+  border-bottom-color: #22d3ee;
+}
+
+.stress-page .stress-two {
+  margin-top: 0;
+}
+
+.stress-page > .panel,
+.stress-page > .panel.stress-compare {
+  margin-top: 0;
+}
+
+.stress-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.8rem 1.2rem;
+  margin: 0.8rem 0 0.4rem;
+}
+
+.stress-facts dt {
+  color: #93a0b5;
+  font-size: 0.8rem;
+}
+
+.stress-facts dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stress-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 0.8rem 0;
+}
+
+.stress-table-tools input[type="search"] {
+  min-width: 16rem;
+}
+
+.stress-check {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.88rem;
+}
+
+.stress-table-scroll {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.stress-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: #151a24;
+  z-index: 1;
+}
+
+.stress-controls input,
+.stress-controls select {
+  box-sizing: border-box;
+}
+
+
+.stress-page .ranges {
+  margin: 0.7rem 0 0.4rem;
+  gap: 0.4rem;
+}
+

@@ -3,6 +3,8 @@ import { api } from "../services/api.js";
 import { formatDecimal } from "../services/format.js";
 import "./trading.css";
 import "./stress.css";
+import StressCompare from "./StressCompare.jsx";
+import { Jauge, num, pct } from "./stressParts.jsx";
 
 const CUSTOM = "custom";
 
@@ -15,44 +17,6 @@ const CUSTOM_FIELDS = [
 function decimalInput(text) {
   const clean = text.trim().replace(",", ".");
   return clean !== "" && !Number.isNaN(Number(clean)) ? clean : null;
-}
-
-function pct(value) {
-  if (value === null || value === undefined) return "—";
-  return `${formatDecimal(value)} %`;
-}
-
-// Nombre JS (float de l'API) -> texte français avec 2 décimales.
-function num(value, signed = false) {
-  if (value === null || value === undefined) return "—";
-  const text = Math.abs(value) < 0.005 ? "0.00" : value.toFixed(2);
-  const formatted = formatDecimal(text);
-  return signed && value > 0 ? `+${formatted}` : formatted;
-}
-
-// Pourcentage de largeur pour la jauge (affichage seulement, aucun calcul métier).
-function width(value, max) {
-  const v = Math.max(0, Number(value));
-  return `${Math.min(100, (v / max) * 100)}%`;
-}
-
-function Jauge({ avant, apres, seuil }) {
-  const max = Math.max(Number(avant), Number(apres ?? 0), Number(seuil) * 2) * 1.1;
-  const sous = apres !== null && Number(apres) < Number(seuil);
-  return (
-    <>
-      <div className="gauge" aria-label="Ratio fonds propres sur crédits, avant et après le choc">
-        <div className="gauge-fill ghost" style={{ width: width(avant, max) }} />
-        <div className={sous ? "gauge-fill low" : "gauge-fill"} style={{ width: width(apres ?? 0, max) }} />
-        <div className="gauge-threshold" style={{ left: width(seuil, max) }} title="Seuil" />
-      </div>
-      <div className="gauge-legend">
-        <span>0 %</span>
-        <span>seuil {formatDecimal(seuil)} %</span>
-        <span>avant : {pct(avant)}</span>
-      </div>
-    </>
-  );
 }
 
 function Courbe({ historique, annee, prevu }) {
@@ -226,6 +190,10 @@ export default function StressPage() {
     };
   }, [bankId]);
 
+  const [onglet, setOnglet] = useState("verdict");
+  const [recherche, setRecherche] = useState("");
+  const [seulementSous, setSeulementSous] = useState(false);
+
   const rows = result?.results ?? [];
   const bank = useMemo(() => banks.find((b) => b.id === bankId) ?? null, [banks, bankId]);
   const row = useMemo(() => rows.find((r) => r.bank_id === bankId) ?? null, [rows, bankId]);
@@ -235,33 +203,45 @@ export default function StressPage() {
     [catalogue, scenarioId],
   );
 
+  // Tableau : les banques les plus fragiles d'abord, avec recherche et filtre.
+  const lignes = useMemo(() => {
+    const terme = recherche.trim().toLowerCase();
+    return [...rows]
+      .filter((r) => (seulementSous ? r.below_threshold : true))
+      .filter((r) => (terme === "" ? true : r.name.toLowerCase().includes(terme)))
+      .sort((a, b) => Number(a.ratio_after) - Number(b.ratio_after));
+  }, [rows, recherche, seulementSous]);
+
+  const ONGLETS = [
+    { id: "verdict", label: "Verdict du choc" },
+    { id: "ia", label: "Prévision IA" },
+    { id: "pourquoi", label: "Pourquoi ce risque ?" },
+    { id: "comparer", label: "Comparer" },
+    { id: "banques", label: `Toutes les banques${rows.length ? ` (${rows.length})` : ""}` },
+  ];
+
   return (
-    <section className="page">
+    <section className="page stress-page">
       <div className="page-head">
         <div>
           <p className="page-kicker">TradeLab / Intelligence</p>
           <h1>Stress Testing</h1>
           <p className="page-lead">
-            Choisis une banque et un scénario : le verdict vient d'un calcul exact (les fonds propres absorbent la perte).
-            À côté, un modèle d'IA prévoit le ratio de l'an prochain et SHAP explique pourquoi. Rien n'est enregistré en base.
+            Choisis une banque et un scénario. Le verdict vient d'un calcul exact ; l'IA prévoit le ratio de l'an prochain et
+            SHAP explique pourquoi. Rien n'est enregistré en base.
           </p>
         </div>
       </div>
 
       <p className="stress-banner">
-        Données historiques de banques américaines (montants en milliers de dollars), à but pédagogique.
-        Ce ne sont pas des banques tunisiennes.
+        Données historiques de banques américaines (montants en milliers de dollars), à but pédagogique. Ce ne sont pas des
+        banques tunisiennes.
       </p>
 
-      <article className="panel">
-        <div className="panel-head">
-          <div>
-            <h2>Banque et scénario</h2>
-            <p>Le seuil de solvabilité est de {formatDecimal(seuil)} % des prêts.</p>
-          </div>
-        </div>
-        <div className="stress-fields">
-          <label className="trade-field">
+      {/* 1. Réglages, toujours visibles en haut */}
+      <div className="stress-controls">
+        <div className="stress-controls-row">
+          <label className="trade-field stress-field-bank">
             <span>Banque</span>
             <select value={bankId ?? ""} onChange={(event) => setBankId(Number(event.target.value))}>
               {banks.map((b) => (
@@ -271,38 +251,30 @@ export default function StressPage() {
               ))}
             </select>
           </label>
-          <label className="trade-field">
+          <label className="trade-field stress-field-scenario">
+            <span>Scénario</span>
+            <select value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}>
+              {(catalogue?.scenarios ?? []).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.libelle}
+                </option>
+              ))}
+              <option value={CUSTOM}>Personnalisé</option>
+            </select>
+          </label>
+          <label className="trade-field stress-field-small">
             <span>Sévérité (%)</span>
             <input inputMode="decimal" value={severity} onChange={(event) => setSeverity(event.target.value)} />
           </label>
-          <label className="trade-field">
-            <span>Part immobilière des prêts (%)</span>
+          <label className="trade-field stress-field-small">
+            <span>Part immobilière (%)</span>
             <input inputMode="decimal" value={share} onChange={(event) => setShare(event.target.value)} />
           </label>
         </div>
-        <div className="ranges" style={{ marginTop: "0.8rem" }}>
-          {(catalogue?.scenarios ?? []).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={item.id === scenarioId ? "range active" : "range"}
-              onClick={() => setScenarioId(item.id)}
-            >
-              {item.libelle}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={scenarioId === CUSTOM ? "range active" : "range"}
-            onClick={() => setScenarioId(CUSTOM)}
-          >
-            Personnalisé
-          </button>
-        </div>
-        {scenarioId === CUSTOM ? (
-          <div className="stress-fields">
+        {scenarioId === CUSTOM && (
+          <div className="stress-controls-row">
             {CUSTOM_FIELDS.map(([key, label]) => (
-              <label className="trade-field" key={key}>
+              <label className="trade-field stress-field-small" key={key}>
                 <span>{label} (%)</span>
                 <input
                   inputMode="decimal"
@@ -312,82 +284,162 @@ export default function StressPage() {
               </label>
             ))}
           </div>
-        ) : (
-          <p className="stress-hint">{scenarioActuel?.description}</p>
         )}
-        {result && (
-          <p className="stress-hint">
-            Paramètres appliqués : pertes sur les crédits {formatDecimal(result.applied.credit_loss)} %, pertes sur la part
-            immobilière {formatDecimal(result.applied.real_estate_loss)} %, retrait de dépôts {formatDecimal(result.applied.deposit_outflow)} %.
-            Sévérité 100 % = scénario tel que défini ; 200 % = deux fois plus fort.
-          </p>
-        )}
-        {catalogue && (
-          <p className="stress-hint">
-            {catalogue.avertissement} Non modélisés : {catalogue.non_modelises.map((n) => n.libelle.toLowerCase()).join(", ")}
-            {" "}(données absentes du jeu).
-          </p>
-        )}
+        <p className="stress-hint">
+          {scenarioId === CUSTOM ? "Scénario libre : tu fixes toi-même les trois pertes." : scenarioActuel?.description}
+          {result &&
+            ` Appliqué : pertes crédits ${formatDecimal(result.applied.credit_loss)} %, immobilier ${formatDecimal(
+              result.applied.real_estate_loss,
+            )} %, retrait de dépôts ${formatDecimal(result.applied.deposit_outflow)} %.`}
+        </p>
         {error && <p className="trade-error">{error}</p>}
-      </article>
+      </div>
 
-      {bank && (
-        <div className="stat-grid" style={{ marginTop: "1rem" }}>
-          <article className="stat-card">
-            <p>Prêts ({bank.year})</p>
-            <strong>{formatDecimal(bank.total_loans, 0)} k$</strong>
+      {/* 2. Résumé en une ligne */}
+      <div className="stress-kpis">
+        <article className={`stat-card stress-kpi-verdict ${row ? (row.below_threshold ? "bad" : "good") : ""}`}>
+          <p>Verdict</p>
+          <strong className={row ? (row.below_threshold ? "down" : "up") : ""}>
+            {row ? (row.below_threshold ? "Sous le seuil" : "La banque tient") : pending ? "…" : "—"}
+          </strong>
+          <em>Seuil : {formatDecimal(seuil)} % des prêts</em>
+        </article>
+        <article className="stat-card">
+          <p>Fonds propres / prêts</p>
+          <strong>{row ? `${pct(row.ratio_before)} → ${pct(row.ratio_after)}` : "—"}</strong>
+          <em>avant → après le choc</em>
+        </article>
+        <article className="stat-card">
+          <p>Perte du scénario</p>
+          <strong>{row ? `${formatDecimal(row.loss, 0)} k$` : "—"}</strong>
+          <em>
+            {row && row.below_threshold
+              ? `recapitalisation : ${formatDecimal(row.recapitalisation, 0)} k$`
+              : "aucune recapitalisation nécessaire"}
+          </em>
+        </article>
+        <article className="stat-card">
+          <p>Risque estimé par l'IA</p>
+          <strong className={explain ? (explain.probability >= 0.5 ? "down" : "up") : ""}>
+            {explain ? `${num(explain.probability * 100, false)} %` : "—"}
+          </strong>
+          <em>de passer sous le seuil</em>
+        </article>
+        <article className="stat-card">
+          <p>Dans ce scénario</p>
+          <strong className={result && result.below_count > 0 ? "down" : ""}>
+            {result ? `${result.below_count} / ${rows.length}` : "—"}
+          </strong>
+          <em>banques sous le seuil</em>
+        </article>
+      </div>
+
+      {/* 3. Un onglet à la fois */}
+      <div className="stress-tabs" role="tablist">
+        {ONGLETS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            aria-selected={o.id === onglet}
+            className={o.id === onglet ? "stress-tab active" : "stress-tab"}
+            onClick={() => setOnglet(o.id)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {onglet === "verdict" && (
+        <div className="stress-two">
+          <article className="panel">
+            <div className="panel-head">
+              <div>
+                <h2>Verdict du choc</h2>
+                <p>Calcul exact : fonds propres après perte, rapportés aux prêts.</p>
+              </div>
+            </div>
+            {row ? (
+              <>
+                <p className={row.below_threshold ? "verdict down" : "verdict up"}>
+                  {row.below_threshold ? "Sous le seuil : la banque ne tient pas." : "Au-dessus du seuil : la banque tient."}
+                </p>
+                <Jauge avant={row.ratio_before} apres={row.ratio_after} seuil={seuil} />
+                <dl className="stress-facts">
+                  <div>
+                    <dt>Perte sur les crédits</dt>
+                    <dd>{formatDecimal(row.loss_credit, 0)} k$</dd>
+                  </div>
+                  <div>
+                    <dt>Perte immobilière</dt>
+                    <dd>{formatDecimal(row.loss_real_estate, 0)} k$</dd>
+                  </div>
+                  <div>
+                    <dt>Fonds propres après</dt>
+                    <dd className={String(row.equity_after).startsWith("-") ? "down" : ""}>
+                      {formatDecimal(row.equity_after, 0)} k$
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Crédits / dépôts</dt>
+                    <dd>
+                      {pct(row.loans_to_deposits_before)} → {pct(row.loans_to_deposits_after)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="stress-hint">
+                  Crédits / dépôts après le retrait de dépôts : indicateur simple de pression sur le financement, hors verdict.
+                </p>
+              </>
+            ) : (
+              <p>{pending ? "Calcul…" : "—"}</p>
+            )}
           </article>
-          <article className="stat-card">
-            <p>Fonds propres</p>
-            <strong>{formatDecimal(bank.equity_capital, 0)} k$</strong>
-          </article>
-          <article className="stat-card">
-            <p>Fonds propres / prêts</p>
-            <strong>{pct((Number(bank.capital_ratio) * 100).toFixed(2))}</strong>
-          </article>
-          <article className="stat-card">
-            <p>Ratio réglementaire (jeu de données)</p>
-            <strong>{num(bank.regulatory_ratio)} %</strong>
+
+          <article className="panel">
+            <div className="panel-head">
+              <div>
+                <h2>Profil de la banque</h2>
+                <p>Dernière année du jeu de données{bank ? ` (${bank.year})` : ""}.</p>
+              </div>
+            </div>
+            {bank ? (
+              <dl className="stress-facts">
+                <div>
+                  <dt>Prêts</dt>
+                  <dd>{formatDecimal(bank.total_loans, 0)} k$</dd>
+                </div>
+                <div>
+                  <dt>Fonds propres</dt>
+                  <dd>{formatDecimal(bank.equity_capital, 0)} k$</dd>
+                </div>
+                <div>
+                  <dt>Fonds propres / prêts</dt>
+                  <dd>{pct((Number(bank.capital_ratio) * 100).toFixed(2))}</dd>
+                </div>
+                <div>
+                  <dt>Ratio réglementaire (jeu de données)</dt>
+                  <dd>{num(bank.regulatory_ratio)} %</dd>
+                </div>
+              </dl>
+            ) : (
+              <p>—</p>
+            )}
+            <p className="stress-hint">
+              Le ratio réglementaire du jeu de données n'est pas celui du verdict : le verdict utilise fonds propres / prêts, avec
+              un seuil de {formatDecimal(seuil)} %.
+            </p>
+            {catalogue && (
+              <p className="stress-hint">
+                {catalogue.avertissement} Non modélisés : {catalogue.non_modelises.map((n) => n.libelle.toLowerCase()).join(", ")}{" "}
+                (données absentes du jeu).
+              </p>
+            )}
           </article>
         </div>
       )}
 
-      <div className="stress-two">
-        <article className="panel">
-          <div className="panel-head">
-            <div>
-              <h2>Verdict du choc</h2>
-              <p>Calcul exact : fonds propres après perte, rapportés aux prêts.</p>
-            </div>
-          </div>
-          {row ? (
-            <>
-              <p className={row.below_threshold ? "verdict down" : "verdict up"}>
-                {row.below_threshold ? "Sous le seuil : la banque ne tient pas." : "Au-dessus du seuil : la banque tient."}
-              </p>
-              <p>
-                Perte : {formatDecimal(row.loss, 0)} k$ (crédits {formatDecimal(row.loss_credit, 0)} + immobilier{" "}
-                {formatDecimal(row.loss_real_estate, 0)}) · Fonds propres après : {formatDecimal(row.equity_after, 0)} k$
-              </p>
-              <p>
-                Ratio {pct(row.ratio_before)} → <strong className={row.below_threshold ? "down" : ""}>{pct(row.ratio_after)}</strong>
-              </p>
-              <Jauge avant={row.ratio_before} apres={row.ratio_after} seuil={seuil} />
-              {row.below_threshold && (
-                <p className="stress-hint">
-                  Pour revenir au seuil, il faudrait ajouter {formatDecimal(row.recapitalisation, 0)} k$ de fonds propres.
-                </p>
-              )}
-              <p className="stress-hint">
-                Crédits / dépôts : {pct(row.loans_to_deposits_before)} → {pct(row.loans_to_deposits_after)} après le retrait de dépôts
-                (indicateur simple de pression sur le financement, hors verdict).
-              </p>
-            </>
-          ) : (
-            <p>{pending ? "Calcul…" : "—"}</p>
-          )}
-        </article>
-
+      {onglet === "ia" && (
         <article className="panel">
           <div className="panel-head">
             <div>
@@ -397,132 +449,144 @@ export default function StressPage() {
           </div>
           {predError && <p className="trade-error">{predError}</p>}
           {prediction ? (
-            <>
-              <p>
-                {num(prediction.regulatory_ratio)} % ({prediction.year}) →{" "}
-                <strong>{num(prediction.predicted_ratio)} %</strong> prévu ({num(prediction.predicted_change, true)} point)
-              </p>
-              <Courbe historique={prediction.history} annee={prediction.year} prevu={prediction.predicted_ratio} />
-              <Contributions contributions={prediction.contributions} />
-              <p className="stress-explain">{prediction.explanation}</p>
-              {prediction.quality && (
-                <p className="stress-quality">
-                  Qualité (validation croisée par banque) : erreur moyenne du modèle {num(prediction.quality.mae_modele)} point
-                  contre {num(prediction.quality.mae_reference)} pour la référence « ratio suivant = ratio actuel »
-                  ({num(prediction.quality.gain_mae_pct, true)} %).
+            <div className="stress-two" style={{ marginTop: "0.6rem" }}>
+              <div>
+                <p className="verdict">
+                  {num(prediction.regulatory_ratio)} % ({prediction.year}) → <strong>{num(prediction.predicted_ratio)} %</strong>{" "}
+                  prévu ({num(prediction.predicted_change, true)} point)
                 </p>
-              )}
-              <p className="stress-quality">{prediction.disclaimer}</p>
-            </>
+                <Courbe historique={prediction.history} annee={prediction.year} prevu={prediction.predicted_ratio} />
+                <p className="stress-explain">{prediction.explanation}</p>
+              </div>
+              <div>
+                <p className="verdict">Pourquoi cette prévision ? (SHAP)</p>
+                <Contributions contributions={prediction.contributions} />
+                {prediction.quality && (
+                  <p className="stress-quality">
+                    Qualité (validation croisée par banque) : erreur moyenne du modèle {num(prediction.quality.mae_modele)} point
+                    contre {num(prediction.quality.mae_reference)} pour la référence « ratio suivant = ratio actuel » (
+                    {num(prediction.quality.gain_mae_pct, true)} %).
+                  </p>
+                )}
+              </div>
+            </div>
           ) : (
             !predError && <p>Calcul…</p>
           )}
+          {prediction && <p className="stress-quality">{prediction.disclaimer}</p>}
         </article>
-      </div>
+      )}
 
-      <article className="panel" style={{ marginTop: "1rem" }}>
-        <div className="panel-head">
-          <div>
-            <h2>Pourquoi cette banque est-elle vulnérable ?</h2>
-            <p>Un modèle estime le risque de passer sous le seuil, et SHAP montre les facteurs qui comptent.</p>
-          </div>
-        </div>
-        {explainError && <p className="trade-error">{explainError}</p>}
-        {explain ? (
-          <div className="stress-two" style={{ marginTop: 0 }}>
+      {onglet === "pourquoi" && (
+        <article className="panel">
+          <div className="panel-head">
             <div>
-              <p className="verdict">
-                Risque estimé : <strong className={explain.probability >= 0.5 ? "down" : "up"}>{num(explain.probability * 100, false)} %</strong>
-                {" "}· Formule : {explain.formula_below_threshold ? "sous le seuil" : "au-dessus du seuil"}
-              </p>
-              <p className="stress-hint">
-                Contribution de chaque variable, en points de probabilité (rouge : rapproche du seuil, vert : protège).
-                Moyenne du modèle : {num(explain.base_probability * 100)} %.
-              </p>
-              <Contributions contributions={explain.contributions} scale={100} minMax={5} risque />
-              <p className="stress-explain">{explain.explanation}</p>
-            </div>
-            <div>
-              <p className="verdict">Importance globale des variables</p>
-              <p className="stress-hint">Moyenne de |SHAP| sur des banques de test, en points de probabilité.</p>
-              {importance && <ImportanceGlobale importance={importance.importance} />}
-              <p className="stress-quality">
-                Qualité du modèle sur des banques jamais vues : exactitude {num(explain.quality.exactitude * 100)} % contre{" "}
-                {num(explain.quality.exactitude_reference * 100)} % pour la réponse « toujours la plus fréquente »
-                (AUC {num(explain.quality.auc)}).
-              </p>
+              <h2>Pourquoi cette banque est-elle vulnérable ?</h2>
+              <p>Un modèle estime le risque de passer sous le seuil, et SHAP montre les facteurs qui comptent.</p>
             </div>
           </div>
-        ) : (
-          !explainError && <p>Calcul…</p>
-        )}
-        {explain && <p className="stress-quality">{explain.disclaimer}</p>}
-      </article>
+          {explainError && <p className="trade-error">{explainError}</p>}
+          {explain ? (
+            <div className="stress-two" style={{ marginTop: "0.6rem" }}>
+              <div>
+                <p className="verdict">
+                  Risque estimé :{" "}
+                  <strong className={explain.probability >= 0.5 ? "down" : "up"}>{num(explain.probability * 100, false)} %</strong>
+                  {" "}· Formule : {explain.formula_below_threshold ? "sous le seuil" : "au-dessus du seuil"}
+                </p>
+                <p className="stress-hint">
+                  Contribution de chaque variable, en points de probabilité (rouge : rapproche du seuil, vert : protège).
+                  Moyenne du modèle : {num(explain.base_probability * 100)} %.
+                </p>
+                <Contributions contributions={explain.contributions} scale={100} minMax={5} risque />
+                <p className="stress-explain">{explain.explanation}</p>
+              </div>
+              <div>
+                <p className="verdict">Importance globale des variables</p>
+                <p className="stress-hint">Moyenne de |SHAP| sur des banques de test, en points de probabilité.</p>
+                {importance && <ImportanceGlobale importance={importance.importance} />}
+                <p className="stress-quality">
+                  Qualité du modèle sur des banques jamais vues : exactitude {num(explain.quality.exactitude * 100)} % contre{" "}
+                  {num(explain.quality.exactitude_reference * 100)} % pour la réponse « toujours la plus fréquente » (AUC{" "}
+                  {num(explain.quality.auc)}).
+                </p>
+              </div>
+            </div>
+          ) : (
+            !explainError && <p>Calcul…</p>
+          )}
+          {explain && <p className="stress-quality">{explain.disclaimer}</p>}
+        </article>
+      )}
 
-      <div className="stat-grid" style={{ marginTop: "1rem" }}>
-        <article className="stat-card">
-          <p>Banques</p>
-          <strong>{rows.length || "—"}</strong>
-        </article>
-        <article className="stat-card">
-          <p>Sous le seuil</p>
-          <strong className={result && result.below_count > 0 ? "down" : ""}>{result ? result.below_count : "—"}</strong>
-        </article>
-        <article className="stat-card">
-            <p>Scénario</p>
-          <strong>{result ? result.scenario_label : pending ? "…" : "—"}</strong>
-        </article>
-      </div>
+      {onglet === "comparer" && (
+        <StressCompare banks={banks} catalogue={catalogue} scenarioBody={scenarioBody} bankId={bankId} seuil={seuil} />
+      )}
 
-      <article className="panel" style={{ marginTop: "1rem" }}>
-        <div className="panel-head">
-          <div>
-            <h2>Ratio avant et après le choc, toutes les banques</h2>
-            <p>Clique sur une ligne pour la sélectionner.</p>
+      {onglet === "banques" && (
+        <article className="panel">
+          <div className="panel-head">
+            <div>
+              <h2>Toutes les banques sous ce scénario</h2>
+              <p>Les plus fragiles en premier. Clique sur une ligne pour la sélectionner.</p>
+            </div>
           </div>
-        </div>
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Banque</th>
-                <th>Type</th>
-                <th>Perte (k$)</th>
-                <th>Fonds propres après (k$)</th>
-                <th>Ratio avant</th>
-                <th>Ratio après</th>
-                <th>Recapitalisation (k$)</th>
-                <th>Crédits / dépôts après</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 && (
+          <div className="stress-table-tools">
+            <input
+              type="search"
+              placeholder="Rechercher une banque…"
+              value={recherche}
+              onChange={(event) => setRecherche(event.target.value)}
+            />
+            <label className="stress-check">
+              <input type="checkbox" checked={seulementSous} onChange={(event) => setSeulementSous(event.target.checked)} />
+              Seulement celles sous le seuil
+            </label>
+            <span className="stress-hint">{lignes.length} banque(s) affichée(s)</span>
+          </div>
+          <div className="table-scroll stress-table-scroll">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <td colSpan="8">{pending ? "Calcul…" : "Aucune banque."}</td>
+                  <th>Banque</th>
+                  <th>Type</th>
+                  <th>Perte (k$)</th>
+                  <th>Fonds propres après (k$)</th>
+                  <th>Ratio avant</th>
+                  <th>Ratio après</th>
+                  <th>Recapitalisation (k$)</th>
+                  <th>Crédits / dépôts après</th>
                 </tr>
-              )}
-              {rows.map((r) => (
-                <tr
-                  key={r.bank_id}
-                  className={r.bank_id === bankId ? "stress-table-row selected" : "stress-table-row"}
-                  onClick={() => setBankId(r.bank_id)}
-                >
-                  <td>
-                    <strong>{r.name}</strong>
-                  </td>
-                  <td>{r.bank_type}</td>
-                  <td>{formatDecimal(r.loss, 0)}</td>
-                  <td className={String(r.equity_after).startsWith("-") ? "down" : ""}>{formatDecimal(r.equity_after, 0)}</td>
-                  <td>{pct(r.ratio_before)}</td>
-                  <td className={r.below_threshold ? "down" : ""}>{pct(r.ratio_after)}</td>
-                  <td>{r.below_threshold ? formatDecimal(r.recapitalisation, 0) : "—"}</td>
-                  <td>{pct(r.loans_to_deposits_after)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </article>
+              </thead>
+              <tbody>
+                {lignes.length === 0 && (
+                  <tr>
+                    <td colSpan="8">{pending ? "Calcul…" : "Aucune banque."}</td>
+                  </tr>
+                )}
+                {lignes.map((r) => (
+                  <tr
+                    key={r.bank_id}
+                    className={r.bank_id === bankId ? "stress-table-row selected" : "stress-table-row"}
+                    onClick={() => setBankId(r.bank_id)}
+                  >
+                    <td>
+                      <strong>{r.name}</strong>
+                    </td>
+                    <td>{r.bank_type}</td>
+                    <td>{formatDecimal(r.loss, 0)}</td>
+                    <td className={String(r.equity_after).startsWith("-") ? "down" : ""}>{formatDecimal(r.equity_after, 0)}</td>
+                    <td>{pct(r.ratio_before)}</td>
+                    <td className={r.below_threshold ? "down" : ""}>{pct(r.ratio_after)}</td>
+                    <td>{r.below_threshold ? formatDecimal(r.recapitalisation, 0) : "—"}</td>
+                    <td>{pct(r.loans_to_deposits_after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      )}
     </section>
   );
 }
