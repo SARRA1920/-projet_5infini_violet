@@ -10,6 +10,7 @@ from app.api.deps import get_current_user
 from app.main import app
 from app.services.stress import apply_shock
 from app.services.stress_banks import liste_banques, trouver_banque
+from app.services.stress_compare import decomposition, differences_shap, ratio_apres_exact
 from app.services.stress_scenarios import (
     Parametres, ScenarioInconnuError, appliquer, charger_catalogue, resoudre,
 )
@@ -256,6 +257,43 @@ class TestVulnerabilite:
         assert abs(a - b) < 0.1
 
 
+class TestComparaison:
+    def test_decomposition_somme_egale_ecart_exact(self):
+        banques = liste_banques(Decimal("40"))
+        a, b = banques[0], banques[5]
+        pa = resoudre("recession", Decimal(100))
+        pb = resoudre("chocs_combines", Decimal(80))
+        termes = decomposition((a, pa), (b, pb))
+        ecart = ratio_apres_exact(a, pa) - ratio_apres_exact(b, pb)
+        assert sum(t["effet_sur_ratio"] for t in termes) == pytest.approx(float(ecart), abs=1e-9)
+
+    def test_ratio_exact_proche_du_ratio_du_service(self):
+        for banque in liste_banques(Decimal("40"))[:20]:
+            p = resoudre("recession", Decimal(100))
+            attendu = appliquer(banque, p)["ratio_after"]
+            assert float(ratio_apres_exact(banque, p)) == pytest.approx(float(attendu), abs=0.011)
+
+    def test_decomposition_triee_par_importance(self):
+        banques = liste_banques()
+        termes = decomposition((banques[0], resoudre("recession", Decimal(100))),
+                               (banques[3], resoudre("recession", Decimal(100))))
+        valeurs = [abs(t["effet_sur_ratio"]) for t in termes]
+        assert valeurs == sorted(valeurs, reverse=True)
+
+    def test_meme_scenario_meme_banque_aucun_ecart(self):
+        banque = liste_banques()[0]
+        p = resoudre("recession", Decimal(100))
+        assert all(t["effet_sur_ratio"] == 0 for t in decomposition((banque, p), (banque, p)))
+
+    def test_differences_shap_triees(self):
+        a = [{"variable": "x", "libelle": "X", "contribution": 0.1}, {"variable": "y", "libelle": "Y", "contribution": 0.4}]
+        b = [{"variable": "x", "libelle": "X", "contribution": 0.3}, {"variable": "y", "libelle": "Y", "contribution": 0.0}]
+        d = differences_shap(a, b)
+        assert [x["variable"] for x in d] == ["y", "x"]
+        assert d[0]["difference"] == pytest.approx(0.4)
+        assert d[1]["difference"] == pytest.approx(-0.2)
+
+
 class TestApi:
     def test_banks(self, client):
         data = client.get("/stress/banks").json()
@@ -330,6 +368,100 @@ class TestApi:
         for ligne in run[:5]:
             r = client.post("/stress/explain", json={**corps, "bank_id": ligne["bank_id"]}).json()
             assert r["formula_below_threshold"] == ligne["below_threshold"]
+
+    def _compare_banques(self, client, id_a, id_b, scenario="recession"):
+        return client.post("/stress/compare", json={
+            "mode": "banks", "bank_a": id_a, "bank_b": id_b, "scenario_a": {"scenario_id": scenario},
+        })
+
+    def test_compare_banques(self, client):
+        banques = liste_banques()
+        r = self._compare_banques(client, banques[0].cert, banques[7].cert)
+        assert r.status_code == 200
+        d = r.json()
+        assert d["mode"] == "banks"
+        assert d["a"]["bank_id"] == banques[0].cert and d["b"]["bank_id"] == banques[7].cert
+        assert d["a"]["scenario_label"] == d["b"]["scenario_label"]
+        gap = float(d["a"]["ratio_after"]) - float(d["b"]["ratio_after"])
+        assert d["ratio_after_gap"] == pytest.approx(gap)
+        attendu = "equal" if abs(gap) < 0.005 else ("a" if gap < 0 else "b")
+        assert d["more_exposed"] == attendu
+        assert d["explanation"] and d["disclaimer"]
+        # la décomposition exacte explique tout l'écart
+        assert sum(t["effet_sur_ratio"] for t in d["exact_terms"]) == pytest.approx(gap, abs=0.02)
+
+    def test_compare_symetrie(self, client):
+        banques = liste_banques()
+        ab = self._compare_banques(client, banques[1].cert, banques[9].cert).json()
+        ba = self._compare_banques(client, banques[9].cert, banques[1].cert).json()
+        assert ab["ratio_after_gap"] == pytest.approx(-ba["ratio_after_gap"])
+        effets_ab = {t["terme"]: t["effet_sur_ratio"] for t in ab["exact_terms"]}
+        effets_ba = {t["terme"]: t["effet_sur_ratio"] for t in ba["exact_terms"]}
+        for cle, v in effets_ab.items():
+            assert v == pytest.approx(-effets_ba[cle])
+        diff_ab = {d["variable"]: d["difference"] for d in ab["shap_differences"]}
+        diff_ba = {d["variable"]: d["difference"] for d in ba["shap_differences"]}
+        for cle, v in diff_ab.items():
+            assert v == pytest.approx(-diff_ba[cle])
+
+    def test_compare_shap_somme_des_differences(self, client):
+        banques = liste_banques()
+        d = self._compare_banques(client, banques[2].cert, banques[4].cert, "chocs_combines").json()
+        somme = sum(x["difference"] for x in d["shap_differences"])
+        assert somme == pytest.approx(d["a"]["probability"] - d["b"]["probability"], abs=1e-6)
+
+    def test_compare_banque_avec_elle_meme(self, client):
+        cert = liste_banques()[0].cert
+        d = self._compare_banques(client, cert, cert).json()
+        assert d["ratio_after_gap"] == 0
+        assert d["more_exposed"] == "equal"
+        assert all(t["effet_sur_ratio"] == 0 for t in d["exact_terms"])
+        assert all(x["difference"] == 0 for x in d["shap_differences"])
+
+    def test_compare_scenarios(self, client):
+        cert = liste_banques()[0].cert
+        r = client.post("/stress/compare", json={
+            "mode": "scenarios", "bank_a": cert,
+            "scenario_a": {"scenario_id": "defaut"}, "scenario_b": {"scenario_id": "krach_inconnu"},
+        })
+        assert r.status_code == 404
+        r = client.post("/stress/compare", json={
+            "mode": "scenarios", "bank_a": cert,
+            "scenario_a": {"scenario_id": "defaut"}, "scenario_b": {"scenario_id": "chocs_combines"},
+        })
+        assert r.status_code == 200
+        d = r.json()
+        assert d["a"]["bank_id"] == d["b"]["bank_id"] == cert
+        assert d["a"]["scenario_label"] != d["b"]["scenario_label"]
+        # le scénario combiné est au moins aussi sévère : ratio après plus bas
+        assert d["more_exposed"] in ("b", "equal")
+
+    def test_compare_scenario_personnalise(self, client):
+        cert = liste_banques()[0].cert
+        r = client.post("/stress/compare", json={
+            "mode": "scenarios", "bank_a": cert,
+            "scenario_a": {"scenario_id": "custom", "custom": {"credit_loss": "10"}},
+            "scenario_b": {"scenario_id": "custom", "custom": {"credit_loss": "20"}},
+        })
+        assert r.status_code == 200
+        assert r.json()["more_exposed"] == "b"
+
+    def test_compare_parametres_manquants(self, client):
+        cert = liste_banques()[0].cert
+        r = client.post("/stress/compare", json={"mode": "banks", "bank_a": cert, "scenario_a": {"scenario_id": "recession"}})
+        assert r.status_code == 422
+        r = client.post("/stress/compare", json={"mode": "scenarios", "bank_a": cert, "scenario_a": {"scenario_id": "recession"}})
+        assert r.status_code == 422
+
+    def test_compare_banque_inconnue(self, client):
+        cert = liste_banques()[0].cert
+        assert self._compare_banques(client, cert, 999999999).status_code == 404
+        assert self._compare_banques(client, 999999999, cert).status_code == 404
+
+    def test_compare_mode_invalide(self, client):
+        cert = liste_banques()[0].cert
+        r = client.post("/stress/compare", json={"mode": "autre", "bank_a": cert, "scenario_a": {"scenario_id": "recession"}})
+        assert r.status_code == 422
 
     def test_explain_banque_inconnue(self, client):
         r = client.post("/stress/explain", json={"bank_id": 999999999, "scenario_id": "recession"})

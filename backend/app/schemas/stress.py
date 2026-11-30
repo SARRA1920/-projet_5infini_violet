@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -83,6 +84,66 @@ class StressResult(BaseModel):
 
 class ExplainRequest(StressRequest):
     bank_id: int
+
+
+class ScenarioSelection(BaseModel):
+    """Scénario choisi : identifiant du catalogue (ou "custom"), sévérité, paramètres perso."""
+    scenario_id: str
+    severity: Decimal = Field(default=Decimal(100), ge=0, le=300)
+    custom: ScenarioParams | None = None
+
+
+class CompareRequest(BaseModel):
+    # "banks" : deux banques, même scénario (scenario_a). "scenarios" : deux scénarios, même banque (bank_a).
+    mode: Literal["banks", "scenarios"]
+    bank_a: int
+    bank_b: int | None = None
+    scenario_a: ScenarioSelection
+    scenario_b: ScenarioSelection | None = None
+    real_estate_share: Decimal = Field(default=Decimal("40"), ge=0, le=100)
+
+
+class CompareCase(BaseModel):
+    bank_id: int
+    bank_name: str
+    scenario_label: str
+    applied: ScenarioParams
+    ratio_before: Decimal
+    ratio_after: Decimal | None
+    below_threshold: bool
+    loss: Decimal
+    equity_after: Decimal
+    recapitalisation: Decimal
+    loans_to_deposits_after: Decimal | None
+    probability: float                  # risque estimé par le modèle de vulnérabilité
+
+
+class ExactTerm(BaseModel):
+    terme: str
+    libelle: str
+    valeur_a: float
+    valeur_b: float
+    effet_sur_ratio: float              # en points de ratio après choc (A - B)
+
+
+class ShapDifference(BaseModel):
+    variable: str
+    libelle: str
+    contribution_a: float
+    contribution_b: float
+    difference: float                   # en points de probabilité (A - B)
+
+
+class CompareOut(BaseModel):
+    mode: str
+    a: CompareCase
+    b: CompareCase
+    ratio_after_gap: float | None       # ratio après choc de A moins celui de B (points)
+    more_exposed: Literal["a", "b", "equal"]
+    exact_terms: list[ExactTerm]
+    shap_differences: list[ShapDifference]
+    explanation: str
+    disclaimer: str
 
 
 class VulnContribution(BaseModel):
