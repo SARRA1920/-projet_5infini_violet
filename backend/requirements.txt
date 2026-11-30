@@ -18,3 +18,5 @@ pandas>=2.0
 joblib>=1.3
 vaderSentiment>=3.3
 apscheduler
+# --- Stress testing : explicabilité du modèle de prévision (SHAP) ---
+shap>=0.45
