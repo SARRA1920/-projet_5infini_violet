@@ -1,0 +1,11 @@
+{
+  "methode": "validation croisée par banque, 5 plis",
+  "fenetres": 1886,
+  "banques": 137,
+  "mae_modele": 0.8474,
+  "mae_reference": 0.8611,
+  "rmse_modele": 1.2564,
+  "rmse_reference": 1.2757,
+  "gain_mae_pct": 1.59,
+  "genere_le": "2026-11-30"
+}

@@ -16,11 +16,13 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.core.encryption import EncryptedString
 
 
 # ---------- Énumérations ----------
@@ -68,6 +70,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True)
     hashed_password: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.USER)
+    # Compte bloqué par un administrateur : refusé au login, au refresh et sur toutes les routes
+    is_blocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # Formation : niveau issu du QCM d'entrée (debutant / intermediaire / pro)
     level: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -75,6 +79,8 @@ class User(Base):
     placement_done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Formation : date à laquelle le guide d'accueil a été terminé ou passé (une seule fois)
     guide_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Donnée personnelle chiffrée en base (Fernet) : lisible seulement avec ENCRYPTION_KEY
+    phone_number: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
 
     portfolios: Mapped[list["Portfolio"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -270,7 +276,6 @@ class CrisisRun(Base):
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-
 # ---------- Salles de stratégie ----------
 class StrategyRun(Base):
     """Une tentative d'un joueur dans une salle de stratégie (rejeu de vraies données BVMT)."""
@@ -345,8 +350,6 @@ class AiRun(Base):
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
-
-
 # ---------- Sécurité : journal d'audit ----------
 class AuditLog(Base):
     """Trace des opérations sensibles (connexion, ordres, changements de rôle...)."""
@@ -365,3 +368,27 @@ class AuditLog(Base):
     )
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)  # 45 = taille max d'une IPv6
+
+
+# ---------- Analyse fondamentale : comptes annuels des sociétés cotées ----------
+class FinancialStatement(Base):
+    """Chiffres clés d'un exercice comptable, saisis depuis les états financiers publiés.
+
+    Montants en unité monétaire de cotation (dinars pour la BVMT), pas en milliers.
+    """
+
+    __tablename__ = "financial_statements"
+    __table_args__ = (UniqueConstraint("asset_id", "fiscal_year", name="uq_statement_asset_year"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    fiscal_year: Mapped[int] = mapped_column(Integer)
+    sector: Mapped[str] = mapped_column(String(60), index=True)          # ex : Banques, Assurances
+    revenue: Mapped[Decimal] = mapped_column(Numeric(20, 2))             # chiffre d'affaires / PNB
+    net_income: Mapped[Decimal] = mapped_column(Numeric(20, 2))          # résultat net part du groupe
+    total_equity: Mapped[Decimal] = mapped_column(Numeric(20, 2))        # capitaux propres
+    total_debt: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)  # dettes financières
+    shares_outstanding: Mapped[int] = mapped_column(BigInteger)          # nombre d'actions
+    dividend_per_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+
+    asset: Mapped["Asset"] = relationship()

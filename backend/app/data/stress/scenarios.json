@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "avertissement": "Les paramètres des scénarios sont des hypothèses pédagogiques, pas des estimations officielles. Le jeu de données ne contient que les crédits, les dépôts et les fonds propres : chaque scénario est donc traduit en pertes sur les crédits, pertes immobilières et retrait de dépôts.",
+  "non_modelises": [
+    {"id": "taux", "libelle": "Hausse importante des taux d'intérêt", "raison": "Il faudrait la durée des actifs et des passifs, absente du jeu de données."},
+    {"id": "marches", "libelle": "Baisse importante des marchés financiers", "raison": "Il faudrait le portefeuille de titres de chaque banque, absent du jeu de données."},
+    {"id": "revenus", "libelle": "Baisse importante des revenus", "raison": "Il faudrait le compte de résultat, absent du jeu de données."}
+  ],
+  "scenarios": [
+    {
+      "id": "recession",
+      "libelle": "Récession économique",
+      "description": "L'activité recule : les défauts augmentent, l'immobilier baisse et une petite part des dépôts est retirée.",
+      "credit_loss": 4,
+      "real_estate_loss": 10,
+      "deposit_outflow": 3
+    },
+    {
+      "id": "chomage",
+      "libelle": "Hausse du chômage",
+      "description": "Des ménages ne remboursent plus : pertes sur les crédits et sur l'immobilier, léger retrait de dépôts.",
+      "credit_loss": 3,
+      "real_estate_loss": 5,
+      "deposit_outflow": 2
+    },
+    {
+      "id": "defaut",
+      "libelle": "Hausse du taux de défaut des emprunteurs",
+      "description": "Une part plus grande des crédits n'est pas remboursée.",
+      "credit_loss": 6,
+      "real_estate_loss": 0,
+      "deposit_outflow": 0
+    },
+    {
+      "id": "qualite_actifs",
+      "libelle": "Dégradation de la qualité des actifs",
+      "description": "Les crédits se déprécient et la valeur des garanties immobilières baisse.",
+      "credit_loss": 4,
+      "real_estate_loss": 6,
+      "deposit_outflow": 0
+    },
+    {
+      "id": "immobilier",
+      "libelle": "Krach immobilier",
+      "description": "La valeur de la part immobilière des crédits chute. Les autres crédits ne sont pas touchés.",
+      "credit_loss": 0,
+      "real_estate_loss": 25,
+      "deposit_outflow": 0
+    },
+    {
+      "id": "fuite_depots",
+      "libelle": "Fuite de dépôts",
+      "description": "Les clients retirent une part importante de leurs dépôts : la banque dépend davantage d'autres financements.",
+      "credit_loss": 0,
+      "real_estate_loss": 0,
+      "deposit_outflow": 15
+    },
+    {
+      "id": "chocs_combines",
+      "libelle": "Chocs simultanés (crise sévère)",
+      "description": "Défauts, chute de l'immobilier et fuite de dépôts en même temps.",
+      "credit_loss": 6,
+      "real_estate_loss": 20,
+      "deposit_outflow": 10
+    }
+  ]
+}

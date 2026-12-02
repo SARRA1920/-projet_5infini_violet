@@ -116,3 +116,22 @@
 .backtest-note b {
   color: #e6ecf7;
 }
+
+.fund-median {
+  display: block;
+  margin-top: 0.3rem;
+  color: #8a96ad;
+  font-size: 0.8rem;
+}
+
+.fund-verdict {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.panel .stat-grid + .stat-grid {
+  margin-top: 0.8rem;
+.backtest-form select,
+.backtest-form input[type="date"] {
+  width: 100%;
+}

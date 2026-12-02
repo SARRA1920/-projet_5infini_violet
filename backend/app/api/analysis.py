@@ -6,7 +6,7 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.models import Asset, PriceHistory, User
 from app.schemas.analysis import CompareOut, StrategyResult, TechnicalAnalysisOut
-from app.services.analysis import crossover_signal, rsi, rsi_signal, sma, simulate, trend_signal
+from app.services.analysis import crossover_signal, macd_signal, rsi, rsi_signal, sma, simulate, trend_signal
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
@@ -14,6 +14,7 @@ SHORT_WINDOW = 20
 LONG_WINDOW = 50
 RSI_PERIOD = 14
 TREND_WINDOW = 50
+MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 
 
 @router.get("/{symbol}", response_model=TechnicalAnalysisOut)
@@ -80,7 +81,7 @@ def compare_strategies(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Compare quatre stratégies sur tout l'historique de l'actif, avec le même départ."""
+    """Compare cinq stratégies sur tout l'historique de l'actif, avec le même départ."""
     if short >= long:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -96,8 +97,8 @@ def compare_strategies(
     ).all()
     closes = [float(close) for _, close in rows]
 
-    # Même premier jour pour toutes : quand la moyenne la plus longue existe.
-    start = max(long, TREND_WINDOW, RSI_PERIOD + 1) - 1
+    # Même premier jour pour toutes : quand l'indicateur le plus long existe.
+    start = max(long, TREND_WINDOW, RSI_PERIOD + 1, MACD_SLOW + MACD_SIGNAL - 1) - 1
     if len(closes) < start + 2:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -109,6 +110,7 @@ def compare_strategies(
         ("crossover", f"Croisement MM {short} / {long}", crossover_signal(closes, short, long)),
         ("trend", f"Tendance (cours > MM {TREND_WINDOW})", trend_signal(closes, TREND_WINDOW)),
         ("rsi", f"RSI ({RSI_PERIOD} j) : achat < 30, vente > 70", rsi_signal(closes, RSI_PERIOD)),
+        ("macd", f"MACD ({MACD_FAST}, {MACD_SLOW}, {MACD_SIGNAL})", macd_signal(closes, MACD_FAST, MACD_SLOW, MACD_SIGNAL)),
     ]
     strategies = []
     for key, label, signal in definitions:
@@ -123,6 +125,8 @@ def compare_strategies(
                 entries=out["entries"],
                 time_in_market_pct=round(out["time_in_market_pct"], 1),
                 return_to_risk=None if out["return_to_risk"] is None else round(out["return_to_risk"], 2),
+                win_rate_pct=None if out["win_rate_pct"] is None else round(out["win_rate_pct"], 1),
+                trades=out["trades"],
             )
         )
     return CompareOut(
