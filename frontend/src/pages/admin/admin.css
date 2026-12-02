@@ -131,3 +131,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mini-btn.danger {
+  background: #b91c1c;
+}
+
+.banner.error {
+  background: rgba(255, 93, 115, 0.15);
+  color: #ff5d73;
+}
+
+.data-table tbody tr.selected {
+  background: rgba(59, 130, 246, 0.12);
+}

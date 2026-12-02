@@ -12,6 +12,12 @@ pytest>=8.0
 numpy
 scipy
 httpx
+# --- Module Sécurité (rate limiting, refresh tokens, chiffrement, tests) ---
+redis
+slowapi
+cryptography
+httpx2
+bandit
 # --- Module IA (prédiction, sentiment, agent) ---
 scikit-learn>=1.4
 pandas>=2.0
