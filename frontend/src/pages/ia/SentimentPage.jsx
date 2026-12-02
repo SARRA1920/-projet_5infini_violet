@@ -8,6 +8,7 @@ export default function SentimentPage() {
   const [result, setResult] = useState(null);
   const [symbol, setSymbol] = useState("AAPL");
   const [symbolData, setSymbolData] = useState(null);
+  const [corrData, setCorrData] = useState(null);
   const [assets, setAssets] = useState([]);
 
   // Liste des actifs disponibles (ceux qui ont un cours en base) pour le menu déroulant.
@@ -39,9 +40,15 @@ export default function SentimentPage() {
     setLoading(true);
     setError("");
     setSymbolData(null);
+    setCorrData(null);
     try {
       const data = await iaApi(`/sentiment/${symbol.toUpperCase()}`);
       setSymbolData(data);
+      // Corrélation concomitante sentiment ↔ rendements (mesure honnête :
+      // « le sentiment capte-t-il le marché ? », quelques jours RSS seulement).
+      iaApi(`/correlation/${symbol.toUpperCase()}`)
+        .then(setCorrData)
+        .catch(() => setCorrData(null));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -153,6 +160,55 @@ export default function SentimentPage() {
                 Méthode : {symbolData.source} — {symbolData.headlines.length} titre(s)
                 pertinent(s) après filtrage
               </p>
+            )}
+          </div>
+        )}
+
+        {corrData && (
+          <div className="ia-corr">
+            <h3>Le sentiment capte-t-il le marché ?</h3>
+            {corrData.sufficient ? (
+              <>
+                <div className="ia-metrics">
+                  <div className="metric">
+                    <span className="metric-label">Corrélation (Pearson)</span>
+                    <strong className={`metric-value ${toneOf(corrData.pearson)}`}>
+                      {corrData.pearson >= 0 ? "+" : ""}
+                      {corrData.pearson.toFixed(2)}
+                    </strong>
+                  </div>
+                  <div className="metric">
+                    <span className="metric-label">Corrélation de rang (Spearman)</span>
+                    <strong className={`metric-value ${toneOf(corrData.spearman)}`}>
+                      {corrData.spearman >= 0 ? "+" : ""}
+                      {corrData.spearman.toFixed(2)}
+                    </strong>
+                  </div>
+                  <div className="metric">
+                    <span className="metric-label">Jours communs analysés</span>
+                    <strong className="metric-value">{corrData.n_days}</strong>
+                  </div>
+                </div>
+                <ul className="corr-points">
+                  {corrData.points.map((p) => (
+                    <li key={p.day}>
+                      <span>{p.day}</span>
+                      <span>{p.n_headlines} titre(s)</span>
+                      <span className={toneOf(p.sentiment)}>
+                        sentiment {p.sentiment >= 0 ? "+" : ""}
+                        {p.sentiment.toFixed(2)}
+                      </span>
+                      <span className={toneOf(p.ret)}>
+                        cours {p.ret >= 0 ? "+" : ""}
+                        {(p.ret * 100).toFixed(2)} %
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ia-chart-note">{corrData.note}</p>
+              </>
+            ) : (
+              <p className="banner">{corrData.note}</p>
             )}
           </div>
         )}

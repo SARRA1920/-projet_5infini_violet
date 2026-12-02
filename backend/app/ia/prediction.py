@@ -3,7 +3,10 @@
 Pipeline :
 1. Lire l'historique de price_history pour un symbole (closes + volumes).
 2. Construire la matrice de features via features.build_feature_matrix.
-3. Entraîner un RandomForestRegressor sur la cible (rendement futur).
+3. Entraîner un RandomForestRegressor sur la cible excédentaire
+   (rendement futur − drift récent, voir _train) avec des poids de
+   décroissance temporelle ; reconstruire le rendement brut à l'inférence
+   en rajoutant la baseline du jour courant.
 4. Prédire le rendement sur `horizon` jours à partir de la dernière ligne.
 5. Estimer un intervalle de confiance via les arbres (quantiles 10/90).
 
@@ -37,6 +40,10 @@ from . import features as F
 MIN_HISTORY = 120
 # Durée de vie du cache modèle en secondes (10 minutes).
 CACHE_TTL = 600
+# Demi-vie (en échantillons) de la décroissance temporelle des poids : le
+# régime de marché récent compte plus que l'ancien (un arbre entraîné à parts
+# égales sur 6 mois apprend un monde qui n'existe plus). 60 ≈ un trimestre.
+WEIGHT_HALF_LIFE = 60.0
 
 
 @dataclass
@@ -46,6 +53,7 @@ class _CachedModel:
     last_features: np.ndarray
     trained_at: float
     n_samples: int
+    baseline_last: float = 0.0    # drift récent (moyenne des rendements h-jour passés)
 
 
 _model_cache: dict[str, _CachedModel] = {}
@@ -57,6 +65,19 @@ def _get_sklearn():
     from sklearn.ensemble import RandomForestRegressor
 
     return RandomForestRegressor
+
+
+def _time_decay_weights(indices: list[int] | np.ndarray) -> np.ndarray:
+    """Poids exponentiels : les échantillons récents comptent plus.
+
+    w_i = 0.5 ** ((i_max - i) / WEIGHT_HALF_LIFE) — le dernier échantillon
+    pèse 1.0, celui d'il y a une demi-vie pèse 0.5, etc. Le RandomForest
+    échantillonne selon ces poids (bootstrap pondéré) : le modèle suit le
+    régime courant au lieu de moyenner six mois d'histoire.
+    """
+    idx = np.asarray(indices, dtype=float)
+    age = idx.max() - idx
+    return np.power(0.5, age / WEIGHT_HALF_LIFE)
 
 
 def _load_history(db: Session, symbol: str) -> tuple[list[float], list[float | None], Asset]:
@@ -80,37 +101,65 @@ def _load_history(db: Session, symbol: str) -> tuple[list[float], list[float | N
 
 # Hyper-paramètres du RandomForest, partagés entre la prédiction en direct
 # et le backtest walk-forward (un seul endroit à ajuster).
+# Renforcés (v4) : 12 features pour ~100-150 échantillons, l'ancienne config
+# (depth 8, leaf 5) laissait les arbres mémoriser le bruit — d'où un IC de
+# backtest négatif. depth 6 + leaf 10 force des règles générales.
 MODEL_PARAMS = {
-    "max_depth": 8,
-    "min_samples_leaf": 5,
+    "max_depth": 6,
+    "min_samples_leaf": 10,
     "random_state": 42,
     "n_jobs": -1,
 }
 
 
-def fit_model(X_train: np.ndarray, y_train: np.ndarray, n_estimators: int = 200):
+def fit_model(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    n_estimators: int = 200,
+    sample_weight: np.ndarray | None = None,
+):
     """Entraîne un RandomForestRegressor sur les échantillons fournis.
 
     Utilisé par prediction._train (historique complet) et par le backtest
     walk-forward de agent.py (fenêtre glissante : uniquement le passé). Les
     imputations de NaN doivent être faites par l'appelant AVANT l'appel.
+    `sample_weight` (optionnel) applique la décroissance temporelle — voir
+    _time_decay_weights.
     """
     RF = _get_sklearn()
     model = RF(n_estimators=n_estimators, **MODEL_PARAMS)
-    model.fit(X_train, y_train)
+    if sample_weight is not None:
+        model.fit(X_train, y_train, sample_weight=sample_weight)
+    else:
+        model.fit(X_train, y_train)
     return model
 
 
 def _train(closes: list[float], volumes: list[float | None], horizon: int) -> _CachedModel:
-    """Entraîne le RandomForest sur l'historique donné."""
+    """Entraîne le RandomForest sur l'historique donné.
+
+    Cible d'entraînement (v4) : rendement futur **excédentaire**
+    y_excès = rendement futur − baseline de drift récent (moyenne des
+    rendements h-jour réalisés, passés uniquement). Raisons :
+    - le biais de signe venait de l'asymétrie de la cible brute (sur un titre
+      qui monte, la moyenne est positive → le régresseur recentre dessus et
+      prédit presque toujours du positif) ; la cible excédentaire est
+      approximativement centrée en 0, son signe est informatif ;
+    - le signe de la prédiction devient « mieux / moins bien que le rythme
+      récent », exactement ce que l'agent et l'utilisateur veulent lire.
+    Le rendement brut est reconstruit à l'inférence : prédiction + baseline.
+    """
     X, y, valid_idx = F.build_feature_matrix(closes, volumes, horizon=horizon)
     if len(valid_idx) < 20:
         raise ValueError(
             f"Pas assez d'échantillons entraînement après feature engineering "
             f"({len(valid_idx)} < 20). Historique trop court ou trop de NaN."
         )
+    baseline = F.recent_return_baseline(closes, horizon)
+    y_excess = y - baseline
+
     X_train = X[valid_idx]
-    y_train = y[valid_idx]
+    y_train = y_excess[valid_idx]
 
     # Imputation : les volumes manquants deviennent 1.0 (volume moyen).
     col_mean = np.nanmean(X_train, axis=0)
@@ -118,7 +167,10 @@ def _train(closes: list[float], volumes: list[float | None], horizon: int) -> _C
     X_train = X_train.copy()
     X_train[inds] = np.take(col_mean, inds[1])
 
-    model = fit_model(X_train, y_train)
+    # Décroissance temporelle : les échantillons valides sont ordonnés par
+    # indice croissant, donc aussi du plus ancien au plus récent.
+    weights = _time_decay_weights(valid_idx)
+    model = fit_model(X_train, y_train, sample_weight=weights)
 
     # Dernière ligne de features pour la prédiction immédiate.
     last_row = X[-1].copy()
@@ -126,12 +178,16 @@ def _train(closes: list[float], volumes: list[float | None], horizon: int) -> _C
     if nan_mask.any():
         last_row[nan_mask] = col_mean[nan_mask]
 
+    # Baseline du jour courant (NaN si l'historique est trop court → 0.0).
+    baseline_last = float(baseline[-1]) if np.isfinite(baseline[-1]) else 0.0
+
     return _CachedModel(
         model=model,
         last_close=closes[-1],
         last_features=last_row,
         trained_at=time.time(),
         n_samples=len(valid_idx),
+        baseline_last=baseline_last,
     )
 
 
@@ -176,14 +232,17 @@ def predict(db: Session, symbol: str, horizon: int = 5) -> PredictionResult:
 
     model = cached.model
     x = cached.last_features.reshape(1, -1)
+    baseline = cached.baseline_last
 
-    # Prédiction ponctuelle (moyenne des arbres).
-    point_pred = float(model.predict(x)[0])
+    # Prédiction ponctuelle : moyenne des arbres (rendement EXCÉDENTAIRE)
+    # + baseline de drift récent = rendement brut attendu.
+    point_pred = float(model.predict(x)[0]) + baseline
 
-    # Distribution des arbres pour l'intervalle de confiance.
+    # Distribution des arbres pour l'intervalle de confiance (quantiles de
+    # l'excès, décalés de la même baseline → bornes cohérentes avec le point).
     tree_preds = np.array([t.predict(x)[0] for t in model.estimators_])
-    q_low = float(np.percentile(tree_preds, 10))
-    q_high = float(np.percentile(tree_preds, 90))
+    q_low = float(np.percentile(tree_preds, 10)) + baseline
+    q_high = float(np.percentile(tree_preds, 90)) + baseline
 
     # Confiance : inverse de la dispersion des arbres (normalisée).
     spread = q_high - q_low
@@ -289,6 +348,9 @@ def model_diagnostics(db: Session, symbol: str, horizon: int = 5) -> ModelDiagno
     X, y, valid_idx = F.build_feature_matrix(closes, volumes, horizon=horizon)
     X_valid = X[valid_idx]
     y_valid = y[valid_idx]
+    baseline = F.recent_return_baseline(closes, horizon)
+    baseline_valid = baseline[valid_idx]
+    baseline_valid = np.where(np.isfinite(baseline_valid), baseline_valid, 0.0)
 
     # IC de Spearman feature → rendement futur (échantillon d'entraînement).
     ics = []
@@ -302,8 +364,10 @@ def model_diagnostics(db: Session, symbol: str, horizon: int = 5) -> ModelDiagno
         ics.append({"name": name, "ic": ic})
     ics.sort(key=lambda d: abs(d["ic"]), reverse=True)
 
-    # Biais de signe : prédictions in-sample vs cibles réelles.
-    preds = cached.model.predict(X_valid)
+    # Biais de signe : prédictions in-sample vs cibles réelles. Les arbres
+    # sont entraînés sur la cible EXCÉDENTAIRE (v4) : on rajoute la baseline
+    # pour comparer des rendements bruts aux cibles brutes (sémantique inchangée).
+    preds = cached.model.predict(X_valid) + baseline_valid
     pct_pred_pos = float(np.mean(preds > 0))
     pct_actual_pos = float(np.mean(y_valid > 0))
 

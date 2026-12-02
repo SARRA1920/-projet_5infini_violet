@@ -19,6 +19,13 @@ Signaux combinés :
 3. **Sentiment** (poids 0.2) : score moyen des titres de news **filtrés**
    (titre pertinent pour le ticker / l'entreprise uniquement).
 
+Stratégies nommées (cahier des charges §3.4 « propose une stratégie adaptée
+aux conditions du marché ») : chaque décision est qualifiée d'un **nom de
+stratégie** + une phrase d'explication — suivi de tendance, retour à la
+moyenne, momentum de sentiment, attente défensive… dérivés des mêmes signaux
+que la décision (voir `_named_strategy`). Le fond ne change pas : c'est le
+vocabulaire du cahier des charges posé sur la policy rule-based existante.
+
 Corrections apportées au backtest (voir `backtest`) :
 - **Plus de fuite de données** : validation *walk-forward* — au jour t, le
   RandomForest n'est entraîné que sur des échantillons dont la cible est
@@ -68,6 +75,11 @@ class AgentDecision:
     predicted_return: float = 0.0
     horizon: int = 5
     threshold: float = 0.25   # seuil utilisé (affiché par le frontend)
+    # Cahier des charges §3.4 : « propose une stratégie adaptée aux
+    # conditions du marché » — nom lisible + explication, dérivés des
+    # mêmes signaux que la décision (voir _named_strategy).
+    strategy: str = ""
+    strategy_detail: str = ""
 
 
 # Seuil de décision : |score| > DECISION_THRESHOLD → BUY ou SELL.
@@ -96,6 +108,91 @@ def _trend_gate(
     if action == "SELL" and sma20 > sma50:
         return "HOLD", True
     return action, False
+
+
+def _named_strategy(
+    action: str,
+    composite: float,
+    blocked: bool,
+    last_rsi: float,
+    last_sma20: float | None,
+    last_sma50: float | None,
+    sent_score: float,
+) -> tuple[str, str]:
+    """Nomme la stratégie adaptée aux conditions du marché (cahier §3.4).
+
+    L'agent reste une policy rule-based : le « nom de stratégie » est le
+    qualificatif du régime dominant tel que les trois signaux le décrivent —
+    suivi de tendance, retour à la moyenne, momentum de sentiment, attente
+    défensive… Renvoie (nom, explication en une phrase).
+    """
+    uptrend = last_sma20 is not None and last_sma50 is not None and last_sma20 > last_sma50
+    downtrend = last_sma20 is not None and last_sma50 is not None and last_sma20 < last_sma50
+
+    if blocked and composite > 0 and downtrend:
+        return (
+            "Attente défensive",
+            "Achat bloqué par le filtre de tendance (SMA20 < SMA50) : le capital "
+            "reste en cash tant que la tendance baissière n'est pas inversée.",
+        )
+    if blocked and composite < 0 and uptrend:
+        return (
+            "Discipline haussière",
+            "Vente à découvert bloquée : la plateforme l'interdit et la tendance "
+            "reste haussière — on conserve la position plutôt que de parié contre elle.",
+        )
+    if action == "BUY" and uptrend and composite >= 0.45:
+        return (
+            "Suivi de tendance (momentum)",
+            "Tendance haussière confirmée (golden cross SMA20/SMA50) et consensus "
+            "net des trois signaux : on surfe sur le mouvement établi.",
+        )
+    if action == "BUY" and last_rsi < 35:
+        return (
+            "Retour à la moyenne (survente)",
+            f"RSI à {last_rsi:.0f} : le titre est survendu — stratégie de "
+            "rebond vers sa valeur moyenne, avec une tendance qui ne doit pas "
+            "être baissière (filtre respecté).",
+        )
+    if action == "BUY":
+        return (
+            "Momentum confirmé",
+            "Score composite franchissant le seuil d'achat sans régime extrême : "
+            "entrée mesurée sur le consensus prédiction + technique + sentiment.",
+        )
+    if action == "SELL" and last_rsi > 65:
+        return (
+            "Retournement (surachat)",
+            f"RSI à {last_rsi:.0f} : le titre est suracheté — la stratégie "
+            "anticipe un repli (la vente à découvert restera néanmoins bloquée "
+            "par la plateforme).",
+        )
+    if action == "SELL" and downtrend:
+        return (
+            "Suivi de tendance baissier",
+            "Croix de mort (SMA20 < SMA50) et signaux vendeurs alignés : le "
+            "modèle recommande de sortir — la plateforme transforme ce signal "
+            "en simple sortie de position.",
+        )
+    if action == "SELL":
+        return (
+            "Prudence vendeuse",
+            "Signaux négatifs sans régime extrême : réduire l'exposition est "
+            "préféré à un pari directionnel franc.",
+        )
+    if abs(sent_score) >= 0.3 and np.sign(sent_score) == np.sign(composite):
+        direction = "positif" if sent_score > 0 else "négatif"
+        return (
+            "Momentum de sentiment",
+            f"Les news dominent le score neutre : sentiment {direction} marqué "
+            f"({sent_score:+.2f}) — position prudente jusqu'à ce que la technique "
+            "confirme.",
+        )
+    return (
+        "Observation neutre",
+        "Aucun signal ne franchit le seuil : le capital reste disponible — "
+        "stratégie d'attente plutôt que de subir un trade sans avantage.",
+    )
 
 
 def _technical_signal(closes: list[float]) -> tuple[float, str]:
@@ -191,9 +288,11 @@ def decide(
     ))
 
     # 3. Sentiment (poids 0.2) — titres filtrés par ticker / entreprise.
+    sent_score = 0.0
     titles = sent.fetch_headlines(symbol, company_name=asset.name if asset else None)
     if titles:
         avg_score, label, _ = sent.aggregate_sentiment(titles)
+        sent_score = avg_score
         sent_signal = max(-1.0, min(1.0, avg_score))
         reasons.append(AgentReason(
             signal="sentiment",
@@ -254,6 +353,14 @@ def decide(
     if blocked:
         confidence = min(confidence, 0.5)
 
+    # Nom de la stratégie adaptée aux conditions du marché (cahier §3.4) :
+    # dérivée des MÊMES signaux que la décision, en une phrase lisible.
+    rsi_arr = F.rsi(closes, 14)
+    last_rsi = float(rsi_arr[-1]) if len(rsi_arr) and np.isfinite(rsi_arr[-1]) else 50.0
+    strategy, strategy_detail = _named_strategy(
+        action, composite, blocked, last_rsi, last_sma20, last_sma50, sent_score
+    )
+
     return AgentDecision(
         symbol=symbol,
         action=action,
@@ -263,6 +370,8 @@ def decide(
         predicted_return=predicted_return,
         horizon=horizon,
         threshold=DECISION_THRESHOLD,
+        strategy=strategy,
+        strategy_detail=strategy_detail,
     )
 
 
@@ -394,6 +503,14 @@ def backtest(
     rsi_arr = F.rsi(closes, 14)
     sma20_arr = F.sma(closes, 20)
     sma50_arr = F.sma(closes, 50)
+    # Baseline de drift récent (rendements h-jour passés uniquement) : le
+    # modèle s'entraîne sur y_excédentaire = y − baseline, exactement comme
+    # la prédiction en direct (v4) ; le rendement brut est reconstruit au
+    # moment de la décision. baseline_t au jour t ne dépend que du passé,
+    # donc la propriété anti-fuite est préservée.
+    baseline_arr = F.recent_return_baseline(closes, horizon)
+    with np.errstate(invalid="ignore"):
+        y_excess_arr = y - baseline_arr
 
     cost_rate = (fee_bps + slippage_bps) / 10000.0   # coût par côté
 
@@ -423,7 +540,12 @@ def backtest(
             nan_rows, nan_cols = np.where(~np.isfinite(X_tr))
             if nan_rows.size:
                 X_tr[nan_rows, nan_cols] = np.take(col_mean, nan_cols)
-            model = pred.fit_model(X_tr, y[train_samples], n_estimators=n_estimators)
+            y_tr = y_excess_arr[train_samples].copy()
+            y_tr[~np.isfinite(y_tr)] = 0.0   # garde-fou (baseline NaN → excès nul)
+            weights = pred._time_decay_weights(train_samples)
+            model = pred.fit_model(
+                X_tr, y_tr, n_estimators=n_estimators, sample_weight=weights
+            )
             last_fit_t = t
             last_train_size = len(train_samples)
             last_train_last = int(train_samples[-1])
@@ -434,7 +556,10 @@ def backtest(
             # Imputation avec les moyennes de la fenêtre d'entraînement
             # uniquement (pas de statistiques calculées sur le futur).
             row[bad] = np.take(col_mean, np.where(bad)[0])
-        predicted = float(model.predict(row.reshape(1, -1))[0])
+        # Rendement brut = prédiction excédentaire + baseline du jour t
+        # (calculée sur le passé uniquement — cohérent avec predict()).
+        baseline_t = float(baseline_arr[t]) if np.isfinite(baseline_arr[t]) else 0.0
+        predicted = float(model.predict(row.reshape(1, -1))[0]) + baseline_t
         actual = float(y[t])
 
         last_vol = float(vol_arr[t]) if np.isfinite(vol_arr[t]) else 0.02
