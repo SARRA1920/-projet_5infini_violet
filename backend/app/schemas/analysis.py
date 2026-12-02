@@ -31,6 +31,8 @@ class StrategyResult(BaseModel):
     entries: int
     time_in_market_pct: float
     return_to_risk: float | None
+    win_rate_pct: float | None = None
+    trades: int = 0
 
 
 class CompareOut(BaseModel):

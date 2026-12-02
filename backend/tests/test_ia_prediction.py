@@ -55,9 +55,9 @@ def _clear_cache():
 class TestPrediction:
     def test_predict_returns_result(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = pred.predict(db, "AAPL", horizon=5)
+        result = pred.predict(db, "AAPL", horizon=3)
         assert result.symbol == "AAPL"
-        assert result.horizon == 5
+        assert result.horizon == 3
         assert result.last_close > 0
         assert result.n_samples >= 20
         # Le prix projeté doit être positif.
@@ -69,21 +69,21 @@ class TestPrediction:
 
     def test_predict_caches_model(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        pred.predict(db, "AAPL", horizon=5)
-        assert "AAPL:5" in pred._model_cache
+        pred.predict(db, "AAPL", horizon=3)
+        assert "AAPL:3" in pred._model_cache
         # Deuxième appel : le modèle est réutilisé (même n_samples).
-        first = pred.predict(db, "AAPL", horizon=5)
-        second = pred.predict(db, "AAPL", horizon=5)
+        first = pred.predict(db, "AAPL", horizon=3)
+        second = pred.predict(db, "AAPL", horizon=3)
         assert first.n_samples == second.n_samples
 
     def test_predict_unknown_symbol(self, db):
         with pytest.raises(ValueError, match="Actif inconnu"):
-            pred.predict(db, "ZZZZZ", horizon=5)
+            pred.predict(db, "ZZZZZ", horizon=3)
 
     def test_predict_short_history(self, db):
         _seed_long_history(db, "SHORT", n=30)  # < MIN_HISTORY (120)
         with pytest.raises(ValueError, match="Historique insuffisant"):
-            pred.predict(db, "SHORT", horizon=5)
+            pred.predict(db, "SHORT", horizon=3)
 
     def test_min_history_raised_to_120(self, db):
         # Recommandation « expand training data » : le seuil est passé de 60
@@ -92,7 +92,7 @@ class TestPrediction:
         # 100 points ne suffisent plus (ça suffisait avant).
         _seed_long_history(db, "MID", n=100)
         with pytest.raises(ValueError, match=r"minimum 120"):
-            pred.predict(db, "MID", horizon=5)
+            pred.predict(db, "MID", horizon=3)
 
     def test_predict_invalid_horizon(self, db):
         _seed_long_history(db, "AAPL", n=150)
@@ -103,9 +103,9 @@ class TestPrediction:
 
     def test_retrain(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        n = pred.retrain(db, "AAPL", horizon=5)
+        n = pred.retrain(db, "AAPL", horizon=3)
         assert n >= 20
-        assert "AAPL:5" in pred._model_cache
+        assert "AAPL:3" in pred._model_cache
 
 
 class TestModelDiagnostics:
@@ -113,7 +113,7 @@ class TestModelDiagnostics:
 
     def test_diagnostics_shape(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        diag = pred.model_diagnostics(db, "AAPL", horizon=5)
+        diag = pred.model_diagnostics(db, "AAPL", horizon=3)
         assert diag.symbol == "AAPL"
         assert diag.n_samples >= 20
         # Une ligne par feature, noms uniques, IC borné, tri par |IC| décroissant.
@@ -142,7 +142,7 @@ class TestModelDiagnostics:
         # que le diagnostic doit montrer : le classement peut être utile même
         # quand le niveau (biais de signe) est décalé.
         _seed_long_history(db, "AAPL", n=150)
-        diag = pred.model_diagnostics(db, "AAPL", horizon=5)
+        diag = pred.model_diagnostics(db, "AAPL", horizon=3)
         assert diag.calibration[-1].mean_actual > diag.calibration[0].mean_actual
 
     def test_bias_reflects_positive_target_mean(self, db):
@@ -150,10 +150,10 @@ class TestModelDiagnostics:
         # la moyenne des cibles est positive → la part de prédictions
         # positives dépasse largement 50 %.
         _seed_long_history(db, "AAPL", n=150)  # drift +0.05 %/jour
-        diag = pred.model_diagnostics(db, "AAPL", horizon=5)
+        diag = pred.model_diagnostics(db, "AAPL", horizon=3)
         assert diag.mean_actual > 0
         assert diag.pct_actual_positive > 0.5
 
     def test_unknown_symbol_raises(self, db):
         with pytest.raises(ValueError, match="Actif inconnu"):
-            pred.model_diagnostics(db, "ZZZZZ", horizon=5)
+            pred.model_diagnostics(db, "ZZZZZ", horizon=3)

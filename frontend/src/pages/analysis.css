@@ -131,4 +131,7 @@
 
 .panel .stat-grid + .stat-grid {
   margin-top: 0.8rem;
+.backtest-form select,
+.backtest-form input[type="date"] {
+  width: 100%;
 }

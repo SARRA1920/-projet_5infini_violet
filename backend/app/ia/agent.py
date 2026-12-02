@@ -73,7 +73,7 @@ class AgentDecision:
     composite_score: float    # -1.0 à +1.0
     reasons: list[AgentReason] = field(default_factory=list)
     predicted_return: float = 0.0
-    horizon: int = 5
+    horizon: int = 3
     threshold: float = 0.25   # seuil utilisé (affiché par le frontend)
     # Cahier des charges §3.4 : « propose une stratégie adaptée aux
     # conditions du marché » — nom lisible + explication, dérivés des
@@ -239,13 +239,14 @@ def _technical_signal(closes: list[float]) -> tuple[float, str]:
 def decide(
     db: Session,
     symbol: str,
-    horizon: int = 5,
+    horizon: int = pred.DEFAULT_HORIZON,
 ) -> AgentDecision:
     """Produit une décision de trading pour `symbol`.
 
     Combine prédiction IA, signal technique et sentiment. Le sentiment
     n'utilise que des titres pertinents (ticker / nom d'entreprise).
     """
+    pred.validate_horizon(horizon)
     reasons: list[AgentReason] = []
 
     asset = db.scalar(select(Asset).where(Asset.symbol == symbol.strip().upper()))
@@ -447,7 +448,7 @@ class BacktestResult:
 def backtest(
     db: Session,
     symbol: str,
-    horizon: int = 5,
+    horizon: int = pred.DEFAULT_HORIZON,
     max_points: int = 120,
     *,
     capital_fraction: float = 0.25,
@@ -481,6 +482,7 @@ def backtest(
     Note : le sentiment n'entre pas dans le backtest (pas d'historique de
     news archivé) — le score composite vaut 0.5·prédiction + 0.3·technique.
     """
+    pred.validate_horizon(horizon)
     closes, volumes, _ = pred._load_history(db, symbol)
     n = len(closes)
     if n < pred.MIN_HISTORY + horizon:

@@ -11,7 +11,7 @@ import {
 
 export default function AgentPage() {
   const [symbol, setSymbol] = useState("AAPL");
-  const [horizon, setHorizon] = useState(5);
+  const [horizon, setHorizon] = useState(3);
   const [assets, setAssets] = useState([]);
 
   // Liste des actifs disponibles (ceux qui ont un cours en base) pour le menu déroulant.

@@ -38,6 +38,22 @@ from . import features as F
 # par cœur la seule tendance qu'il a vue. 120 points (~6 mois) permettent
 # d'observer au moins deux régimes (hausse + correction).
 MIN_HISTORY = 120
+
+# Horizons autorisés pour les estimations : court terme uniquement (J+1..J+3).
+# Au-delà de quelques jours le bruit domine le signal et la précision mesurée
+# par le suivi v4 devient indistinguable du hasard. Les anciens logs (J+5…)
+# restent consultables et résolubles via /precision (filtre élargi, voir api.py).
+ALLOWED_HORIZONS = (1, 2, 3)
+DEFAULT_HORIZON = 3
+
+
+def validate_horizon(horizon: int) -> None:
+    """Rejette tout horizon hors de la plage autorisée (message explicite)."""
+    if horizon not in ALLOWED_HORIZONS:
+        allowed = ", ".join(f"J+{h}" for h in ALLOWED_HORIZONS)
+        raise ValueError(
+            f"horizon doit être un de : {allowed} (court terme uniquement)"
+        )
 # Durée de vie du cache modèle en secondes (10 minutes).
 CACHE_TTL = 600
 # Demi-vie (en échantillons) de la décroissance temporelle des poids : le
@@ -224,10 +240,11 @@ class PredictionResult:
     n_samples: int                # taille de l'échantillon d'entraînement
 
 
-def predict(db: Session, symbol: str, horizon: int = 5) -> PredictionResult:
+def predict(
+    db: Session, symbol: str, horizon: int = DEFAULT_HORIZON
+) -> PredictionResult:
     """Prédit le rendement cumulé sur `horizon` jours pour `symbol`."""
-    if horizon < 1 or horizon > 30:
-        raise ValueError("horizon doit être entre 1 et 30 jours")
+    validate_horizon(horizon)
     cached = _get_or_train(db, symbol, horizon)
 
     model = cached.model
@@ -264,8 +281,9 @@ def predict(db: Session, symbol: str, horizon: int = 5) -> PredictionResult:
     )
 
 
-def retrain(db: Session, symbol: str, horizon: int = 5) -> int:
+def retrain(db: Session, symbol: str, horizon: int = DEFAULT_HORIZON) -> int:
     """Force le réentraînement du modèle pour un symbole. Renvoie n_samples."""
+    validate_horizon(horizon)
     closes, volumes, _ = _load_history(db, symbol)
     if len(closes) < MIN_HISTORY:
         raise ValueError(
@@ -282,7 +300,9 @@ def clear_cache() -> None:
     _model_cache.clear()
 
 
-def feature_importance(db: Session, symbol: str, horizon: int = 5) -> list[dict]:
+def feature_importance(
+    db: Session, symbol: str, horizon: int = DEFAULT_HORIZON
+) -> list[dict]:
     """Renvoie l'importance de chaque feature pour le modèle entraîné.
 
     Les importances proviennent de ``model.feature_importances_`` (RandomForest) :
@@ -290,6 +310,7 @@ def feature_importance(db: Session, symbol: str, horizon: int = 5) -> list[dict]
     l'ensemble des 200 arbres. La somme vaut 1. Les features sont triées par
     importance décroissante pour un affichage immédiat sous forme de barres.
     """
+    validate_horizon(horizon)
     cached = _get_or_train(db, symbol, horizon)
     importances = cached.model.feature_importances_
     pairs = sorted(
@@ -339,8 +360,11 @@ class ModelDiagnostics:
     calibration: list[CalibrationBucket]
 
 
-def model_diagnostics(db: Session, symbol: str, horizon: int = 5) -> ModelDiagnostics:
+def model_diagnostics(
+    db: Session, symbol: str, horizon: int = DEFAULT_HORIZON
+) -> ModelDiagnostics:
     """Analyse le modèle entraîné : IC par feature, biais de signe, calibration."""
+    validate_horizon(horizon)
     from scipy.stats import spearmanr
 
     cached = _get_or_train(db, symbol, horizon)

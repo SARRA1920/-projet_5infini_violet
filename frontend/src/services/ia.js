@@ -33,11 +33,10 @@ export const ACTION_TONES = { BUY: "up", SELL: "down", HOLD: "" };
 export const SENTIMENT_LABELS = { positif: "Positif", neutre: "Neutre", négatif: "Négatif" };
 export const SENTIMENT_TONES = { positif: "up", neutre: "", négatif: "down" };
 
-// Horizons proposés à l'utilisateur (en jours).
+// Horizons proposés à l'utilisateur (en jours) — court terme uniquement :
+// au-delà de quelques jours, la précision mesurée devient du bruit.
 export const HORIZONS = [
   { value: 1, label: "J+1" },
+  { value: 2, label: "J+2" },
   { value: 3, label: "J+3" },
-  { value: 5, label: "J+5" },
-  { value: 10, label: "J+10" },
-  { value: 21, label: "J+21" },
 ];

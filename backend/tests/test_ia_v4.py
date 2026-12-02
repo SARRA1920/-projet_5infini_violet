@@ -141,7 +141,7 @@ class TestNamedStrategy:
 
     def test_decide_always_names_a_strategy(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        decision = agent_mod.decide(db, "AAPL", horizon=5)
+        decision = agent_mod.decide(db, "AAPL", horizon=3)
         assert decision.strategy, "la stratégie nommée ne doit jamais être vide"
         assert decision.strategy_detail
         # L'explication est une phrase : au moins quelques mots.
@@ -153,16 +153,16 @@ class TestExcessTargetTraining:
 
     def test_baseline_stored_in_cache(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        pred.predict(db, "AAPL", horizon=5)
-        cached = pred._model_cache["AAPL:5"]
-        # Série à drift positif (+0,05 %/jour) → le drift récent 5-jour > 0.
+        pred.predict(db, "AAPL", horizon=3)
+        cached = pred._model_cache["AAPL:3"]
+        # Série à drift positif (+0,05 %/jour) → le drift récent 3-jour > 0.
         assert cached.baseline_last > 0
-        # ~ 5 × 0.05 % avec du bruit : ordre de grandeur plausible.
+        # ~ 3 × 0.05 % avec du bruit : ordre de grandeur plausible.
         assert 0.0 < cached.baseline_last < 0.05
 
     def test_predict_contract_unchanged(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = pred.predict(db, "AAPL", horizon=5)
+        result = pred.predict(db, "AAPL", horizon=3)
         # Contrats v3 conservés (les anciens tests continuent de valider).
         assert result.interval_low <= result.predicted_return <= result.interval_high
         assert result.predicted_close == result.last_close * (1.0 + result.predicted_return)

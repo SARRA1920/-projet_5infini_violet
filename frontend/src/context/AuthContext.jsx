@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, clearToken, getToken, setToken } from "../services/api.js";
+import {
+  api,
+  clearToken,
+  getRefreshToken,
+  getToken,
+  setTokens,
+} from "../services/api.js";
 
 const AuthContext = createContext(null);
 
@@ -8,7 +14,7 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!getToken() && !getRefreshToken()) {
       setReady(true);
       return;
     }
@@ -21,12 +27,20 @@ export function AuthProvider({ children }) {
       .finally(() => setReady(true));
   }, []);
 
+  // Déconnexion forcée : api.js l'envoie quand le renouvellement échoue
+  // (refresh token expiré, révoqué ou réutilisé).
+  useEffect(() => {
+    const onForcedLogout = () => setUser(null);
+    window.addEventListener("auth:logout", onForcedLogout);
+    return () => window.removeEventListener("auth:logout", onForcedLogout);
+  }, []);
+
   async function login(email, password, remember = true) {
     const data = await api("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    setToken(data.access_token, remember);
+    setTokens(data.access_token, data.refresh_token, remember);
     const me = await api("/auth/me");
     setUser(me);
   }
@@ -50,7 +64,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, ready, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, ready, login, register, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -52,7 +52,7 @@ def _clear_cache():
 class TestFeatureImportance:
     def test_returns_sorted_normalized(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        features = pred.feature_importance(db, "AAPL", horizon=5)
+        features = pred.feature_importance(db, "AAPL", horizon=3)
         assert len(features) == 12  # FEATURE_COLUMNS (9 initiales + 3 v3)
         # Importances décroissantes.
         values = [f["importance"] for f in features]
@@ -69,20 +69,20 @@ class TestFeatureImportance:
 
     def test_caches_model(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        pred.feature_importance(db, "AAPL", horizon=5)
-        assert "AAPL:5" in pred._model_cache
+        pred.feature_importance(db, "AAPL", horizon=3)
+        assert "AAPL:3" in pred._model_cache
 
     def test_unknown_symbol(self, db):
         with pytest.raises(ValueError, match="Actif inconnu"):
-            pred.feature_importance(db, "ZZZZZ", horizon=5)
+            pred.feature_importance(db, "ZZZZZ", horizon=3)
 
 
 class TestBacktest:
     def test_returns_metrics(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert result.symbol == "AAPL"
-        assert result.horizon == 5
+        assert result.horizon == 3
         assert result.n_points > 0
         # Cohérence des décomptes.
         assert result.n_buy + result.n_sell + result.n_hold == result.n_points
@@ -100,7 +100,7 @@ class TestBacktest:
     def test_win_rate_consistency(self, db):
         """win_rate = bons_signaux / signaux_directionnels."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         directional = result.n_buy + result.n_sell
         if directional > 0:
             wins = sum(1 for t in result.trades if t.correct)
@@ -110,7 +110,7 @@ class TestBacktest:
     def test_short_history_raises(self, db):
         _seed_long_history(db, "SHORT", n=30)  # < MIN_HISTORY + horizon
         with pytest.raises(ValueError, match="Historique insuffisant"):
-            agent_mod.backtest(db, "SHORT", horizon=5)
+            agent_mod.backtest(db, "SHORT", horizon=3)
 
 
 class TestThreshold:
@@ -123,7 +123,7 @@ class TestThreshold:
         # Invariant : BUY/SELL ⇒ |score| > seuil. Le contraire n'est pas vrai
         # (le filtre de tendance peut ramener un score élevé à HOLD).
         _seed_long_history(db, "AAPL", n=150)
-        dec = agent_mod.decide(db, "AAPL", horizon=5)
+        dec = agent_mod.decide(db, "AAPL", horizon=3)
         assert dec.threshold == 0.25
         if dec.action in ("BUY", "SELL"):
             assert abs(dec.composite_score) > dec.threshold
@@ -172,7 +172,7 @@ class TestTrendGate:
         # Décision en direct : si une raison « filtre » apparaît, l'action
         # finale est HOLD et la confiance est plafonnée à 0.5.
         _seed_long_history(db, "AAPL", n=150)
-        dec = agent_mod.decide(db, "AAPL", horizon=5)
+        dec = agent_mod.decide(db, "AAPL", horizon=3)
         gate_reasons = [r for r in dec.reasons if r.signal == "filtre"]
         if gate_reasons:
             assert dec.action == "HOLD"
@@ -181,7 +181,7 @@ class TestTrendGate:
 
     def test_backtest_counts_trend_blocked(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         # Compteur cohérent : tout signal bloqué apparaît en HOLD dans le
         # journal, marqué trend_blocked.
         assert result.n_trend_blocked <= result.n_hold

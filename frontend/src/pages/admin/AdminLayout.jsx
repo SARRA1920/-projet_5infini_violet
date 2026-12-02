@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getToken } from "../../services/api.js";
+import { api } from "../../services/api.js";
 
 const LINKS = [
   { to: "/administration", label: "Vue globale", end: true },
@@ -24,13 +24,14 @@ export default function AdminLayout() {
       setAllowed(false);
       return;
     }
-    const token = getToken();
-    fetch("/admin/session", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      .then((response) => setAllowed(response.ok))
+    // api() ajoute le jeton, le renouvelle si besoin, et lève une erreur si la réponse n'est pas OK.
+    api("/admin/session")
+      .then(() => setAllowed(true))
       .catch(() => setAllowed(false));
   }, [user]);
 
-  if (allowed === null) return <p className="status">Vérification de l'accès…</p>;
+  if (allowed === null)
+    return <p className="status">Vérification de l'accès…</p>;
   if (!allowed) {
     return (
       <section className="page">
@@ -46,13 +47,21 @@ export default function AdminLayout() {
     <div className="admin">
       <nav className="admin-nav">
         {LINKS.map((link) => (
-          <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
             {link.label}
           </NavLink>
         ))}
       </nav>
       <div className="admin-body">
-        <p className="admin-note">Aperçu statique : les boutons modifient l'écran, rien n'est enregistré en base.</p>
+        <p className="admin-note">
+          La page Utilisateurs est connectée à la base ; les autres pages sont
+          des aperçus statiques.
+        </p>
         <Outlet />
       </div>
     </div>

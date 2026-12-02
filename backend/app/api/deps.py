@@ -29,6 +29,13 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None:
         raise unauthorized
+    if user.is_blocked:
+        # Effet immédiat : un compte bloqué perd l'accès sans attendre l'expiration du jeton.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Compte bloqué",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 

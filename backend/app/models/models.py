@@ -16,11 +16,13 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.core.encryption import EncryptedString
 
 
 # ---------- Énumérations ----------
@@ -68,6 +70,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True)
     hashed_password: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.USER)
+    # Compte bloqué par un administrateur : refusé au login, au refresh et sur toutes les routes
+    is_blocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # Formation : niveau issu du QCM d'entrée (debutant / intermediaire / pro)
     level: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -75,6 +79,8 @@ class User(Base):
     placement_done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Formation : date à laquelle le guide d'accueil a été terminé ou passé (une seule fois)
     guide_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Donnée personnelle chiffrée en base (Fernet) : lisible seulement avec ENCRYPTION_KEY
+    phone_number: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
 
     portfolios: Mapped[list["Portfolio"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -270,7 +276,6 @@ class CrisisRun(Base):
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-
 # ---------- Salles de stratégie ----------
 class StrategyRun(Base):
     """Une tentative d'un joueur dans une salle de stratégie (rejeu de vraies données BVMT)."""
@@ -343,8 +348,6 @@ class AiRun(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
-
-
 
 
 # ---------- Sécurité : journal d'audit ----------
