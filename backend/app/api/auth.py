@@ -1,22 +1,18 @@
-<<<<<<< HEAD
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from jwt import PyJWTError
-from redis.exceptions import RedisError
-=======
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
->>>>>>> origin/main
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from jwt import PyJWTError
+from redis.exceptions import RedisError
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-<<<<<<< HEAD
-from app.core.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, limiter
+from app.core.mail import MailDeliveryError, MailNotConfiguredError, send_password_reset
+from app.core.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, RESET_PASSWORD_LIMIT, limiter
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -29,31 +25,20 @@ from app.core.token_store import (
     revoke_all_user_tokens,
     store_refresh_token,
 )
-from app.models.models import Portfolio, User, UserRole
-from app.schemas.auth import (
-    LoginRequest,
-    RefreshRequest,
-    RegisterRequest,
-    TokenResponse,
-    UserPublic,
-)
-from app.services.audit import AuditOp, log_event
-=======
-from app.core.mail import MailDeliveryError, MailNotConfiguredError, send_password_reset
-from app.core.security import create_access_token, hash_password, verify_password
 from app.models.models import PasswordReset, Portfolio, User, UserRole
 from app.schemas.auth import (
     ForgotPasswordRequest,
     ForgotPasswordResponse,
     LoginRequest,
+    RefreshRequest,
     RegisterRequest,
     ResetPasswordRequest,
     TokenResponse,
     UserPublic,
 )
+from app.services.audit import AuditOp, log_event
 
 RESET_TOKEN_MINUTES = 30
->>>>>>> origin/main
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -199,7 +184,8 @@ def _token_hash(token: str) -> str:
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
-def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+@limiter.limit(RESET_PASSWORD_LIMIT)
+def forgot_password(body: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
     """Envoie un lien à usage unique. Le jeton n'est pas renvoyé dans la réponse."""
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if user is None:
@@ -242,7 +228,8 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
-def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
+@limiter.limit(RESET_PASSWORD_LIMIT)
+def reset_password(body: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
     """Remplace le mot de passe si le code est encore valable, puis l'invalide."""
     reset = db.scalar(select(PasswordReset).where(PasswordReset.token_hash == _token_hash(body.reset_token)))
     now = _now()
@@ -257,6 +244,12 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     user.hashed_password = hash_password(body.password)
     reset.used_at = now
     db.commit()
+
+    # Nouveau mot de passe : on coupe les sessions ouvertes avec l'ancien.
+    try:
+        revoke_all_user_tokens(user.id)
+    except RedisError:
+        pass
 
 
 @router.get("/me", response_model=UserPublic)
