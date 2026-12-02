@@ -1,27 +1,30 @@
-"""Moteur de la salle Type 3 : un choc brutal est appliqué sur une vraie courbe de prix,
-puis l'IA calcule et propose la suite de la courbe (modèle stochastique calibré par l'IA).
+"""Moteur de la salle Type 3 : le joueur joue normalement sur une vraie courbe de prix,
+puis un choc brutal et imprévisible tombe en cours de partie, et l'IA calcule la suite
+de la courbe (modèle stochastique calibré par l'IA).
 
 Principes
-- Les PRE_SHOCK_DAYS premiers jours affichés sont de vrais cours (price_history), pour le
-  contexte : le joueur voit l'actif évoluer normalement avant le choc.
-- Le "jour du choc" applique une baisse brutale (tirée au hasard) sur le dernier cours réel.
-  C'est la partie que Sarra voulait écrire elle-même ; ici une version simple et transparente
-  (chute aléatoire entre SHOCK_MIN et SHOCK_MAX) permet d'avoir une salle complète dès
-  maintenant — à remplacer facilement par sa propre génération si besoin (un seul endroit :
-  `_choose_shock`).
+- Le joueur commence au tout premier jour réel et joue jour par jour comme dans les
+  salles Type 1/2 (achat/vente au jour courant, avance). Rien n'indique à l'avance quand
+  le choc va tomber.
+- Le choc tombe à un jour réel tiré au hasard entre SHOCK_DAY_MIN et SHOCK_DAY_MAX
+  (inclus), tiré une seule fois au démarrage et stocké sur la tentative (`shock_day`) :
+  le joueur ne peut jamais le deviner à l'avance. Ce jour-là, le vrai cours de clôture est
+  remplacé par une baisse brutale (tirée au hasard entre SHOCK_MIN et SHOCK_MAX).
+  C'est la partie que Sarra voulait écrire elle-même ; ici une version simple et
+  transparente permet d'avoir une salle complète dès maintenant — à remplacer facilement
+  par sa propre génération si besoin (un seul endroit : `_choose_shock`).
 - À partir du choc, il n'y a plus de vraies données : l'IA "calcule la suite de la courbe".
-  Méthode retenue : modèle stochastique calibré par l'IA (GBM, réutilisé du module actuariat),
-  dont la dérive (mu) est calibrée pour moitié sur la tendance réelle pré-choc, et pour moitié
-  sur le signal du module de prédiction IA (RandomForest). Limite assumée et affichée au
-  joueur (section calibration) : ce module de prédiction prédit toujours à partir de
-  l'historique le plus récent de l'actif — il ne peut pas "se replacer" juste après un choc
-  fictif — donc son signal sert de proxy de régime général, pas d'une vraie prévision du
-  rebond post-choc.
+  Méthode retenue : modèle stochastique calibré par l'IA (GBM, réutilisé du module
+  actuariat), dont la dérive (mu) est calibrée pour moitié sur la tendance réelle
+  pré-choc, et pour moitié sur le signal du module de prédiction IA (RandomForest).
+  Limite assumée et affichée au joueur UNE FOIS le choc révélé (jamais avant, pour ne pas
+  gâcher la surprise) : ce module de prédiction prédit toujours à partir de l'historique
+  le plus récent de l'actif — il ne peut pas "se replacer" juste après un choc fictif —
+  donc son signal sert de proxy de régime général, pas d'une vraie prévision du rebond
+  post-choc.
 - La trajectoire (réelle + choc + IA) est recalculée à chaque appel mais de façon
-  déterministe (graine = id de la tentative), donc toujours identique pour une même partie —
-  comme les autres salles, rien n'est stocké en double en base.
-- Le joueur joue ensuite comme dans les salles Type 1/2 : achat/vente au jour courant, avance
-  jour par jour sur la trajectoire générée par l'IA. Score identique : rendement − perte max/2.
+  déterministe (graine = id de la tentative), donc toujours identique pour une même partie.
+- Score identique aux autres salles : rendement − perte max/2.
 """
 import random
 from datetime import datetime
@@ -33,8 +36,9 @@ from sqlalchemy.orm import Session
 from app.actuarial.stochastic import gbm
 
 INITIAL_CASH = 100_000.0
-PRE_SHOCK_DAYS = 30     # jours réels de contexte avant le choc
-HORIZON_DAYS = 20       # jours générés par l'IA, joués par le joueur
+SHOCK_DAY_MIN = 15      # le choc peut tomber au plus tôt le 15e jour réel joué
+SHOCK_DAY_MAX = 30      # ... et au plus tard le 30e
+HORIZON_DAYS = 20       # jours générés par l'IA après le choc, joués par le joueur
 SHOCK_MIN = 0.12        # chute minimale au jour du choc (12 %)
 SHOCK_MAX = 0.35        # chute maximale (35 %)
 
@@ -51,7 +55,7 @@ def _eligible_assets(db: Session) -> list:
     out = []
     for a in assets:
         n = db.scalar(select(func.count(PriceHistory.id)).where(PriceHistory.asset_id == a.id))
-        if n and n >= PRE_SHOCK_DAYS + 5:
+        if n and n >= SHOCK_DAY_MAX + 5:
             out.append(a)
     return out
 
@@ -65,7 +69,7 @@ def _load_series(db: Session, symbol: str):
     rows = db.scalars(
         select(PriceHistory).where(PriceHistory.asset_id == asset.id).order_by(PriceHistory.date)
     ).all()
-    if len(rows) < PRE_SHOCK_DAYS + 5:
+    if len(rows) < SHOCK_DAY_MAX + 5:
         raise RoomError("Pas assez d'historique sur cet actif pour une salle IA")
     return rows
 
@@ -128,24 +132,26 @@ def _timeline(db: Session, run) -> dict:
     except ValueError:
         raise RoomError("Fenêtre de données introuvable (historique modifié depuis le début de la partie)")
 
-    pre = rows[start_idx : start_idx + PRE_SHOCK_DAYS]
-    labels = [r.date.isoformat() for r in pre]
-    opens = [float(r.open) for r in pre]
-    highs = [float(r.high) for r in pre]
-    lows = [float(r.low) for r in pre]
-    closes = [float(r.close) for r in pre]
-    volumes = [int(r.volume) if r.volume else 0 for r in pre]
+    shock_index = run.shock_day - 1  # position 0-based du jour du choc
+
+    pre = rows[start_idx : start_idx + run.shock_day]
+    labels = [r.date.isoformat() for r in pre[:-1]]
+    opens = [float(r.open) for r in pre[:-1]]
+    highs = [float(r.high) for r in pre[:-1]]
+    lows = [float(r.low) for r in pre[:-1]]
+    closes = [float(r.close) for r in pre[:-1]]
+    volumes = [int(r.volume) if r.volume else 0 for r in pre[:-1]]
     avg_volume = (sum(volumes) / len(volumes)) if volumes else 0.0
 
-    last_close = closes[-1]
-    shock_close = round(last_close * (1 - run.shock_pct), 3)
+    # Le jour du choc remplace le vrai cours de ce jour-là par la chute brutale.
+    last_real_close = closes[-1] if closes else float(pre[0].open)
+    shock_close = round(last_real_close * (1 - run.shock_pct), 3)
     labels.append(f"{pre[-1].date.isoformat()} · choc")
-    opens.append(last_close)
-    highs.append(last_close)
+    opens.append(last_real_close)
+    highs.append(last_real_close)
     lows.append(shock_close)
     closes.append(shock_close)
     volumes.append(round(avg_volume))
-    shock_index = len(closes) - 1
 
     calibration = _calibrate(db, run.symbol, closes[:shock_index])
 
@@ -228,10 +234,11 @@ def start_run(db: Session, user_id: int, now: datetime, symbol: str | None = Non
         symbol = asset.symbol
         rows = _load_series(db, symbol)
 
-    hi = len(rows) - PRE_SHOCK_DAYS
+    hi = len(rows) - SHOCK_DAY_MAX
     if hi <= 0:
         raise RoomError("Pas assez d'historique sur cet actif pour une salle IA")
     start_idx = random.randint(0, hi - 1)
+    shock_day = random.randint(SHOCK_DAY_MIN, SHOCK_DAY_MAX)
     shock_pct = _choose_shock(random)
 
     return AiRun(
@@ -239,9 +246,10 @@ def start_run(db: Session, user_id: int, now: datetime, symbol: str | None = Non
         symbol=symbol,
         window_start=rows[start_idx].date,
         shock_pct=shock_pct,
+        shock_day=shock_day,
         status="active",
         started_at=now,
-        day_index=PRE_SHOCK_DAYS,  # le jeu commence le jour du choc
+        day_index=0,  # le joueur commence au tout premier jour reel
         cash=INITIAL_CASH,
         positions={},
         equity_curve=[],
@@ -305,7 +313,7 @@ def trade(db: Session, run, side: str, quantity: float, now: datetime) -> None:
 
 
 def advance(db: Session, run, now: datetime) -> None:
-    """Passe au jour suivant de la trajectoire IA ; sur le dernier, termine la partie."""
+    """Passe au jour suivant ; sur le dernier, termine la partie."""
     _require_active(run)
     timeline = _timeline(db, run)
     last = len(timeline["prices"]) - 1
@@ -321,6 +329,7 @@ def build_state(db: Session, run, name: str) -> dict:
     timeline = _timeline(db, run)
     idx = run.day_index
     shock_index = timeline["shock_index"]
+    shock_revealed = idx >= shock_index  # ne jamais annoncer le choc a l'avance
 
     def kind_of(d: int) -> str:
         if d < shock_index:
@@ -350,10 +359,10 @@ def build_state(db: Session, run, name: str) -> dict:
         "status": run.status,
         "symbol": run.symbol,
         "asset_name": name,
-        "shock_pct": run.shock_pct,
-        "day": idx - shock_index + 1,
-        "total_steps": HORIZON_DAYS + 1,
-        "pre_shock_days": PRE_SHOCK_DAYS,
+        "shock_pct": run.shock_pct if shock_revealed else None,
+        "shock_revealed": shock_revealed,
+        "day": idx + 1,
+        "total_steps": len(timeline["prices"]),
         "label": timeline["labels"][idx],
         "cash": round(run.cash, 2),
         "equity": round(equity(run, timeline), 2),
@@ -362,7 +371,7 @@ def build_state(db: Session, run, name: str) -> dict:
         "quantity": held,
         "history": history,
         "is_last_step": idx >= len(timeline["prices"]) - 1,
-        "calibration": timeline["calibration"],
+        "calibration": timeline["calibration"] if shock_revealed else None,
     }
     if run.status != "active":
         state["result"] = {

@@ -233,7 +233,9 @@ export default function AiRunPage() {
           <p className="ag-day">Salle IA · choc + suite calculée par l'IA</p>
           <h1>{s.symbol} <small>{s.asset_name}</small></h1>
           <p className="ag-day">
-            Choc de −{String(Math.round(s.shock_pct * 1000) / 10).replace(".", ",")} % · jour {s.day} / {s.total_steps} après le choc
+            {s.shock_revealed
+              ? `Choc de −${String(Math.round(s.shock_pct * 1000) / 10).replace(".", ",")} % révélé · jour ${s.day} / ${s.total_steps}`
+              : `jour ${s.day} / ${s.total_steps} · un choc imprévisible peut survenir à tout moment`}
           </p>
         </div>
         <div className="ag-bar-right">
@@ -261,10 +263,16 @@ export default function AiRunPage() {
 
       {s.day === 1 && active && (
         <div className="ag-brief">
-          <strong>Contexte.</strong> {s.pre_shock_days} jours de vraies données, puis un choc brutal de −
-          {String(Math.round(s.shock_pct * 1000) / 10).replace(".", ",")} % frappe {s.symbol}. À partir d'ici, il
-          n'y a plus de vraies données : la suite de la courbe est calculée par un modèle stochastique (GBM)
-          calibré par l'IA. Clique sur « Comment l'IA a calculé cette suite ? » pour voir le détail.
+          <strong>Contexte.</strong> Tu trades normalement sur {s.symbol}, sur de vraies données. À un moment
+          que tu ne peux pas deviner à l'avance, un choc brutal va frapper le cours. À partir de là, il n'y a
+          plus de vraies données : la suite de la courbe sera calculée par un modèle stochastique (GBM) calibré
+          par l'IA — tu pourras voir le détail du calcul une fois le choc révélé.
+        </div>
+      )}
+      {active && s.history[s.history.length - 1]?.kind === "choc" && (
+        <div className="ag-brief ag-brief-shock">
+          <strong>Choc !</strong> Le cours vient de chuter brutalement. Il n'y a plus de vraies données à partir
+          d'ici : la suite est calculée par l'IA (voir « Comment l'IA a calculé cette suite ? » ci-dessous).
         </div>
       )}
       {error && <p className="status error">{error}</p>}
@@ -279,9 +287,11 @@ export default function AiRunPage() {
           </div>
           <CandleChart history={s.history} />
 
-          <button className="ag-calib-toggle" onClick={() => setShowCalibration((v) => !v)}>
-            {showCalibration ? "▼" : "▶"} Comment l'IA a calculé cette suite ?
-          </button>
+          {s.shock_revealed && (
+            <button className="ag-calib-toggle" onClick={() => setShowCalibration((v) => !v)}>
+              {showCalibration ? "▼" : "▶"} Comment l'IA a calculé cette suite ?
+            </button>
+          )}
           {showCalibration && calib && (
             <div className="ag-calib-panel">
               <ul>
