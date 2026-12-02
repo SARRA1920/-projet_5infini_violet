@@ -9,6 +9,7 @@ from app.api.admin import router as admin_router
 from app.api.analysis import router as analysis_router
 from app.api.auth import router as auth_router
 from app.api.arcade import router as arcade_router
+from app.api.backtest import router as backtest_router
 from app.api.formation import router as formation_router
 from app.api.quotes import router as quotes_router
 from app.api.stress import router as stress_router
@@ -64,6 +65,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(auth_router)
 app.include_router(analysis_router)
+app.include_router(backtest_router)
 app.include_router(quotes_router)
 app.include_router(stress_router)
 app.include_router(trading_router)
