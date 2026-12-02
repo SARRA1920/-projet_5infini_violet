@@ -365,3 +365,27 @@ class AuditLog(Base):
     )
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)  # 45 = taille max d'une IPv6
+
+
+# ---------- Analyse fondamentale : comptes annuels des sociétés cotées ----------
+class FinancialStatement(Base):
+    """Chiffres clés d'un exercice comptable, saisis depuis les états financiers publiés.
+
+    Montants en unité monétaire de cotation (dinars pour la BVMT), pas en milliers.
+    """
+
+    __tablename__ = "financial_statements"
+    __table_args__ = (UniqueConstraint("asset_id", "fiscal_year", name="uq_statement_asset_year"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    fiscal_year: Mapped[int] = mapped_column(Integer)
+    sector: Mapped[str] = mapped_column(String(60), index=True)          # ex : Banques, Assurances
+    revenue: Mapped[Decimal] = mapped_column(Numeric(20, 2))             # chiffre d'affaires / PNB
+    net_income: Mapped[Decimal] = mapped_column(Numeric(20, 2))          # résultat net part du groupe
+    total_equity: Mapped[Decimal] = mapped_column(Numeric(20, 2))        # capitaux propres
+    total_debt: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)  # dettes financières
+    shares_outstanding: Mapped[int] = mapped_column(BigInteger)          # nombre d'actions
+    dividend_per_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+
+    asset: Mapped["Asset"] = relationship()
