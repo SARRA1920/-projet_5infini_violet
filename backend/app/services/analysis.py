@@ -44,6 +44,39 @@ def rsi(values: list[float], period: int = 14) -> list[float | None]:
     return result
 
 
+def ema(values: list[float], window: int) -> list[float | None]:
+    """Moyenne mobile exponentielle : les derniers cours pèsent plus lourd.
+
+    Départ sur la moyenne simple des `window` premiers cours, puis
+    EMA(i) = cours(i) * k + EMA(i-1) * (1 - k), avec k = 2 / (window + 1).
+    """
+    result: list[float | None] = [None] * len(values)
+    if len(values) < window:
+        return result
+    k = 2 / (window + 1)
+    current = sum(values[:window]) / window
+    result[window - 1] = current
+    for i in range(window, len(values)):
+        current = values[i] * k + current * (1 - k)
+        result[i] = current
+    return result
+
+
+def macd(
+    values: list[float], fast: int = 12, slow: int = 26, signal: int = 9
+) -> tuple[list[float | None], list[float | None]]:
+    """Ligne MACD (EMA rapide - EMA lente) et sa ligne de signal (EMA de la ligne MACD)."""
+    fast_ema, slow_ema = ema(values, fast), ema(values, slow)
+    line = [None if f is None or s is None else f - s for f, s in zip(fast_ema, slow_ema)]
+
+    signal_line: list[float | None] = [None] * len(values)
+    first = next((i for i, v in enumerate(line) if v is not None), None)
+    if first is not None:
+        smoothed = ema([v for v in line[first:]], signal)  # type: ignore[misc]
+        signal_line[first:] = smoothed
+    return line, signal_line
+
+
 def _max_drawdown(curve: list[float]) -> float:
     """Plus grande chute (en %) entre un sommet de la courbe et le creux qui suit."""
     peak = curve[0]
@@ -85,23 +118,39 @@ def rsi_signal(closes: list[float], period: int = 14, low: float = 30, high: flo
     return result
 
 
+def macd_signal(closes: list[float], fast: int = 12, slow: int = 26, signal: int = 9) -> list[bool | None]:
+    """Investi quand la ligne MACD est au-dessus de sa ligne de signal."""
+    line, signal_line = macd(closes, fast, slow, signal)
+    return [None if a is None or b is None else a > b for a, b in zip(line, signal_line)]
+
+
 def simulate(closes: list[float], signal: list[bool | None], start: int, capital: float = 10000.0) -> dict:
     """Rejoue un signal à partir du jour `start` (même départ pour toutes les stratégies).
 
     Achat ou vente au cours de clôture, sans frais. Renvoie la courbe de capital
-    (une valeur par jour à partir de `start`) et ses indicateurs.
+    (une valeur par jour à partir de `start`) et ses indicateurs, dont le win rate
+    (part des trades fermés avec un gain).
     """
     curve = [capital]
     invested = False
     entries = 0
     days_invested = 0
+    trades: list[float] = []  # rendement de chaque trade, en %
+    entry_price = 0.0
     for i in range(start + 1, len(closes)):
         now_invested = bool(signal[i - 1])
         if now_invested and not invested:
             entries += 1
+            entry_price = closes[i - 1]
+        elif invested and not now_invested:
+            trades.append((closes[i - 1] / entry_price - 1) * 100)
         invested = now_invested
         curve.append(curve[-1] * (closes[i] / closes[i - 1] if invested else 1.0))
         days_invested += 1 if invested else 0
+    if invested:
+        # Position encore ouverte le dernier jour : on la compte au dernier cours.
+        trades.append((closes[-1] / entry_price - 1) * 100)
+    winners = sum(1 for t in trades if t > 0)
 
     drawdown = _max_drawdown(curve)
     total_return = (curve[-1] / capital - 1) * 100
@@ -113,4 +162,6 @@ def simulate(closes: list[float], signal: list[bool | None], start: int, capital
         "entries": entries,
         "time_in_market_pct": days_invested / days * 100,
         "return_to_risk": total_return / drawdown if drawdown > 0 else None,
+        "trades": len(trades),
+        "win_rate_pct": winners / len(trades) * 100 if trades else None,
     }
