@@ -27,7 +27,7 @@ const CAPITAL_OPTIONS = [
 
 export default function BacktestPage() {
   const [symbol, setSymbol] = useState("AAPL");
-  const [horizon, setHorizon] = useState(5);
+  const [horizon, setHorizon] = useState(3);
   const [capitalFraction, setCapitalFraction] = useState(0.25);
   const [feeBps, setFeeBps] = useState(10);
   const [slippageBps, setSlippageBps] = useState(5);

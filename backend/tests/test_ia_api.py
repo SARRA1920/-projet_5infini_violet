@@ -66,7 +66,7 @@ def _clear_cache():
 
 class TestBacktestEndpoint:
     def test_backtest_returns_walk_forward_metrics(self, client, market):
-        resp = client.get("/api/ia/backtest/AAPL", params={"horizon": 5})
+        resp = client.get("/api/ia/backtest/AAPL", params={"horizon": 3})
         assert resp.status_code == 200
         data = resp.json()
         # Nouvelles métriques présentes et cohérentes.
@@ -104,7 +104,7 @@ class TestBacktestEndpoint:
         resp = client.get(
             "/api/ia/backtest/AAPL",
             params={
-                "horizon": 5,
+                "horizon": 3,
                 "capital_fraction": 0.5,
                 "fee_bps": 25,
                 "slippage_bps": 10,
@@ -123,9 +123,12 @@ class TestBacktestEndpoint:
         assert resp.status_code == 422
         resp = client.get("/api/ia/backtest/AAPL", params={"fee_bps": 500})
         assert resp.status_code == 422
+        # Horizons restreints au court terme : J+4 est refusé par l'API.
+        resp = client.get("/api/ia/backtest/AAPL", params={"horizon": 4})
+        assert resp.status_code == 422
 
     def test_backtest_unknown_symbol(self, client, market):
-        resp = client.get("/api/ia/backtest/ZZZZZ", params={"horizon": 5})
+        resp = client.get("/api/ia/backtest/ZZZZZ", params={"horizon": 3})
         assert resp.status_code == 400
         assert "inconnu" in resp.json()["detail"]
 
@@ -199,7 +202,7 @@ class TestSentimentEndpoint:
 
 class TestAgentEndpoint:
     def test_decision_includes_threshold(self, client, market):
-        resp = client.get("/api/ia/agent/AAPL", params={"horizon": 5})
+        resp = client.get("/api/ia/agent/AAPL", params={"horizon": 3})
         assert resp.status_code == 200
         data = resp.json()
         # Le seuil est exposé (le frontend l'affiche dynamiquement).
@@ -219,7 +222,7 @@ class TestAgentEndpoint:
 
 class TestDiagnosticsEndpoint:
     def test_diagnostics_contract(self, client, market):
-        resp = client.get("/api/ia/diagnostics/AAPL", params={"horizon": 5})
+        resp = client.get("/api/ia/diagnostics/AAPL", params={"horizon": 3})
         assert resp.status_code == 200
         data = resp.json()
         assert data["symbol"] == "AAPL"
@@ -241,5 +244,5 @@ class TestDiagnosticsEndpoint:
         assert {f["name"] for f in data["feature_importance"]} == set(names)
 
     def test_diagnostics_unknown_symbol(self, client, market):
-        resp = client.get("/api/ia/diagnostics/ZZZZZ", params={"horizon": 5})
+        resp = client.get("/api/ia/diagnostics/ZZZZZ", params={"horizon": 3})
         assert resp.status_code == 400

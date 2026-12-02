@@ -5,15 +5,15 @@ utilisent le pool de threads de FastAPI (les calculs scikit-learn sont
 synchrones et ne bloquent pas la boucle d'événements).
 
 Routes :
-- GET  /api/ia/predict/{symbol}?horizon=5   → prédiction de cours (loguée pour le suivi de précision)
+- GET  /api/ia/predict/{symbol}?horizon=3   → prédiction de cours (loguée pour le suivi de précision)
 - GET  /api/ia/sentiment/{symbol}           → sentiment des actualités (titres filtrés)
 - POST /api/ia/sentiment/analyze            → analyse d'un texte libre (FR/EN)
-- GET  /api/ia/agent/{symbol}?horizon=5     → décision de l'agent de trading (+ stratégie nommée)
+- GET  /api/ia/agent/{symbol}?horizon=3     → décision de l'agent de trading (+ stratégie nommée)
 - GET  /api/ia/backtest/{symbol}            → backtest walk-forward (sans fuite de données)
 - GET  /api/ia/diagnostics/{symbol}         → diagnostic du modèle (IC, biais, calibration)
 - GET  /api/ia/precision?symbol=&horizon=   → précision des prédictions passées (réussite, IC)
 - GET  /api/ia/correlation/{symbol}         → corrélation sentiment des news vs rendements
-- POST /api/ia/retrain/{symbol}?horizon=5   → réentraîner le modèle
+- POST /api/ia/retrain/{symbol}?horizon=3   → réentraîner le modèle
 - GET  /api/ia/status                       → état du module (scikit-learn dispo ?)
 - GET  /api/ia/news/live?limit=20           → fil d'actualités en direct (pop-ups)
 - GET  /api/ia/news/digest?symbol=          → résumé quotidien du fil (extraction FR)
@@ -92,7 +92,12 @@ def ia_status(
 @router.get("/predict/{symbol}", response_model=PredictionOut)
 def predict(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30, description="Nombre de jours projetés"),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+        description="Nombre de jours projetés (J+1 à J+3)",
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -179,7 +184,11 @@ def sentiment_for_symbol(
 @router.get("/agent/{symbol}", response_model=AgentDecisionOut)
 def agent_decision(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -207,7 +216,11 @@ def agent_decision(
 @router.post("/retrain/{symbol}", response_model=RetrainOut)
 def retrain(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -226,7 +239,11 @@ def retrain(
 @router.get("/feature-importance/{symbol}", response_model=FeatureImportanceOut)
 def feature_importance(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -252,7 +269,11 @@ def feature_importance(
 @router.get("/diagnostics/{symbol}", response_model=DiagnosticsOut)
 def diagnostics(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -335,6 +356,9 @@ def news_live(
 @router.get("/precision", response_model=PrecisionOut)
 def precision(
     symbol: str | None = Query(None, description="Filtrer sur un actif (ex : AAPL)"),
+    # Filtre volontairement élargi (1..30) : les logs antérieurs à la
+    # restriction J+1..J+3 peuvent porter un horizon plus long et doivent
+    # rester consultables et résolus normalement.
     horizon: int | None = Query(None, ge=1, le=30, description="Filtrer sur un horizon"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -468,7 +492,11 @@ def news_digest_route(
 @router.get("/backtest/{symbol}", response_model=BacktestOut)
 def backtest(
     symbol: str,
-    horizon: int = Query(5, ge=1, le=30),
+    horizon: int = Query(
+        pred.DEFAULT_HORIZON,
+        ge=min(pred.ALLOWED_HORIZONS),
+        le=max(pred.ALLOWED_HORIZONS),
+    ),
     max_points: int = Query(120, ge=10, le=500),
     capital_fraction: float = Query(0.25, ge=0.05, le=1.0, description="Fraction du capital par position"),
     fee_bps: float = Query(10.0, ge=0.0, le=100.0, description="Frais de transaction (points de base par côté)"),

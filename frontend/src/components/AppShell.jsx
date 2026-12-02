@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate, useSearchParams } from "react-router-dom"
 import { useAuth } from "../context/AuthContext.jsx";
 import GuideTour from "./GuideTour.jsx";
 import NewsFeed from "./NewsFeed.jsx";
+import useTheme from "../hooks/useTheme.js";
 
 const NAV = [
   {
@@ -146,6 +147,7 @@ export default function AppShell() {
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || "");
   const [menu, setMenu] = useState(null);
+  const { theme, basculer } = useTheme();
 
   useEffect(() => {
     setQuery(params.get("q") || "");
@@ -236,6 +238,29 @@ export default function AppShell() {
 
           <div className="top-actions">
             <span className="index-pill">TUNINDEX +0,82 %</span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={theme === "light" ? "Passer en mode sombre" : "Passer en mode clair"}
+              title={theme === "light" ? "Mode sombre" : "Mode clair"}
+              onClick={basculer}
+            >
+              {theme === "light" ? (
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                  <path
+                    d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </button>
             <button
               type="button"
               className="icon-btn"

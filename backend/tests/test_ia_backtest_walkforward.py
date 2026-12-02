@@ -63,7 +63,7 @@ class TestNoDataLeakage:
         « testait » sur les mêmes jours (win rate ~95 % memorisé).
         """
         _seed_long_history(db, "AAPL", n=150)
-        horizon = 5
+        horizon = 3
         result = agent_mod.backtest(db, "AAPL", horizon=horizon)
         assert result.n_points > 0
         for t in result.trades:
@@ -75,7 +75,7 @@ class TestNoDataLeakage:
     def test_first_decision_trains_on_a_subset(self, db):
         """La première décision ne peut pas avoir vu tous les échantillons."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         first = result.trades[0]
         assert first.train_size >= 20          # min_train_samples
         assert first.train_size < result.n_points + 5
@@ -83,14 +83,14 @@ class TestNoDataLeakage:
     def test_training_window_grows_over_time(self, db):
         """Fenêtre glissante : train_size croît (jamais décroît)."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         sizes = [t.train_size for t in result.trades]
         assert sizes == sorted(sizes)
 
     def test_retrain_period_respected(self, db):
         """Le modèle n'est pas réentraîné à chaque jour (coûts maîtrisés)."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5, retrain_every=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3, retrain_every=5)
         days = [t.index for t in result.trades]
         # Nombre de réentraînements plafonné par la durée / retrain_every.
         n_retrain_estimate = (days[-1] - days[0]) // 5 + 2
@@ -102,15 +102,15 @@ class TestRealism:
     def test_fees_reduce_return(self, db):
         """Des frais de 100 bps par côté doivent dégrader la performance."""
         _seed_long_history(db, "AAPL", n=150)
-        free = agent_mod.backtest(db, "AAPL", horizon=5, fee_bps=0.0, slippage_bps=0.0)
-        costly = agent_mod.backtest(db, "AAPL", horizon=5, fee_bps=50.0, slippage_bps=50.0)
+        free = agent_mod.backtest(db, "AAPL", horizon=3, fee_bps=0.0, slippage_bps=0.0)
+        costly = agent_mod.backtest(db, "AAPL", horizon=3, fee_bps=50.0, slippage_bps=50.0)
         assert costly.fees_paid > 0
         assert costly.total_return <= free.total_return
 
     def test_capital_lockup_limits_concurrent_positions(self, db):
         """capital_fraction=0.5 → 2 slots max : signaux ignorés au-delà."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5, capital_fraction=0.5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3, capital_fraction=0.5)
         assert result.capital_fraction == 0.5
         if result.n_buy > 2:
             # Avec plus de 2 signaux BUY et un blocage de 5 jours, certains
@@ -123,7 +123,7 @@ class TestRealism:
     def test_no_short_selling_by_default(self, db):
         """Conforme à la plateforme : SELL = rester en cash, pas de short."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert result.allow_short is False
         assert all(t.action == "BUY" for t in result.trades if t.opened)
         assert result.n_flat <= result.n_sell
@@ -131,14 +131,14 @@ class TestRealism:
     def test_short_selling_opt_in(self, db):
         """allow_short=True : les SELL peuvent ouvrir des positions courtes."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5, allow_short=True)
+        result = agent_mod.backtest(db, "AAPL", horizon=3, allow_short=True)
         assert result.allow_short is True
         opened_actions = {t.action for t in result.trades if t.opened}
         assert opened_actions <= {"BUY", "SELL"}
 
     def test_fees_paid_positive_when_trades_opened(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         if result.n_opened > 0:
             assert result.fees_paid > 0
 
@@ -147,24 +147,24 @@ class TestHonestMetrics:
     def test_buy_hold_benchmark_present(self, db):
         """Le rendement est toujours comparé au buy & hold de la même période."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert -1.0 < result.buy_hold_return < 5.0
         assert result.final_equity > 0
 
     def test_information_coefficient_bounded(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert -1.0 <= result.information_coefficient <= 1.0
 
     def test_max_drawdown_bounded(self, db):
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert 0.0 <= result.max_drawdown <= 1.0
 
     def test_equity_curve_consistent(self, db):
         """total_return == dernière valeur de la courbe d'équité − 1."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert len(result.equity_curve) > 0
         assert result.equity_curve[-1][0] == result.trades[-1].index
         assert abs(result.equity_curve[-1][1] - 1.0 - result.total_return) < 1e-12
@@ -172,7 +172,7 @@ class TestHonestMetrics:
     def test_win_rate_consistency(self, db):
         """win_rate = bons signaux directionnels / signaux directionnels."""
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         assert result.n_buy + result.n_sell + result.n_hold == result.n_points
         directional = result.n_buy + result.n_sell
         if directional > 0:
@@ -188,7 +188,7 @@ class TestHonestMetrics:
         n'est pas encore soldé), on ne teste que les positions réglées.
         """
         _seed_long_history(db, "AAPL", n=150)
-        result = agent_mod.backtest(db, "AAPL", horizon=5)
+        result = agent_mod.backtest(db, "AAPL", horizon=3)
         last_day = result.trades[-1].index
         settled = [t for t in result.trades if t.opened and t.index + 5 <= last_day]
         if settled:
@@ -203,8 +203,8 @@ class TestDeterminism:
     def test_same_data_same_results(self, db):
         """random_state fixé + données identiques → résultats identiques."""
         _seed_long_history(db, "AAPL", n=150)
-        a = agent_mod.backtest(db, "AAPL", horizon=5)
-        b = agent_mod.backtest(db, "AAPL", horizon=5)
+        a = agent_mod.backtest(db, "AAPL", horizon=3)
+        b = agent_mod.backtest(db, "AAPL", horizon=3)
         assert abs(a.total_return - b.total_return) < 1e-9
         assert a.win_rate == b.win_rate
         assert a.n_points == b.n_points
@@ -214,8 +214,8 @@ class TestGuards:
     def test_short_history_raises(self, db):
         _seed_long_history(db, "SHORT", n=30)  # < MIN_HISTORY + horizon
         with pytest.raises(ValueError, match="Historique insuffisant"):
-            agent_mod.backtest(db, "SHORT", horizon=5)
+            agent_mod.backtest(db, "SHORT", horizon=3)
 
     def test_unknown_symbol_raises(self, db):
         with pytest.raises(ValueError, match="Actif inconnu"):
-            agent_mod.backtest(db, "ZZZZZ", horizon=5)
+            agent_mod.backtest(db, "ZZZZZ", horizon=3)

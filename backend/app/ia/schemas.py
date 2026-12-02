@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 class PredictionPointOut(BaseModel):
     """Un point de la prévision (pour le graphique frontend)."""
 
-    label: str = Field(..., description="Étiquette temporelle, ex 'J+5'")
+    label: str = Field(..., description="Étiquette temporelle, ex 'J+3'")
     value: float = Field(..., description="Prix projeté")
 
 
