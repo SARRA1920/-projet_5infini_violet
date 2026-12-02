@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import BacktestPanel from "../components/BacktestPanel.jsx";
 import CandleChart from "../components/CandleChart.jsx";
+import FundamentalPanel from "../components/FundamentalPanel.jsx";
 import { api } from "../services/api.js";
 import { formatDecimal } from "../services/format.js";
 import "./trading.css";
@@ -20,7 +21,8 @@ export default function AnalysisPage() {
     api("/quotes")
       .then((rows) => {
         setQuotes(rows);
-        if (rows.length) setSymbol((rows.find((r) => r.symbol === "AAPL") || rows[0]).symbol);
+        if (rows.length)
+          setSymbol((rows.find((r) => r.symbol === "AAPL") || rows[0]).symbol);
       })
       .catch((err) => setError(`Cours indisponibles : ${err.message}`));
   }, []);
@@ -30,7 +32,8 @@ export default function AnalysisPage() {
     setError("");
     api(`/analysis/${encodeURIComponent(symbol)}?days=${PERIODS[period]}`)
       .then((result) => {
-        if (!Array.isArray(result?.close)) throw new Error("Réponse inattendue du serveur");
+        if (!Array.isArray(result?.close))
+          throw new Error("Réponse inattendue du serveur");
         setData(result);
       })
       .catch((err) => {
@@ -46,9 +49,19 @@ export default function AnalysisPage() {
     const short = last(data.sma_short);
     const long = last(data.sma_long);
     const trend =
-      short === null || long === null ? "—" : short > long ? "Haussière" : "Baissière";
+      short === null || long === null
+        ? "—"
+        : short > long
+          ? "Haussière"
+          : "Baissière";
     const rsiState =
-      lastRsi === null ? "—" : lastRsi >= 70 ? "Suracheté" : lastRsi <= 30 ? "Survendu" : "Neutre";
+      lastRsi === null
+        ? "—"
+        : lastRsi >= 70
+          ? "Suracheté"
+          : lastRsi <= 30
+            ? "Survendu"
+            : "Neutre";
 
     content = (
       <>
@@ -58,14 +71,26 @@ export default function AnalysisPage() {
             <strong>{formatDecimal(lastClose.toFixed(2))}</strong>
           </article>
           <article className="stat-card">
-            <p>Tendance (MM{data.short_window} / MM{data.long_window})</p>
-            <strong className={trend === "Haussière" ? "up" : trend === "Baissière" ? "down" : ""}>
+            <p>
+              Tendance (MM{data.short_window} / MM{data.long_window})
+            </p>
+            <strong
+              className={
+                trend === "Haussière"
+                  ? "up"
+                  : trend === "Baissière"
+                    ? "down"
+                    : ""
+              }
+            >
               {trend}
             </strong>
           </article>
           <article className="stat-card">
             <p>RSI ({data.rsi_period} jours)</p>
-            <strong>{lastRsi === null ? "—" : formatDecimal(lastRsi.toFixed(1), 1)}</strong>
+            <strong>
+              {lastRsi === null ? "—" : formatDecimal(lastRsi.toFixed(1), 1)}
+            </strong>
           </article>
           <article className="stat-card">
             <p>Signal RSI</p>
@@ -85,9 +110,19 @@ export default function AnalysisPage() {
             </div>
           </div>
           <ul className="legend">
-            <li><i style={{ background: "#3dd68c" }} /><i style={{ background: "#ff5d73" }} />Chandeliers (hausse / baisse)</li>
-            <li><i style={{ background: "#fb923c" }} />Moyenne mobile {data.short_window} j</li>
-            <li><i style={{ background: "#a78bfa" }} />Moyenne mobile {data.long_window} j</li>
+            <li>
+              <i style={{ background: "#3dd68c" }} />
+              <i style={{ background: "#ff5d73" }} />
+              Chandeliers (hausse / baisse)
+            </li>
+            <li>
+              <i style={{ background: "#fb923c" }} />
+              Moyenne mobile {data.short_window} j
+            </li>
+            <li>
+              <i style={{ background: "#a78bfa" }} />
+              Moyenne mobile {data.long_window} j
+            </li>
           </ul>
           <CandleChart data={data} />
         </article>
@@ -102,7 +137,8 @@ export default function AnalysisPage() {
           <p className="page-kicker">TradeLab / Analyse</p>
           <h1>Analyse technique</h1>
           <p className="page-lead">
-            Cours, moyennes mobiles et RSI calculés sur l'historique de l'actif choisi.
+            Cours, moyennes mobiles et RSI calculés sur l'historique de l'actif
+            choisi.
           </p>
         </div>
       </div>
@@ -112,7 +148,10 @@ export default function AnalysisPage() {
         <div className="analysis-controls">
           <label className="trade-field">
             <span>Actif</span>
-            <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
+            <select
+              value={symbol}
+              onChange={(event) => setSymbol(event.target.value)}
+            >
               {quotes.map((row) => (
                 <option key={row.symbol} value={row.symbol}>
                   {row.symbol} — {row.name}
@@ -135,6 +174,7 @@ export default function AnalysisPage() {
         </div>
       </article>
       {content}
+      {symbol && <FundamentalPanel symbol={symbol} />}
       {symbol && <BacktestPanel symbol={symbol} />}
     </section>
   );
