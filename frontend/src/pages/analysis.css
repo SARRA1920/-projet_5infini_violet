@@ -116,3 +116,8 @@
 .backtest-note b {
   color: #e6ecf7;
 }
+
+.backtest-form select,
+.backtest-form input[type="date"] {
+  width: 100%;
+}
