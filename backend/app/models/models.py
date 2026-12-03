@@ -324,6 +324,10 @@ class RoomParticipant(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Stop-loss / take-profit : un seul actif par salle, donc un seuil de prix suffit par
+    # joueur (pas besoin de le rattacher à un ordre precis comme pour le trading normal).
+    stop_loss_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    take_profit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     room: Mapped["MultiplayerRoom"] = relationship(back_populates="participants")
 
@@ -343,6 +347,9 @@ class RoomTradeEvent(Base):
     price: Mapped[float] = mapped_column(Float)
     day_index: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    # Rempli uniquement pour une vente déclenchée automatiquement (stop-loss / take-profit) ;
+    # null pour un ordre passé manuellement par le joueur.
+    note: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     room: Mapped["MultiplayerRoom"] = relationship(back_populates="trade_events")
 
