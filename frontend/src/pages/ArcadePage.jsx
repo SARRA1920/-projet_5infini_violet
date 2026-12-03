@@ -34,11 +34,11 @@ const TYPES = [
   {
     key: "live",
     code: "TYPE_04",
-    status: "SOON",
+    status: "LIVE",
     title: "Même salle en temps réel",
-    text: "Plusieurs joueurs dans la même salle, en même temps.",
-    cta: "À venir",
-    ready: false,
+    text: "La même logique que la salle IA, mais partagée : tous les joueurs voient le même choc, au même jour, et peuvent voir les trades des autres en direct.",
+    cta: "Créer / rejoindre",
+    ready: true,
   },
 ];
 
@@ -97,6 +97,7 @@ export default function ArcadePage() {
       }
     }
     if (type.key === "ai") playAi();
+    if (type.key === "live") navigate("/salles-de-jeu/temps-reel");
   }
 
   function ctaFor(type) {

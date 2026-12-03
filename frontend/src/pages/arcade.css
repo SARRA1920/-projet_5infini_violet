@@ -798,3 +798,108 @@
   border-color: #f5c242;
   background: rgba(245, 194, 66, 0.08);
 }
+
+/* ---------- Salle Type 4 : lobby, classement, fil d'activité ---------- */
+.ag-lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.ag-lobby-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.ag-lobby-card h3 {
+  margin: 0 0 8px;
+}
+
+.ag-lobby-card p {
+  color: #9aa2b1;
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+.ag-lobby-join {
+  display: flex;
+  gap: 8px;
+}
+
+.ag-lobby-join input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e8eaed;
+  padding: 10px 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.ag-room-code {
+  cursor: pointer;
+  letter-spacing: 2px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.ag-leaderboard,
+.ag-feed {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.ag-leaderboard h3,
+.ag-feed h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9aa2b1;
+}
+
+.ag-leaderboard ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.ag-leaderboard li.me {
+  background: rgba(38, 166, 154, 0.12);
+}
+
+.ag-feed ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-feed li {
+  font-size: 12.5px;
+  color: #c6cbd6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 6px;
+}
