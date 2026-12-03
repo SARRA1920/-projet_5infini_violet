@@ -4,6 +4,13 @@ import { createChart } from "lightweight-charts";
 import { api, getToken } from "../services/api.js";
 import "./arcade.css";
 
+const MARKET_LABELS = {
+  stock: "Actions",
+  bond: "Obligations",
+  commodity: "Matières premières",
+  forex: "Devises",
+};
+
 const money = (n) => Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (n) => `${n > 0 ? "+" : ""}${Number(n).toFixed(2).replace(".", ",")} %`;
 const cls = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
@@ -163,6 +170,7 @@ export default function MultiplayerRoomPage() {
   const { roomId } = useParams();
   const navigate = useNavigate();
   const [s, setS] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [error, setError] = useState("");
   const [side, setSide] = useState("buy");
   const [qty, setQty] = useState("");
@@ -196,6 +204,13 @@ export default function MultiplayerRoomPage() {
     return () => ws.close();
   }, [roomId, refresh]);
 
+  if (error && !s) return <p className="status error">{error}</p>;
+  if (!s) return <p className="status">Chargement…</p>;
+
+  const asset = s.assets.find((a) => a.symbol === selected) || s.assets.find((a) => a.symbol === s.symbol) || s.assets[0];
+  const shockedAsset = s.assets.find((a) => a.symbol === s.symbol) || s.assets[0];
+  const thresholds = s.risk_thresholds?.[asset.symbol];
+
   async function trade() {
     const quantity = Number(qty.replace(",", "."));
     if (!(quantity > 0)) return;
@@ -204,7 +219,7 @@ export default function MultiplayerRoomPage() {
     try {
       const next = await api(`/salles-de-jeu/multijoueur/rooms/${roomId}/trade`, {
         method: "POST",
-        body: JSON.stringify({ side, quantity }),
+        body: JSON.stringify({ symbol: asset.symbol, side, quantity }),
       });
       apply(next);
       setQty("");
@@ -226,7 +241,7 @@ export default function MultiplayerRoomPage() {
     try {
       const next = await api(`/salles-de-jeu/multijoueur/rooms/${roomId}/risk`, {
         method: "POST",
-        body: JSON.stringify({ stop_loss_price: stop, take_profit_price: take }),
+        body: JSON.stringify({ symbol: asset.symbol, stop_loss_price: stop, take_profit_price: take }),
       });
       apply(next);
       setStopInput("");
@@ -244,7 +259,7 @@ export default function MultiplayerRoomPage() {
     try {
       const next = await api(`/salles-de-jeu/multijoueur/rooms/${roomId}/risk`, {
         method: "POST",
-        body: JSON.stringify({ stop_loss_price: null, take_profit_price: null }),
+        body: JSON.stringify({ symbol: asset.symbol, stop_loss_price: null, take_profit_price: null }),
       });
       apply(next);
     } catch (err) {
@@ -254,20 +269,17 @@ export default function MultiplayerRoomPage() {
     }
   }
 
-  const secondsLeft = useCountdown(s?.next_tick_at);
-
-  if (error && !s) return <p className="status error">{error}</p>;
-  if (!s) return <p className="status">Chargement…</p>;
+  const secondsLeft = useCountdown(s.next_tick_at);
 
   const quantity = Number(qty.replace(",", "."));
-  const valid = quantity > 0 && s.price;
-  const cost = valid ? quantity * s.price : 0;
+  const valid = quantity > 0 && asset.price;
+  const cost = valid ? quantity * asset.price : 0;
   const ret = (s.equity / s.initial_cash - 1) * 100;
   const active = s.status === "active";
 
   function fill(fraction) {
-    if (!s.price) return;
-    const max = side === "buy" ? s.cash / s.price : s.quantity;
+    if (!asset.price) return;
+    const max = side === "buy" ? s.cash / asset.price : asset.quantity;
     setQty(String(Math.floor(max * fraction * 10000) / 10000));
   }
 
@@ -279,14 +291,16 @@ export default function MultiplayerRoomPage() {
     <section className="page ag ag-play">
       <header className="ag-bar">
         <div>
-          <p className="ag-day">Salle en temps réel · choc + suite calculée par l'IA</p>
+          <p className="ag-day">
+            Salle en temps réel · {MARKET_LABELS[s.market] || s.market} · choc + suite calculée par l'IA
+          </p>
           <h1>
-            {s.symbol} <small>{s.asset_name}</small>
+            {shockedAsset.symbol} <small>{shockedAsset.name}</small>
           </h1>
           <p className="ag-day">
             {s.shock_revealed
-              ? `Choc de −${String(Math.round(s.shock_pct * 1000) / 10).replace(".", ",")} % révélé · jour ${s.day} / ${s.total_steps}`
-              : `jour ${s.day} / ${s.total_steps} · un choc imprévisible peut survenir à tout moment`}
+              ? `Choc de −${String(Math.round(s.shock_pct * 1000) / 10).replace(".", ",")} % révélé sur ${shockedAsset.symbol} · jour ${s.day} / ${s.total_steps}`
+              : `jour ${s.day} / ${s.total_steps} · un choc imprévisible peut survenir sur ${shockedAsset.symbol} à tout moment`}
             {active && secondsLeft !== null && ` · prochain jour dans ${secondsLeft}s`}
           </p>
         </div>
@@ -312,28 +326,53 @@ export default function MultiplayerRoomPage() {
 
       {s.day === 1 && active && (
         <div className="ag-brief">
-          <strong>Contexte.</strong> Tout le monde ici joue sur la même trajectoire : même
-          actif, même jour, et — le moment venu — le même choc. Le jour avance tout seul,
-          vous n'avez pas besoin de cliquer pour passer au jour suivant.
+          <strong>Contexte.</strong> Tout le monde ici joue sur le même marché ({MARKET_LABELS[s.market] || s.market})
+          et la même trajectoire : même actif-choc, même jour, et — le moment venu — le
+          même choc. Les autres actifs du marché sont aussi tradables, sur leurs vraies
+          données. Le jour avance tout seul, vous n'avez pas besoin de cliquer pour
+          passer au jour suivant.
         </div>
       )}
-      {active && s.history[s.history.length - 1]?.kind === "choc" && (
+      {active && shockedAsset.history[shockedAsset.history.length - 1]?.kind === "choc" && (
         <div className="ag-brief ag-brief-shock">
-          <strong>Choc !</strong> Le cours vient de chuter brutalement pour tout le monde. La
-          suite est désormais calculée par l'IA.
+          <strong>Choc !</strong> Le cours de {shockedAsset.symbol} vient de chuter
+          brutalement pour tout le monde. La suite est désormais calculée par l'IA.
         </div>
       )}
       {error && <p className="status error">{error}</p>}
 
-      <div className="ag-layout no-watchlist">
+      <div className="ag-layout">
+        <div className="ag-left">
+          <div className="ag-watchlist">
+            <h2>Actifs du marché</h2>
+            <ul className="ag-assets">
+              {s.assets.map((a) => (
+                <li key={a.symbol} className={a.symbol === asset.symbol ? "active" : ""} onClick={() => setSelected(a.symbol)}>
+                  <span>
+                    <strong>{a.name}</strong>
+                    <small>
+                      {a.symbol}
+                      {a.symbol === s.symbol && " · actif-choc"}
+                    </small>
+                  </span>
+                  <span className="ag-assets-price">
+                    {money(a.price)}
+                    <em className={cls(a.change_pct)}>{pct(a.change_pct)}</em>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
         <div className="ag-center">
           <div className="ag-asset-head">
             <h2>
-              {s.symbol} <small>{s.asset_name}</small>
+              {asset.name} <small>{asset.symbol}</small>
             </h2>
-            <strong>{money(s.price)}</strong>
+            <strong>{money(asset.price)}</strong>
           </div>
-          <CandleChart history={s.history} />
+          <CandleChart history={asset.history} />
         </div>
 
         <div className="ag-right">
@@ -347,6 +386,7 @@ export default function MultiplayerRoomPage() {
               </button>
             </div>
             <div className="ag-ticket-body">
+              <p className="ag-muted">Sur {asset.symbol} — {asset.name}</p>
               <div className="ag-ticket-top">
                 <label className="trade-field">
                   Quantité
@@ -372,10 +412,13 @@ export default function MultiplayerRoomPage() {
 
           <div className="ag-portfolio">
             <h3>Mon portefeuille</h3>
-            <div className="ag-portfolio-row">
-              <span>Position ({s.symbol})</span>
-              <strong>{s.quantity} ({money(s.position_value)} $)</strong>
-            </div>
+            {s.portfolio.length === 0 && <p className="ag-muted">Aucune position pour l'instant.</p>}
+            {s.portfolio.map((p) => (
+              <div className="ag-portfolio-row" key={p.symbol}>
+                <span>{p.symbol}</span>
+                <strong>{p.quantity} ({money(p.value)} $)</strong>
+              </div>
+            ))}
             <div className="ag-portfolio-row">
               <span>Liquidités</span>
               <strong>{money(s.cash)} $</strong>
@@ -385,14 +428,15 @@ export default function MultiplayerRoomPage() {
               <strong>{money(s.equity)} $</strong>
             </div>
 
-            {s.quantity > 0 && (
+            {asset.quantity > 0 && (
               <div className="ag-risk">
-                {(s.stop_loss_price || s.take_profit_price) ? (
+                <p className="ag-muted">Stop-loss / take-profit sur {asset.symbol}</p>
+                {thresholds ? (
                   <div className="ag-risk-active">
                     <span>
-                      {s.stop_loss_price && `Stop-loss ${money(s.stop_loss_price)} $`}
-                      {s.stop_loss_price && s.take_profit_price && " · "}
-                      {s.take_profit_price && `Take-profit ${money(s.take_profit_price)} $`}
+                      {thresholds.stop_loss && `Stop-loss ${money(thresholds.stop_loss)} $`}
+                      {thresholds.stop_loss && thresholds.take_profit && " · "}
+                      {thresholds.take_profit && `Take-profit ${money(thresholds.take_profit)} $`}
                     </span>
                     {active && (
                       <button type="button" disabled={busy} onClick={clearRisk}>
@@ -443,7 +487,7 @@ export default function MultiplayerRoomPage() {
             <ul>
               {s.trade_feed.map((t, i) => (
                 <li key={i}>
-                  <strong>{t.user_name}</strong> {t.side === "buy" ? "a acheté" : "a vendu"} {t.quantity} à {money(t.price)} $
+                  <strong>{t.user_name}</strong> {t.side === "buy" ? "a acheté" : "a vendu"} {t.quantity} {t.symbol} à {money(t.price)} $
                   <span className="ag-muted"> · jour {t.day}</span>
                   {t.note && <span className="ag-tag-auto"> ({t.note === "stop-loss" ? "stop-loss auto" : "take-profit auto"})</span>}
                 </li>
@@ -457,7 +501,7 @@ export default function MultiplayerRoomPage() {
         <div className="ag-overlay">
           <div className="ag-result">
             <span className="ag-pill">Partie terminée</span>
-            <h2>{s.symbol} · salle temps réel</h2>
+            <h2>{shockedAsset.symbol} · salle temps réel</h2>
             <div className="ag-score">
               <strong className={cls(s.result.score)}>{s.result.score}</strong>
               <span>points</span>

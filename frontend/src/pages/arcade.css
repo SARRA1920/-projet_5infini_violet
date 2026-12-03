@@ -922,6 +922,16 @@
   padding: 10px 12px;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 13px;
+  /* Sans ca, certains navigateurs affichent la liste deroulante en theme clair
+     (fond blanc, texte presque invisible) meme si la page entiere est en theme
+     sombre : le <select> ne reprend pas automatiquement les couleurs de la page. */
+  color-scheme: dark;
+}
+
+.ag-lobby-select option,
+.ag-lobby-select optgroup {
+  background: #1b2230;
+  color: #e8eaed;
 }
 
 /* ---------- Mon portefeuille + stop-loss / take-profit (salle Type 4) ---------- */

@@ -26,16 +26,29 @@ class RoomError(Exception):
 
 
 # ---------- Sélection de l'actif et de la fenêtre réelle ----------
-def eligible_assets(db: Session) -> list:
+def eligible_assets(db: Session, market: str | None = None) -> list:
     from app.models.models import Asset, PriceHistory
 
-    assets = db.scalars(select(Asset)).all()
+    query = select(Asset)
+    if market:
+        query = query.where(Asset.asset_type == market)
+    assets = db.scalars(query).all()
     out = []
     for a in assets:
         n = db.scalar(select(func.count(PriceHistory.id)).where(PriceHistory.asset_id == a.id))
         if n and n >= SHOCK_DAY_MAX + 5:
             out.append(a)
     return out
+
+
+def available_markets(db: Session) -> list[dict]:
+    """Marches (types d'actifs) ayant au moins un actif eligible, avec le compte - pour
+    que le lobby propose uniquement des marches reellement jouables."""
+    counts: dict[str, int] = {}
+    for a in eligible_assets(db):
+        t = getattr(a.asset_type, "value", a.asset_type)
+        counts[t] = counts.get(t, 0) + 1
+    return [{"market": k, "count": v} for k, v in counts.items()]
 
 
 def load_series(db: Session, symbol: str):
@@ -63,15 +76,15 @@ def list_eligible_assets(db: Session) -> list[dict]:
     ]
 
 
-def pick_asset_and_window(db: Session, symbol: str | None = None):
-    """Renvoie (symbol, rows, start_idx) : un actif (choisi ou tiré au hasard) et une
-    fenêtre de départ aléatoire ayant assez de recul."""
+def pick_asset_and_window(db: Session, symbol: str | None = None, market: str | None = None):
+    """Renvoie (symbol, rows, start_idx) : un actif (choisi ou tiré au hasard, au besoin
+    restreint à un marché) et une fenêtre de départ aléatoire ayant assez de recul."""
     if symbol:
         rows = load_series(db, symbol)
     else:
-        assets = eligible_assets(db)
+        assets = eligible_assets(db, market=market)
         if not assets:
-            raise RoomError("Aucun actif n'a assez d'historique pour une salle IA")
+            raise RoomError("Aucun actif n'a assez d'historique pour une salle IA sur ce marché")
         asset = random.choice(assets)
         symbol = asset.symbol
         rows = load_series(db, symbol)
@@ -136,6 +149,62 @@ def calibrate(db: Session, symbol: str, pre_shock_closes: list[float]) -> dict:
 
 
 # ---------- Construction déterministe de la trajectoire complète ----------
+MAX_WATCHLIST_EXTRA = 6  # actifs supplementaires (en plus de celui qui subit le choc)
+
+
+def pick_watchlist(db: Session, market: str, shocked_symbol: str, start_idx: int, total_steps: int) -> list[str]:
+    """Choisit jusqu'à MAX_WATCHLIST_EXTRA autres actifs du même marché, tradables en
+    parallèle de l'actif qui subit le choc (sur leurs vraies données, sans choc ni IA).
+    On ne garde que ceux qui ont au moins `start_idx` jours d'historique (pour pouvoir
+    démarrer à la même fenêtre) ; s'ils manquent de jours vers la fin, on tient simplement
+    leur dernier cours connu (voir build_watchlist_series)."""
+    candidates = [
+        a for a in eligible_assets(db, market=market)
+        if a.symbol != shocked_symbol
+    ]
+    usable = []
+    for a in candidates:
+        try:
+            rows = load_series(db, a.symbol)
+        except RoomError:
+            continue
+        if len(rows) > start_idx:
+            usable.append(a.symbol)
+    random.shuffle(usable)
+    return usable[:MAX_WATCHLIST_EXTRA]
+
+
+def build_watchlist_series(db: Session, symbol: str, start_idx: int, total_steps: int) -> dict:
+    """Série réelle (pas de choc, pas d'IA) pour un actif de la watchlist : les
+    `total_steps` jours de cours réels à partir de `start_idx`. Si l'actif n'a plus
+    assez d'historique vers la fin, son dernier cours connu est simplement maintenu
+    (aplat) plutôt que d'inventer des données - limitation assumée et documentée."""
+    rows = load_series(db, symbol)
+    sub = rows[start_idx : start_idx + total_steps]
+    if not sub:
+        raise RoomError("Pas assez d'historique pour cet actif à cette fenêtre")
+    labels = [r.date.isoformat() for r in sub]
+    opens = [float(r.open) for r in sub]
+    highs = [float(r.high) for r in sub]
+    lows = [float(r.low) for r in sub]
+    closes = [float(r.close) for r in sub]
+    volumes = [int(r.volume) if r.volume else 0 for r in sub]
+
+    missing = total_steps - len(sub)
+    if missing > 0:
+        last_label = labels[-1] if labels else ""
+        last_o, last_h, last_l, last_c, last_v = opens[-1], highs[-1], lows[-1], closes[-1], volumes[-1]
+        for i in range(missing):
+            labels.append(f"{last_label} +{i + 1}j")
+            opens.append(last_o)
+            highs.append(last_h)
+            lows.append(last_l)
+            closes.append(last_c)
+            volumes.append(last_v)
+
+    return {"labels": labels, "opens": opens, "highs": highs, "lows": lows, "prices": closes, "volumes": volumes}
+
+
 def build_timeline(
     db: Session,
     seed: int,

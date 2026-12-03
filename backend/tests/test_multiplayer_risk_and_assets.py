@@ -1,7 +1,9 @@
-"""Tests pour les 3 ajouts demandes sur la salle Type 4 :
-1) choisir l'actif (et le lister group par type) avant de creer la salle ;
-2) stop-loss / take-profit par joueur, verifie a chaque avancee du jour commun ;
-3) le portefeuille du joueur (position, valeur) est bien expose dans l'etat renvoye."""
+"""Tests pour les ajouts sur la salle Type 4 :
+1) choisir un MARCHE (pas un actif precis) a la creation, avec plusieurs actifs
+   tradables pendant la partie (watchlist) ;
+2) stop-loss / take-profit par joueur ET par actif detenu, verifie a chaque avancee
+   du jour commun ;
+3) le portefeuille du joueur (positions, valeur) est bien expose dans l'etat renvoye."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -58,6 +60,38 @@ def test_create_room_with_chosen_symbol(db):
     room, participant = mp.create_room(db, host.id, now, symbol="OR1")
     db.flush()
     assert room.symbol == "OR1"
+    assert room.market == "commodity"
+
+
+def test_create_room_by_market_picks_asset_of_that_market(db):
+    _seed_prices(db, symbol="ACT2", asset_type=AssetType.STOCK)
+    _seed_prices(db, symbol="OR2", asset_type=AssetType.COMMODITY)
+    host = _make_user(db, "hm@test.com", "hm1")
+    now = datetime(2024, 6, 1)
+
+    room, participant = mp.create_room(db, host.id, now, market="commodity")
+    db.flush()
+    assert room.symbol == "OR2"
+    assert room.market == "commodity"
+    assert "ACT2" not in room.watchlist  # pas du meme marche
+
+
+def test_room_with_several_assets_of_same_market_builds_watchlist(db):
+    _seed_prices(db, symbol="ACT3", asset_type=AssetType.STOCK)
+    _seed_prices(db, symbol="ACT4", asset_type=AssetType.STOCK)
+    host = _make_user(db, "hw@test.com", "hw1")
+    now = datetime(2024, 6, 1)
+
+    room, participant = mp.create_room(db, host.id, now, market="stock", tick_seconds=1)
+    db.flush()
+
+    other_symbol = "ACT4" if room.symbol == "ACT3" else "ACT3"
+    assert other_symbol in room.watchlist
+
+    # L'autre actif du marche est bien tradable (vraies donnees, pas de choc).
+    mp.trade(db, room, participant, other_symbol, "buy", 5, now)
+    db.flush()
+    assert participant.positions.get(other_symbol) == 5
 
 
 def test_stop_loss_triggers_and_clears_position(db, monkeypatch):
@@ -68,33 +102,40 @@ def test_stop_loss_triggers_and_clears_position(db, monkeypatch):
     room, participant = mp.create_room(db, host.id, now, symbol="DOWN", tick_seconds=1)
     db.flush()
 
-    # Achete une petite quantite puis fixe un stop-loss juste en dessous du prix courant.
-    mp.trade(db, room, participant, "buy", 100, now)
+    # Achete une petite quantite puis fixe un stop-loss/take-profit autour du prix courant.
+    mp.trade(db, room, participant, "DOWN", "buy", 100, now)
     db.flush()
     timeline = mp._timeline(db, room)
     current_price = timeline["prices"][room.day_index]
-    stop_price = current_price - 1  # tres proche : le bruit journalier va forcement le toucher ou pas
 
-    mp.set_risk_thresholds(db, room, participant, stop_loss_price=round(current_price * 0.5, 2), take_profit_price=round(current_price * 2, 2))
+    mp.set_risk_thresholds(
+        db, room, participant, "DOWN",
+        stop_loss_price=round(current_price * 0.5, 2),
+        take_profit_price=round(current_price * 2, 2),
+    )
     db.flush()
-    assert participant.stop_loss_price is not None
+    assert participant.risk_thresholds.get("DOWN") is not None
 
     # On force manuellement le declenchement en appelant directement la fonction interne
     # avec un prix fictif en dessous du seuil, pour tester le mecanisme sans dependre du hasard.
     held_before = participant.positions.get("DOWN", 0)
     assert held_before == 100
-    mp._auto_close_on_risk_thresholds(db, room, participant, price=current_price * 0.1, day_index=room.day_index, now=now)
+    mp._auto_close_on_risk_thresholds(
+        db, room, participant,
+        prices={"DOWN": current_price * 0.1},
+        day_index=room.day_index, now=now,
+    )
     db.flush()
 
     assert participant.positions.get("DOWN", 0) == 0
-    assert participant.stop_loss_price is None
-    assert participant.take_profit_price is None
+    assert participant.risk_thresholds.get("DOWN") is None
 
     from app.models.models import RoomTradeEvent
     events = db.query(RoomTradeEvent).filter(RoomTradeEvent.room_id == room.id).order_by(RoomTradeEvent.id).all()
     assert len(events) == 2  # l'achat initial + la vente automatique
     assert events[-1].note == "stop-loss"
     assert events[-1].side == "sell"
+    assert events[-1].symbol == "DOWN"
 
 
 def test_take_profit_triggers(db):
@@ -104,15 +145,23 @@ def test_take_profit_triggers(db):
 
     room, participant = mp.create_room(db, host.id, now, symbol="UP", tick_seconds=1)
     db.flush()
-    mp.trade(db, room, participant, "buy", 50, now)
+    mp.trade(db, room, participant, "UP", "buy", 50, now)
     db.flush()
     timeline = mp._timeline(db, room)
     current_price = timeline["prices"][room.day_index]
 
-    mp.set_risk_thresholds(db, room, participant, stop_loss_price=round(current_price * 0.5, 2), take_profit_price=round(current_price * 1.5, 2))
+    mp.set_risk_thresholds(
+        db, room, participant, "UP",
+        stop_loss_price=round(current_price * 0.5, 2),
+        take_profit_price=round(current_price * 1.5, 2),
+    )
     db.flush()
 
-    mp._auto_close_on_risk_thresholds(db, room, participant, price=current_price * 2, day_index=room.day_index, now=now)
+    mp._auto_close_on_risk_thresholds(
+        db, room, participant,
+        prices={"UP": current_price * 2},
+        day_index=room.day_index, now=now,
+    )
     db.flush()
 
     assert participant.positions.get("UP", 0) == 0
@@ -129,7 +178,7 @@ def test_cannot_set_threshold_without_position(db):
     db.flush()
 
     with pytest.raises(mp.RoomError):
-        mp.set_risk_thresholds(db, room, participant, stop_loss_price=1.0, take_profit_price=None)
+        mp.set_risk_thresholds(db, room, participant, "NOPOS", stop_loss_price=1.0, take_profit_price=None)
 
 
 def test_stop_must_be_below_take(db):
@@ -138,11 +187,11 @@ def test_stop_must_be_below_take(db):
     now = datetime(2024, 6, 1)
     room, participant = mp.create_room(db, host.id, now, symbol="RANGE")
     db.flush()
-    mp.trade(db, room, participant, "buy", 10, now)
+    mp.trade(db, room, participant, "RANGE", "buy", 10, now)
     db.flush()
 
     with pytest.raises(mp.RoomError):
-        mp.set_risk_thresholds(db, room, participant, stop_loss_price=100.0, take_profit_price=50.0)
+        mp.set_risk_thresholds(db, room, participant, "RANGE", stop_loss_price=100.0, take_profit_price=50.0)
 
 
 def test_build_room_state_exposes_portfolio_breakdown(db):
@@ -151,11 +200,14 @@ def test_build_room_state_exposes_portfolio_breakdown(db):
     now = datetime(2024, 6, 1)
     room, participant = mp.create_room(db, host.id, now, symbol="PORT")
     db.flush()
-    mp.trade(db, room, participant, "buy", 20, now)
+    mp.trade(db, room, participant, "PORT", "buy", 20, now)
     db.flush()
 
     state = mp.build_room_state(db, room, participant, "Actif de test")
-    assert state["quantity"] == 20
-    assert state["position_value"] == round(20 * state["price"], 2)
-    assert "stop_loss_price" in state
-    assert "take_profit_price" in state
+    asset = next(a for a in state["assets"] if a["symbol"] == "PORT")
+    assert asset["quantity"] == 20
+    assert asset["position_value"] == round(20 * asset["price"], 2)
+
+    portfolio_entry = next(p for p in state["portfolio"] if p["symbol"] == "PORT")
+    assert portfolio_entry["quantity"] == 20
+    assert "risk_thresholds" in state
