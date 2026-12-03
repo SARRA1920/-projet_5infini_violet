@@ -276,6 +276,77 @@ class CrisisRun(Base):
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+
+class MultiplayerRoom(Base):
+    """Salle Type 4 : la meme logique de choc + suite IA que la salle Type 3 (module
+    shock_timeline), mais la trajectoire est UNIQUE et PARTAGEE par tous les joueurs de la
+    salle. Le jour commun avance automatiquement (minuteur cote serveur), pas par un clic
+    individuel."""
+
+    __tablename__ = "multiplayer_rooms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(8), unique=True, index=True)  # code a partager
+    host_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    symbol: Mapped[str] = mapped_column(String(20))
+    window_start: Mapped[date_type] = mapped_column(Date)
+    shock_pct: Mapped[float] = mapped_column(Float)
+    shock_day: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="active")  # active / finished
+    started_at: Mapped[datetime] = mapped_column(DateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    day_index: Mapped[int] = mapped_column(Integer, default=0)  # jour commun a tous
+    tick_seconds: Mapped[int] = mapped_column(Integer, default=15)  # intervalle du minuteur
+    next_tick_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    participants: Mapped[list["RoomParticipant"]] = relationship(
+        back_populates="room", cascade="all, delete-orphan"
+    )
+    trade_events: Mapped[list["RoomTradeEvent"]] = relationship(
+        back_populates="room", cascade="all, delete-orphan"
+    )
+
+
+class RoomParticipant(Base):
+    """Portefeuille d'un joueur a l'interieur d'une salle Type 4 : chaque joueur a son propre
+    cash/positions/score, mais tous avancent sur le meme jour (day_index de la salle)."""
+
+    __tablename__ = "room_participants"
+    __table_args__ = (UniqueConstraint("room_id", "user_id", name="uq_room_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("multiplayer_rooms.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime)
+    cash: Mapped[float] = mapped_column(Float)
+    positions: Mapped[dict] = mapped_column(JSON, default=dict)
+    equity_curve: Mapped[list] = mapped_column(JSON, default=list)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    room: Mapped["MultiplayerRoom"] = relationship(back_populates="participants")
+
+
+class RoomTradeEvent(Base):
+    """Journal des ordres passes dans une salle Type 4, utilise pour le fil d'activite en
+    direct (et pour permettre a un joueur qui se reconnecte de rattraper l'historique)."""
+
+    __tablename__ = "room_trade_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("multiplayer_rooms.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    user_name: Mapped[str] = mapped_column(String(120))
+    side: Mapped[str] = mapped_column(String(4))  # buy / sell
+    quantity: Mapped[float] = mapped_column(Float)
+    price: Mapped[float] = mapped_column(Float)
+    day_index: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+    room: Mapped["MultiplayerRoom"] = relationship(back_populates="trade_events")
+
+
 # ---------- Salles de stratégie ----------
 class StrategyRun(Base):
     """Une tentative d'un joueur dans une salle de stratégie (rejeu de vraies données BVMT)."""
