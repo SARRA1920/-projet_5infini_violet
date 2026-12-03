@@ -793,3 +793,8 @@
   line-height: 1.5;
   margin: 0;
 }
+
+.ag-brief-shock {
+  border-color: #f5c242;
+  background: rgba(245, 194, 66, 0.08);
+}

@@ -338,6 +338,9 @@ class AiRun(Base):
     symbol: Mapped[str] = mapped_column(String(20))
     window_start: Mapped[date_type] = mapped_column(Date)
     shock_pct: Mapped[float] = mapped_column(Float)
+    # Jour reel (1-based) ou le choc tombe ; tire au hasard entre SHOCK_DAY_MIN et
+    # SHOCK_DAY_MAX a chaque partie, pour que le joueur ne sache jamais a l'avance quand.
+    shock_day: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(12), default="active")  # active / finished / abandoned
     started_at: Mapped[datetime] = mapped_column(DateTime)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
