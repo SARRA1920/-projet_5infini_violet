@@ -204,6 +204,8 @@ export default function MultiplayerRoomPage() {
     return () => ws.close();
   }, [roomId, refresh]);
 
+  const secondsLeft = useCountdown(s?.next_tick_at);
+
   if (error && !s) return <p className="status error">{error}</p>;
   if (!s) return <p className="status">Chargement…</p>;
 
@@ -269,7 +271,6 @@ export default function MultiplayerRoomPage() {
     }
   }
 
-  const secondsLeft = useCountdown(s.next_tick_at);
 
   const quantity = Number(qty.replace(",", "."));
   const valid = quantity > 0 && asset.price;
