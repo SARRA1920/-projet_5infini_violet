@@ -285,7 +285,7 @@ export default function MultiplayerRoomPage() {
       )}
       {error && <p className="status error">{error}</p>}
 
-      <div className="ag-layout">
+      <div className="ag-layout no-watchlist">
         <div className="ag-center">
           <div className="ag-asset-head">
             <h2>
