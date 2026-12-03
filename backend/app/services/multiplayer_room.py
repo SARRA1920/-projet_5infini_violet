@@ -183,6 +183,63 @@ def trade(db: Session, room, participant, side: str, quantity: float, now: datet
     return event
 
 
+def set_risk_thresholds(
+    db: Session,
+    room,
+    participant,
+    stop_loss_price: float | None,
+    take_profit_price: float | None,
+) -> None:
+    """Fixe ou efface le stop-loss / take-profit du joueur sur l'actif de la salle. Une
+    salle Type 4 ne porte que sur un seul actif, donc un seul seuil de chaque type suffit
+    par joueur (contrairement au trading normal, où c'est attaché à un ordre précis)."""
+    if room.status != "active":
+        raise RoomError("Cette salle est terminée")
+    held = (participant.positions or {}).get(room.symbol, 0.0)
+    if held <= 0 and (stop_loss_price or take_profit_price):
+        raise RoomError("Tu dois détenir une position sur cet actif pour fixer un seuil")
+    if stop_loss_price is not None and take_profit_price is not None and stop_loss_price >= take_profit_price:
+        raise RoomError("Le seuil de stop-loss doit être inférieur au seuil de take-profit")
+    participant.stop_loss_price = stop_loss_price
+    participant.take_profit_price = take_profit_price
+
+
+def _auto_close_on_risk_thresholds(db: Session, room, participant, price: float, day_index: int, now: datetime) -> None:
+    """Vend automatiquement toute la position si le nouveau prix du jour a atteint le
+    stop-loss ou le take-profit du joueur — même mécanique que le stop-loss/take-profit
+    du trading normal (app.services.order_book), mais vérifiée au rythme du minuteur
+    commun plutôt qu'à chaque vérification périodique du carnet d'ordre."""
+    held = (participant.positions or {}).get(room.symbol, 0.0)
+    if held <= 0:
+        return
+    hit_stop = participant.stop_loss_price is not None and price <= participant.stop_loss_price
+    hit_take = participant.take_profit_price is not None and price >= participant.take_profit_price
+    if not (hit_stop or hit_take):
+        return
+
+    positions = dict(participant.positions or {})
+    positions.pop(room.symbol, None)
+    participant.positions = positions
+    participant.cash = participant.cash + held * price
+    participant.stop_loss_price = None
+    participant.take_profit_price = None
+
+    from app.models.models import RoomTradeEvent, User
+
+    user = db.get(User, participant.user_id)
+    db.add(RoomTradeEvent(
+        room_id=room.id,
+        user_id=participant.user_id,
+        user_name=(user.username if user else "Joueur"),
+        side="sell",
+        quantity=held,
+        price=price,
+        day_index=day_index,
+        created_at=now,
+        note="stop-loss" if hit_stop else "take-profit",
+    ))
+
+
 def advance_room_tick(db: Session, room, now: datetime) -> bool:
     """Appelé par le job planifié (scheduler). Fait avancer la salle d'un jour si son
     minuteur est échu. Renvoie True si quelque chose a changé (pour notifier les clients)."""
@@ -211,6 +268,11 @@ def advance_room_tick(db: Session, room, now: datetime) -> bool:
 
     room.day_index += 1
     room.next_tick_at = now + timedelta(seconds=room.tick_seconds)
+
+    new_price = timeline["prices"][room.day_index]
+    for p in participants:
+        _auto_close_on_risk_thresholds(db, room, p, new_price, room.day_index, now)
+
     return True
 
 
@@ -277,6 +339,7 @@ def build_room_state(db: Session, room, participant, name: str) -> dict:
             "quantity": t.quantity,
             "price": round(t.price, 2),
             "day": t.day_index + 1,
+            "note": t.note,
         }
         for t in reversed(recent_trades)
     ]
@@ -299,6 +362,9 @@ def build_room_state(db: Session, room, participant, name: str) -> dict:
         "initial_cash": INITIAL_CASH,
         "price": price,
         "quantity": held,
+        "position_value": round(held * price, 2),
+        "stop_loss_price": participant.stop_loss_price,
+        "take_profit_price": participant.take_profit_price,
         "history": history,
         "is_last_step": idx >= len(timeline["prices"]) - 1,
         "calibration": timeline["calibration"] if shock_revealed else None,

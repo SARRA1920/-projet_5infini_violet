@@ -166,6 +166,8 @@ export default function MultiplayerRoomPage() {
   const [error, setError] = useState("");
   const [side, setSide] = useState("buy");
   const [qty, setQty] = useState("");
+  const [stopInput, setStopInput] = useState("");
+  const [takeInput, setTakeInput] = useState("");
   const [busy, setBusy] = useState(false);
   const wsRef = useRef(null);
 
@@ -209,6 +211,44 @@ export default function MultiplayerRoomPage() {
     } catch (err) {
       setError(err.message);
       refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setRisk(e) {
+    e.preventDefault();
+    const stop = stopInput ? Number(stopInput.replace(",", ".")) : null;
+    const take = takeInput ? Number(takeInput.replace(",", ".")) : null;
+    if (!stop && !take) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api(`/salles-de-jeu/multijoueur/rooms/${roomId}/risk`, {
+        method: "POST",
+        body: JSON.stringify({ stop_loss_price: stop, take_profit_price: take }),
+      });
+      apply(next);
+      setStopInput("");
+      setTakeInput("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clearRisk() {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api(`/salles-de-jeu/multijoueur/rooms/${roomId}/risk`, {
+        method: "POST",
+        body: JSON.stringify({ stop_loss_price: null, take_profit_price: null }),
+      });
+      apply(next);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -330,6 +370,61 @@ export default function MultiplayerRoomPage() {
             </div>
           </div>
 
+          <div className="ag-portfolio">
+            <h3>Mon portefeuille</h3>
+            <div className="ag-portfolio-row">
+              <span>Position ({s.symbol})</span>
+              <strong>{s.quantity} ({money(s.position_value)} $)</strong>
+            </div>
+            <div className="ag-portfolio-row">
+              <span>Liquidités</span>
+              <strong>{money(s.cash)} $</strong>
+            </div>
+            <div className="ag-portfolio-row">
+              <span>Valeur totale</span>
+              <strong>{money(s.equity)} $</strong>
+            </div>
+
+            {s.quantity > 0 && (
+              <div className="ag-risk">
+                {(s.stop_loss_price || s.take_profit_price) ? (
+                  <div className="ag-risk-active">
+                    <span>
+                      {s.stop_loss_price && `Stop-loss ${money(s.stop_loss_price)} $`}
+                      {s.stop_loss_price && s.take_profit_price && " · "}
+                      {s.take_profit_price && `Take-profit ${money(s.take_profit_price)} $`}
+                    </span>
+                    {active && (
+                      <button type="button" disabled={busy} onClick={clearRisk}>
+                        Annuler
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  active && (
+                    <form onSubmit={setRisk} className="ag-risk-row">
+                      <input
+                        value={stopInput}
+                        onChange={(e) => setStopInput(e.target.value)}
+                        placeholder="Stop-loss ($)"
+                        inputMode="decimal"
+                      />
+                      <input
+                        value={takeInput}
+                        onChange={(e) => setTakeInput(e.target.value)}
+                        placeholder="Take-profit ($)"
+                        inputMode="decimal"
+                      />
+                      <button className="ag-btn" type="submit" disabled={busy || (!stopInput && !takeInput)}>
+                        Fixer
+                      </button>
+                    </form>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="ag-leaderboard">
             <h3>Classement en direct</h3>
             <ol>
@@ -350,6 +445,7 @@ export default function MultiplayerRoomPage() {
                 <li key={i}>
                   <strong>{t.user_name}</strong> {t.side === "buy" ? "a acheté" : "a vendu"} {t.quantity} à {money(t.price)} $
                   <span className="ag-muted"> · jour {t.day}</span>
+                  {t.note && <span className="ag-tag-auto"> ({t.note === "stop-loss" ? "stop-loss auto" : "take-profit auto"})</span>}
                 </li>
               ))}
             </ul>

@@ -903,3 +903,100 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   padding-bottom: 6px;
 }
+
+.ag-lobby-select-label {
+  display: block;
+  font-size: 12px;
+  color: #9aa2b1;
+  margin-bottom: 14px;
+}
+
+.ag-lobby-select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e8eaed;
+  padding: 10px 12px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+
+/* ---------- Mon portefeuille + stop-loss / take-profit (salle Type 4) ---------- */
+.ag-portfolio {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.ag-portfolio h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9aa2b1;
+}
+
+.ag-portfolio-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.ag-portfolio-row span {
+  color: #9aa2b1;
+}
+
+.ag-risk {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ag-risk-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ag-risk-row input {
+  flex: 1;
+  width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: #e8eaed;
+  padding: 7px 8px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+}
+
+.ag-risk-active {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.ag-risk-active button {
+  background: none;
+  border: none;
+  color: #ef5350;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ag-feed li .ag-tag-auto {
+  color: #f5c242;
+  font-size: 11px;
+  margin-left: 4px;
+}

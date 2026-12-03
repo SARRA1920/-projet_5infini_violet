@@ -18,6 +18,7 @@ from app.core.security import decode_access_token
 from app.models.models import Asset, MultiplayerRoom, RoomParticipant, User
 from app.services import multiplayer_room as mp
 from app.services import room_ws
+from app.services import shock_timeline as shared
 
 router = APIRouter(prefix="/salles-de-jeu/multijoueur", tags=["salles-de-jeu-multijoueur"])
 
@@ -46,6 +47,7 @@ def _get_room(db: Session, room_id: int) -> MultiplayerRoom:
 
 class CreateRoomRequest(BaseModel):
     tick_seconds: int = Field(default=mp.DEFAULT_TICK_SECONDS, ge=5, le=120)
+    symbol: str | None = None  # None = un actif éligible est tiré au hasard
 
 
 class JoinRoomRequest(BaseModel):
@@ -57,6 +59,18 @@ class RoomTradeRequest(BaseModel):
     quantity: float = Field(gt=0)
 
 
+class RiskThresholdsRequest(BaseModel):
+    stop_loss_price: float | None = Field(default=None, gt=0)
+    take_profit_price: float | None = Field(default=None, gt=0)
+
+
+@router.get("/actifs-eligibles")
+def list_eligible_assets(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Actifs ayant assez d'historique pour une salle Type 4, avec leur type (action /
+    obligation / matière première / devise) pour que le lobby les regroupe par marché."""
+    return {"assets": shared.list_eligible_assets(db)}
+
+
 @router.post("/rooms")
 def create_room(
     body: CreateRoomRequest,
@@ -66,7 +80,7 @@ def create_room(
     """Crée une nouvelle salle multijoueur : l'hôte y rejoint automatiquement."""
     now = datetime.utcnow()
     try:
-        room, participant = mp.create_room(db, user.id, now, tick_seconds=body.tick_seconds)
+        room, participant = mp.create_room(db, user.id, now, symbol=body.symbol, tick_seconds=body.tick_seconds)
     except mp.RoomError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
     db.commit()
@@ -121,6 +135,25 @@ async def room_trade(
         "quantity": body.quantity,
     })
     return state
+
+
+@router.post("/rooms/{room_id}/risk")
+def room_set_risk(
+    room_id: int,
+    body: RiskThresholdsRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Fixe ou efface le stop-loss / take-profit du joueur sur l'actif de la salle."""
+    room = _get_room(db, room_id)
+    participant = _own_participant(db, room, user)
+    try:
+        mp.set_risk_thresholds(db, room, participant, body.stop_loss_price, body.take_profit_price)
+    except mp.RoomError as exc:
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
+    db.commit()
+    return mp.build_room_state(db, room, participant, _names(db).get(room.symbol, room.symbol))
 
 
 # ---------- WebSocket : notifications en direct (jour qui avance, trades) ----------

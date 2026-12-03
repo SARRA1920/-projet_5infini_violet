@@ -52,6 +52,17 @@ def load_series(db: Session, symbol: str):
     return rows
 
 
+def list_eligible_assets(db: Session) -> list[dict]:
+    """Liste des actifs ayant assez d'historique pour une salle IA (Type 3 ou 4), avec leur
+    type (action / obligation / matière première / devise) pour que le front puisse les
+    regrouper par marché."""
+    assets = eligible_assets(db)
+    return [
+        {"symbol": a.symbol, "name": a.name, "asset_type": getattr(a.asset_type, "value", a.asset_type)}
+        for a in assets
+    ]
+
+
 def pick_asset_and_window(db: Session, symbol: str | None = None):
     """Renvoie (symbol, rows, start_idx) : un actif (choisi ou tiré au hasard) et une
     fenêtre de départ aléatoire ayant assez de recul."""
