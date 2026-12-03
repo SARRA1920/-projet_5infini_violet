@@ -13,6 +13,7 @@ const NAV = [
       { to: "/trading", label: "Trading", icon: "swap" },
       { to: "/portefeuille", label: "Portefeuille", icon: "wallet" },
       { to: "/analyse", label: "Analyse", icon: "trend" },
+      { to: "/analyse-fondamentale", label: "Analyse fondamentale", icon: "doc" },
     ],
   },
   {
@@ -104,6 +105,14 @@ function Icon({ name }) {
       <svg {...common}>
         <rect x="5" y="3" width="14" height="18" rx="2" />
         <path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2" />
+      </svg>
+    );
+  }
+  if (name === "doc") {
+    return (
+      <svg {...common}>
+        <path d="M7 3h7l4 4v14H7z" />
+        <path d="M14 3v4h4M9 12h6M9 16h6M9 8h2" />
       </svg>
     );
   }
