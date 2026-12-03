@@ -288,7 +288,11 @@ class MultiplayerRoom(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(8), unique=True, index=True)  # code a partager
     host_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    symbol: Mapped[str] = mapped_column(String(20))
+    market: Mapped[str] = mapped_column(String(20), default="stock")  # type d'actif choisi (stock/bond/commodity/forex)
+    symbol: Mapped[str] = mapped_column(String(20))  # l'actif qui subit le choc + suite IA
+    # Autres actifs du meme marche, tradables normalement (vraies donnees, pas de choc) :
+    # fixes a la creation de la salle, pour que tous les joueurs voient la meme liste.
+    watchlist: Mapped[list] = mapped_column(JSON, default=list)
     window_start: Mapped[date_type] = mapped_column(Date)
     shock_pct: Mapped[float] = mapped_column(Float)
     shock_day: Mapped[int] = mapped_column(Integer)
@@ -324,10 +328,9 @@ class RoomParticipant(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
-    # Stop-loss / take-profit : un seul actif par salle, donc un seuil de prix suffit par
-    # joueur (pas besoin de le rattacher à un ordre precis comme pour le trading normal).
-    stop_loss_price: Mapped[float | None] = mapped_column(Float, nullable=True)
-    take_profit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Stop-loss / take-profit par actif detenu (plusieurs actifs tradables desormais) :
+    # {"SYMBOLE": {"stop_loss": prix, "take_profit": prix}}.
+    risk_thresholds: Mapped[dict] = mapped_column(JSON, default=dict)
 
     room: Mapped["MultiplayerRoom"] = relationship(back_populates="participants")
 
@@ -342,6 +345,8 @@ class RoomTradeEvent(Base):
     room_id: Mapped[int] = mapped_column(ForeignKey("multiplayer_rooms.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     user_name: Mapped[str] = mapped_column(String(120))
+    # Actif concerne par cet ordre (plusieurs actifs tradables desormais dans une salle).
+    symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)
     side: Mapped[str] = mapped_column(String(4))  # buy / sell
     quantity: Mapped[float] = mapped_column(Float)
     price: Mapped[float] = mapped_column(Float)

@@ -72,11 +72,11 @@ def test_room_create_join_trade_via_api(db, monkeypatch):
     assert r.status_code == 200, r.text
     guest_state = r.json()
     assert guest_state["room_id"] == room_id
-    assert guest_state["history"] == room_state["history"]
+    assert guest_state["assets"] == room_state["assets"]
 
     r = client.post(
         f"/salles-de-jeu/multijoueur/rooms/{room_id}/trade",
-        json={"side": "buy", "quantity": 5},
+        json={"symbol": room_state["symbol"], "side": "buy", "quantity": 5},
         headers={"Authorization": f"Bearer {host_token}"},
     )
     assert r.status_code == 200, r.text

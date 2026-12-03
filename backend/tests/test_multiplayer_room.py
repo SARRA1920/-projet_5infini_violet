@@ -117,7 +117,7 @@ def test_shared_timeline_identical_for_all_participants(db):
     state_guest = mp.build_room_state(db, room, guest_p, "Actif de test")
 
     assert state_host["day"] == state_guest["day"]
-    assert state_host["history"] == state_guest["history"]
+    assert state_host["assets"] == state_guest["assets"]
     assert state_host["shock_revealed"] == state_guest["shock_revealed"]
     assert len(state_host["leaderboard"]) == 2
 
@@ -154,7 +154,7 @@ def test_trade_creates_event_visible_in_feed(db):
     guest_p = mp.join_room(db, room, guest.id, now)
     db.flush()
 
-    mp.trade(db, room, host_p, "buy", 10, now)
+    mp.trade(db, room, host_p, "TEST", "buy", 10, now)
     db.flush()
 
     state_guest = mp.build_room_state(db, room, guest_p, "Actif de test")
@@ -163,7 +163,7 @@ def test_trade_creates_event_visible_in_feed(db):
     assert state_guest["trade_feed"][0]["side"] == "buy"
 
     with pytest.raises(mp.RoomError):
-        mp.trade(db, room, host_p, "buy", 10_000_000, now)  # cash insuffisant
+        mp.trade(db, room, host_p, "TEST", "buy", 10_000_000, now)  # cash insuffisant
 
 
 def test_room_finishes_and_scores_every_participant(db):

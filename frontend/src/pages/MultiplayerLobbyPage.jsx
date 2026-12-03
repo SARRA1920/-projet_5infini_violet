@@ -3,34 +3,29 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../services/api.js";
 import "./arcade.css";
 
-// Regroupement par marché : les types d'actifs existent déjà en base (action,
-// obligation, matière première, devise) et correspondent à ce que Sarra décrit
-// (marché actions, matières premières comme l'or, devises...).
-const GROUP_LABELS = {
+// Marchés = les types d'actifs existants en base (action, obligation, matière
+// première, devise). On ne choisit plus un actif precis : un actif de ce marché est
+// tiré au hasard pour subir le choc + suite IA, les autres actifs jouables du même
+// marché restent tradables normalement pendant la partie (vrai portefeuille diversifié).
+const MARKET_LABELS = {
   stock: "Actions",
   bond: "Obligations",
   commodity: "Matières premières",
   forex: "Devises",
 };
-const GROUP_ORDER = ["stock", "bond", "commodity", "forex"];
+const MARKET_ORDER = ["stock", "bond", "commodity", "forex"];
 
 export default function MultiplayerLobbyPage() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
-  const [symbol, setSymbol] = useState(""); // "" = aléatoire
-  const [groups, setGroups] = useState({});
+  const [market, setMarket] = useState(""); // "" = marché tiré au hasard
+  const [markets, setMarkets] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/salles-de-jeu/multijoueur/actifs-eligibles")
-      .then(({ assets }) => {
-        const byType = {};
-        for (const a of assets) {
-          (byType[a.asset_type] ||= []).push(a);
-        }
-        setGroups(byType);
-      })
+    api("/salles-de-jeu/multijoueur/marches")
+      .then(({ markets }) => setMarkets(markets))
       .catch(() => {});
   }, []);
 
@@ -40,7 +35,7 @@ export default function MultiplayerLobbyPage() {
     try {
       const state = await api("/salles-de-jeu/multijoueur/rooms", {
         method: "POST",
-        body: JSON.stringify({ tick_seconds: 15, symbol: symbol || null }),
+        body: JSON.stringify({ tick_seconds: 15, market: market || null }),
       });
       navigate(`/salles-de-jeu/temps-reel/${state.room_id}`);
     } catch (err) {
@@ -66,7 +61,8 @@ export default function MultiplayerLobbyPage() {
     }
   }
 
-  const hasGroups = Object.keys(groups).length > 0;
+  const byKey = Object.fromEntries(markets.map((m) => [m.market, m]));
+  const orderedMarkets = MARKET_ORDER.filter((k) => byKey[k]);
 
   return (
     <section className="page ag">
@@ -76,7 +72,9 @@ export default function MultiplayerLobbyPage() {
         <p className="page-lead">
           La même logique que la salle avec IA (choc + suite calculée par l'IA), mais
           partagée : tous les joueurs voient le même choc, au même jour, et le jour
-          avance tout seul. Crée une salle ou rejoins celle d'un camarade avec son code.
+          avance tout seul. Choisis un marché : un de ses actifs subira le choc, les
+          autres restent tradables normalement — à toi de construire ton portefeuille.
+          Crée une salle ou rejoins celle d'un camarade avec son code.
         </p>
       </div>
       {error && <p className="status error">{error}</p>}
@@ -89,21 +87,16 @@ export default function MultiplayerLobbyPage() {
             Marché
             <select
               className="ag-lobby-select"
-              value={symbol}
-              onChange={(e) => setSymbol(e.target.value)}
+              value={market}
+              onChange={(e) => setMarket(e.target.value)}
               disabled={busy}
             >
               <option value="">Aléatoire</option>
-              {hasGroups &&
-                GROUP_ORDER.filter((g) => groups[g]?.length).map((g) => (
-                  <optgroup key={g} label={GROUP_LABELS[g] || g}>
-                    {groups[g].map((a) => (
-                      <option key={a.symbol} value={a.symbol}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+              {orderedMarkets.map((k) => (
+                <option key={k} value={k}>
+                  {MARKET_LABELS[k] || k} ({byKey[k].count} actifs)
+                </option>
+              ))}
             </select>
           </label>
           <button className="ag-btn" disabled={busy} onClick={createRoom}>
