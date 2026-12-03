@@ -18,6 +18,7 @@ import {
   AdminUsers,
 } from "./pages/admin/AdminPages.jsx";
 import AnalysisPage from "./pages/AnalysisPage.jsx";
+import FundamentalAnalysisPage from "./pages/FundamentalAnalysisPage.jsx";
 import ClassementPage from "./pages/ClassementPage.jsx";
 import RoomPage from "./pages/RoomPage.jsx";
 import ArcadePage from "./pages/ArcadePage.jsx";
@@ -106,6 +107,7 @@ export default function App() {
         <Route path="/trading" element={<TradingPage />} />
         <Route path="/portefeuille" element={<PortfolioPage />} />
         <Route path="/analyse" element={<AnalysisPage />} />
+        <Route path="/analyse-fondamentale" element={<FundamentalAnalysisPage />} />
         <Route path="/ia" element={<IaLayout />}>
           <Route index element={<IaDashboard />} />
           <Route path="prediction" element={<PredictionPage />} />
