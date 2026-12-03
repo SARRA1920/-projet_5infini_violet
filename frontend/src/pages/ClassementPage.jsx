@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { api } from "../services/api.js";
 import "./rooms.css";
 
-const LEVEL_LABEL = { debutant: "Débutant", intermediaire: "Intermédiaire", pro: "Pro" };
 const num = (n) => Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cls = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
 const medal = (rank) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank);
@@ -13,7 +12,7 @@ export default function ClassementPage() {
   const [tab, setTab] = useState("overall");
 
   useEffect(() => {
-    api("/formation/leaderboard")
+    api("/salles-de-jeu/classement")
       .then(setBoard)
       .catch((err) => setError(err.message));
   }, []);
@@ -30,8 +29,8 @@ export default function ClassementPage() {
           <p className="page-kicker">TradeLab / Communauté</p>
           <h1>Classement</h1>
           <p className="page-lead">
-            Les meilleurs joueurs des salles de marché. Seules les parties terminées avant la fin du chronomètre
-            comptent, avec le meilleur score de chacun.
+            Les meilleurs joueurs des salles de jeu (Événement, Stratégie, IA / choc, Temps réel). Seules les
+            parties terminées comptent, avec le meilleur score de chacun par type de salle.
           </p>
         </div>
       </div>
@@ -55,8 +54,7 @@ export default function ClassementPage() {
                 <tr>
                   <th>Rang</th>
                   <th>Joueur</th>
-                  <th>Niveau</th>
-                  <th>Salles</th>
+                  <th>Types de salles joués</th>
                   <th>Total</th>
                 </tr>
               </thead>
@@ -67,8 +65,7 @@ export default function ClassementPage() {
                     <td>
                       {e.username} {e.is_me && <em>(toi)</em>}
                     </td>
-                    <td>{LEVEL_LABEL[e.level] || "—"}</td>
-                    <td>{e.rooms_done}</td>
+                    <td>{e.rooms_done} / 4</td>
                     <td className={cls(e.total)}>{num(e.total)} pts</td>
                   </tr>
                 ))}

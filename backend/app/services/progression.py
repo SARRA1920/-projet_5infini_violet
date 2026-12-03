@@ -111,3 +111,92 @@ def leaderboard(db: Session, me_id: int, limit: int = 20) -> dict:
         row["rooms_done"] += 1
     overall = _ranked(list(totals.values()), "total")
     return {"overall": overall[:limit], "rooms": per_room}
+
+
+# ---------- Classement des Salles de jeu (pas la Formation) ----------
+# Contrairement a la Formation (salles crise avec un "level"), les Salles de jeu sont
+# 4 types distincts (Evenement, Strategie, IA/choc, Temps reel) sans notion de niveau :
+# on classe donc par TYPE de salle plutot que par salle precise, plus un classement
+# general base sur la somme des meilleurs scores de chaque type deja joue.
+GAME_ROOM_TYPES = [
+    ("evenement", "Événement"),
+    ("strategie", "Stratégie"),
+    ("ia", "IA / choc"),
+    ("temps-reel", "Temps réel"),
+]
+
+
+def _best_run_scores(db: Session, model) -> dict[int, dict]:
+    """{user_id: {username, score, return_pct, max_drawdown_pct}} : meilleur score par
+    joueur parmi les tentatives terminees de ce modele (EventRun / StrategyRun / AiRun)."""
+    rows = db.execute(
+        select(model, User).join(User, User.id == model.user_id).where(model.status == "finished")
+    ).all()
+    best: dict[int, dict] = {}
+    for run, user in rows:
+        if getattr(user.role, "value", user.role) == "admin" or run.score is None:
+            continue
+        if user.id not in best or run.score > best[user.id]["score"]:
+            best[user.id] = {
+                "username": user.username,
+                "score": run.score,
+                "return_pct": run.return_pct,
+                "max_drawdown_pct": run.max_drawdown_pct,
+            }
+    return best
+
+
+def _best_multiplayer_scores(db: Session) -> dict[int, dict]:
+    """Meme logique que _best_run_scores, mais pour la salle Type 4 (temps reel) : le
+    score est sur RoomParticipant, et "terminee" se lit sur la salle (MultiplayerRoom),
+    pas sur le participant lui-meme."""
+    from app.models.models import MultiplayerRoom, RoomParticipant
+
+    rows = db.execute(
+        select(RoomParticipant, User)
+        .join(User, User.id == RoomParticipant.user_id)
+        .join(MultiplayerRoom, MultiplayerRoom.id == RoomParticipant.room_id)
+        .where(MultiplayerRoom.status == "finished")
+    ).all()
+    best: dict[int, dict] = {}
+    for participant, user in rows:
+        if getattr(user.role, "value", user.role) == "admin" or participant.score is None:
+            continue
+        if user.id not in best or participant.score > best[user.id]["score"]:
+            best[user.id] = {
+                "username": user.username,
+                "score": participant.score,
+                "return_pct": participant.return_pct,
+                "max_drawdown_pct": participant.max_drawdown_pct,
+            }
+    return best
+
+
+def games_leaderboard(db: Session, me_id: int, limit: int = 20) -> dict:
+    """Classement base sur les Salles de jeu (Evenement / Strategie / IA-choc / Temps
+    reel), pas sur la Formation : meilleur score par joueur et par type de salle, plus
+    un classement general (somme des meilleurs scores de chaque type deja joue)."""
+    from app.models.models import AiRun, EventRun, StrategyRun
+
+    best_by_type = {
+        "evenement": _best_run_scores(db, EventRun),
+        "strategie": _best_run_scores(db, StrategyRun),
+        "ia": _best_run_scores(db, AiRun),
+        "temps-reel": _best_multiplayer_scores(db),
+    }
+
+    per_type = []
+    for key, label in GAME_ROOM_TYPES:
+        entries = [{**data, "is_me": uid == me_id} for uid, data in best_by_type[key].items()]
+        per_type.append({"key": key, "name": label, "entries": _ranked(entries, "score")[:limit]})
+
+    totals: dict[int, dict] = {}
+    for key, _label in GAME_ROOM_TYPES:
+        for uid, data in best_by_type[key].items():
+            row = totals.setdefault(
+                uid, {"username": data["username"], "total": 0.0, "rooms_done": 0, "is_me": uid == me_id}
+            )
+            row["total"] = round(row["total"] + data["score"], 2)
+            row["rooms_done"] += 1
+    overall = _ranked(list(totals.values()), "total")
+    return {"overall": overall[:limit], "rooms": per_type}
