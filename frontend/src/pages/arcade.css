@@ -915,13 +915,30 @@
   display: block;
   width: 100%;
   margin-top: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background-color: var(--ag-panel-alt, #151a24);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   color: #e8eaed;
   padding: 10px 12px;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 13px;
+  color-scheme: dark;
+}
+
+/* Le menu deroulant natif ignore sinon le theme sombre de la page (fond blanc,
+   texte gris presque illisible). color-scheme: dark aide deja la plupart des
+   navigateurs, et on force quand meme les couleurs sur option/optgroup pour
+   les navigateurs qui ne le respectent pas partout (ex: certaines versions
+   de Chrome sur Windows). */
+.ag-lobby-select option,
+.ag-lobby-select optgroup {
+  background-color: #151a24;
+  color: #e8eaed;
+}
+
+.ag-lobby-select optgroup {
+  font-weight: 600;
+  color: #9aa2b1;
 }
 
 /* ---------- Mon portefeuille + stop-loss / take-profit (salle Type 4) ---------- */
