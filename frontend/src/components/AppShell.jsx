@@ -141,6 +141,43 @@ function Icon({ name }) {
   );
 }
 
+// Horaires reels de la BVMT (Bourse de Tunis) : session continue 9h00-14h30, heure de
+// Tunis, du lundi au vendredi. Calcule a partir de l'heure de Tunis (pas celle du
+// navigateur) pour que l'indicateur reste correct meme consulte depuis un autre fuseau.
+const MARKET_OPEN_MINUTES = 9 * 60;       // 9h00
+const MARKET_CLOSE_MINUTES = 14 * 60 + 30; // 14h30
+
+function tunisNow() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Tunis",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((p) => p.type === type)?.value;
+  const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+  const hour = Number(get("hour")) % 24; // "24" à minuit avec hour12: false
+  const minute = Number(get("minute"));
+  return { weekdayIndex, minutes: hour * 60 + minute };
+}
+
+function marketStatus() {
+  const { weekdayIndex, minutes } = tunisNow();
+  const isWeekday = weekdayIndex >= 1 && weekdayIndex <= 5; // lundi à vendredi
+  const isOpen = isWeekday && minutes >= MARKET_OPEN_MINUTES && minutes < MARKET_CLOSE_MINUTES;
+  return { isOpen, label: isOpen ? "Fermeture 14h30" : "Ouverture 9h00 (lun.-ven.)" };
+}
+
+function useMarketStatus() {
+  const [status, setStatus] = useState(marketStatus);
+  useEffect(() => {
+    const id = setInterval(() => setStatus(marketStatus()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return status;
+}
+
 export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -148,6 +185,7 @@ export default function AppShell() {
   const [query, setQuery] = useState(params.get("q") || "");
   const [menu, setMenu] = useState(null);
   const { theme, basculer } = useTheme();
+  const market = useMarketStatus();
 
   useEffect(() => {
     setQuery(params.get("q") || "");
@@ -209,10 +247,10 @@ export default function AppShell() {
         </nav>
 
         <div className="market-status">
-          <span className="dot" />
+          <span className={market.isOpen ? "dot" : "dot dot-closed"} />
           <div>
-            <strong>Marché ouvert</strong>
-            <p>Fermeture 17h15</p>
+            <strong>{market.isOpen ? "Marché ouvert" : "Marché fermé"}</strong>
+            <p>{market.label}</p>
           </div>
         </div>
       </aside>

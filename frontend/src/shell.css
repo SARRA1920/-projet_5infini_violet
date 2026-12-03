@@ -91,6 +91,12 @@
   border-radius: 50%;
   background: #3dd68c;
   box-shadow: 0 0 0 4px rgba(61, 214, 140, 0.15);
+  flex-shrink: 0;
+}
+
+.dot-closed {
+  background: #ef5350;
+  box-shadow: 0 0 0 4px rgba(239, 83, 80, 0.15);
 }
 
 .shell-main {
