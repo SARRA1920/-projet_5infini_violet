@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { iaApi } from "../../services/ia.js";
+import AiCoach from "../../components/ai/AiCoach.jsx";
+import InfoTip from "../../components/ai/InfoTip.jsx";
 
 /* Icônes SVG inline (cohérentes avec la sidebar AppShell, pas d'emoji). */
 const ICONS = {
@@ -91,11 +93,23 @@ export default function IaDashboard() {
               </em>
             </li>
             <li>
-              <strong>Modèles en cache</strong>
+              <strong>
+                Modèles en cache
+                <InfoTip label="Modèles en cache">
+                  Chaque actif déjà prédit a son modèle gardé en mémoire 10 minutes : la
+                  prédiction suivante est instantanée.
+                </InfoTip>
+              </strong>
               <em>{status.cached_models}</em>
             </li>
             <li>
-              <strong>Historique minimum</strong>
+              <strong>
+                Historique minimum
+                <InfoTip label="Historique minimum">
+                  Sous ce nombre de jours d'historique, le modèle refuse de s'entraîner :
+                  pas assez d'exemples = prédictions non fiables.
+                </InfoTip>
+              </strong>
               <em>{status.min_history} jours</em>
             </li>
           </ul>
@@ -117,6 +131,17 @@ export default function IaDashboard() {
       </div>
 
       
+      <AiCoach
+        page="dashboard"
+        title="Bienvenue dans l'IA de TradeLab"
+        accent="cyan"
+        points={[
+          ["Les 4 cartes", "quatre outils : prédire un cours, lire l'ambiance des actualités, proposer un achat ou une vente, et vérifier dans le passé si tout ça marche."],
+          ["Les indicateurs du haut", "scikit-learn et VADER = les moteurs de l'IA (« Disponible » = prêt) ; modèles en cache = déjà entraînés, donc plus rapide ; 120 jours = minimum d'historique avant de prédire."],
+          ["Par où commencer", "clique « Prédiction de cours », choisis un actif (ex. AAPL) et lance ta première prédiction. Cette aide se déplace, se réduit ou se ferme — elle reste retrouvable ici."],
+        ]}
+        fact="L'IA ne connaît pas le futur : elle repère des habitudes statistiques dans l'historique de la plateforme. C'est le backtest qui vérifie si ces habitudes sont fiables."
+      />
     </div>
   );
 }
