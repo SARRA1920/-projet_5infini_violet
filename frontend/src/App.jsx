@@ -18,11 +18,14 @@ import {
   AdminUsers,
 } from "./pages/admin/AdminPages.jsx";
 import AnalysisPage from "./pages/AnalysisPage.jsx";
+import FundamentalAnalysisPage from "./pages/FundamentalAnalysisPage.jsx";
 import ClassementPage from "./pages/ClassementPage.jsx";
 import RoomPage from "./pages/RoomPage.jsx";
 import ArcadePage from "./pages/ArcadePage.jsx";
 import EventRunPage from "./pages/EventRunPage.jsx";
 import AiRunPage from "./pages/AiRunPage.jsx";
+import MultiplayerLobbyPage from "./pages/MultiplayerLobbyPage.jsx";
+import MultiplayerRoomPage from "./pages/MultiplayerRoomPage.jsx";
 import StrategyRoomsPage from "./pages/StrategyRoomsPage.jsx";
 import StrategyRunPage from "./pages/StrategyRunPage.jsx";
 import RoomsPage from "./pages/RoomsPage.jsx";
@@ -104,6 +107,7 @@ export default function App() {
         <Route path="/trading" element={<TradingPage />} />
         <Route path="/portefeuille" element={<PortfolioPage />} />
         <Route path="/analyse" element={<AnalysisPage />} />
+        <Route path="/analyse-fondamentale" element={<FundamentalAnalysisPage />} />
         <Route path="/ia" element={<IaLayout />}>
           <Route index element={<IaDashboard />} />
           <Route path="prediction" element={<PredictionPage />} />
@@ -128,6 +132,8 @@ export default function App() {
         <Route path="/salles-de-jeu/strategie/:runId" element={<StrategyRunPage />} />
         <Route path="/salles-de-jeu/evenement/:runId" element={<EventRunPage />} />
         <Route path="/salles-de-jeu/ia/:runId" element={<AiRunPage />} />
+        <Route path="/salles-de-jeu/temps-reel" element={<MultiplayerLobbyPage />} />
+        <Route path="/salles-de-jeu/temps-reel/:roomId" element={<MultiplayerRoomPage />} />
         <Route path="/classement" element={<ClassementPage />} />
         <Route path="/administration" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />

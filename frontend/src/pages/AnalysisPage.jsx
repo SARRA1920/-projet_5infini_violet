@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import BacktestPanel from "../components/BacktestPanel.jsx";
 import CandleChart from "../components/CandleChart.jsx";
-import FundamentalPanel from "../components/FundamentalPanel.jsx";
 import { api } from "../services/api.js";
 import { formatDecimal } from "../services/format.js";
 import "./trading.css";
@@ -174,7 +173,6 @@ export default function AnalysisPage() {
         </div>
       </article>
       {content}
-      {symbol && <FundamentalPanel symbol={symbol} />}
       {symbol && <BacktestPanel symbol={symbol} />}
     </section>
   );

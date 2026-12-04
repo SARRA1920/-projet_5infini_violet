@@ -793,3 +793,227 @@
   line-height: 1.5;
   margin: 0;
 }
+
+.ag-brief-shock {
+  border-color: #f5c242;
+  background: rgba(245, 194, 66, 0.08);
+}
+
+/* ---------- Salle Type 4 : lobby, classement, fil d'activité ---------- */
+.ag-lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.ag-lobby-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.ag-lobby-card h3 {
+  margin: 0 0 8px;
+}
+
+.ag-lobby-card p {
+  color: #9aa2b1;
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+.ag-lobby-join {
+  display: flex;
+  gap: 8px;
+}
+
+.ag-lobby-join input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e8eaed;
+  padding: 10px 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.ag-room-code {
+  cursor: pointer;
+  letter-spacing: 2px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.ag-leaderboard,
+.ag-feed {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.ag-leaderboard h3,
+.ag-feed h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9aa2b1;
+}
+
+.ag-leaderboard ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.ag-leaderboard li.me {
+  background: rgba(38, 166, 154, 0.12);
+}
+
+.ag-feed ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ag-feed li {
+  font-size: 12.5px;
+  color: #c6cbd6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 6px;
+}
+
+.ag-lobby-select-label {
+  display: block;
+  font-size: 12px;
+  color: #9aa2b1;
+  margin-bottom: 14px;
+}
+
+.ag-lobby-select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background-color: var(--ag-panel-alt, #151a24);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e8eaed;
+  padding: 10px 12px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+/* Le menu deroulant natif ignore sinon le theme sombre de la page (fond blanc,
+   texte gris presque illisible). color-scheme: dark aide deja la plupart des
+   navigateurs, et on force quand meme les couleurs sur option/optgroup pour
+   les navigateurs qui ne le respectent pas partout (ex: certaines versions
+   de Chrome sur Windows). */
+.ag-lobby-select option,
+.ag-lobby-select optgroup {
+  background-color: #151a24;
+  color: #e8eaed;
+}
+
+.ag-lobby-select optgroup {
+  font-weight: 600;
+  color: #9aa2b1;
+}
+
+/* ---------- Mon portefeuille + stop-loss / take-profit (salle Type 4) ---------- */
+.ag-portfolio {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.ag-portfolio h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9aa2b1;
+}
+
+.ag-portfolio-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.ag-portfolio-row span {
+  color: #9aa2b1;
+}
+
+.ag-risk {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ag-risk-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ag-risk-row input {
+  flex: 1;
+  width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: #e8eaed;
+  padding: 7px 8px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+}
+
+.ag-risk-active {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.ag-risk-active button {
+  background: none;
+  border: none;
+  color: #ef5350;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ag-feed li .ag-tag-auto {
+  color: #f5c242;
+  font-size: 11px;
+  margin-left: 4px;
+}

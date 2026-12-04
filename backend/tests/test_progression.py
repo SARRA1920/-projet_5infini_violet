@@ -89,3 +89,94 @@ def test_egalite_meme_rang(db, seed_data):
     run(db, b, "covid_2020", 6.0)
     entries = next(r for r in progression.leaderboard(db, a.id)["rooms"] if r["key"] == "covid_2020")["entries"]
     assert [e["rank"] for e in entries] == [1, 1]
+
+
+def _event_run(db, user, score, status="finished"):
+    from app.models.models import EventRun
+
+    r = EventRun(
+        user_id=user.id, event_key="covid_2020", status=status, started_at=NOW, finished_at=NOW,
+        day_index=10, cash=100000.0, positions={}, equity_curve=[], score=score,
+        return_pct=score, max_drawdown_pct=1.0,
+    )
+    db.add(r)
+    db.flush()
+    return r
+
+
+def _ai_run(db, user, score, status="finished"):
+    from datetime import date
+
+    from app.models.models import AiRun
+
+    r = AiRun(
+        user_id=user.id, symbol="TEST", window_start=date(2024, 1, 1), shock_pct=0.2, shock_day=15,
+        status=status, started_at=NOW, finished_at=NOW, day_index=10, cash=100000.0, positions={},
+        equity_curve=[], score=score, return_pct=score, max_drawdown_pct=1.0,
+    )
+    db.add(r)
+    db.flush()
+    return r
+
+
+def _multiplayer_participant(db, user, score, room_status="finished"):
+    from datetime import date
+
+    from app.models.models import MultiplayerRoom, RoomParticipant
+
+    room = MultiplayerRoom(
+        code="ABC123", host_id=user.id, market="stock", symbol="TEST", watchlist=[],
+        window_start=date(2024, 1, 1), shock_pct=0.2, shock_day=15, status=room_status,
+        started_at=NOW, day_index=20, tick_seconds=15,
+    )
+    db.add(room)
+    db.flush()
+    p = RoomParticipant(
+        room_id=room.id, user_id=user.id, joined_at=NOW, cash=100000.0, positions={},
+        equity_curve=[], score=score, return_pct=score, max_drawdown_pct=1.0,
+    )
+    db.add(p)
+    db.flush()
+    return p
+
+
+def test_games_leaderboard_classe_par_type_de_salle_pas_par_formation(db, seed_data):
+    """Le classement des Salles de jeu (games_leaderboard) ignore completement la
+    Formation (CrisisRun) et se base sur Evenement/Strategie/IA/Temps reel."""
+    a = seed_data["user"]          # testuser
+    b = player(db, "bob2")
+    admin = player(db, "boss2", level=None, role=UserRole.ADMIN)
+
+    # Un bon score en Formation ne doit PAS apparaitre dans ce classement.
+    run(db, a, "covid_2020", 999.0)
+
+    _event_run(db, a, 5.0)
+    _event_run(db, a, 9.0)   # meilleur essai de testuser sur Evenement
+    _event_run(db, b, 7.0)
+    _event_run(db, admin, 99.0)  # admin exclu
+
+    _ai_run(db, a, 3.0)
+    _multiplayer_participant(db, b, 4.0)
+
+    board = progression.games_leaderboard(db, me_id=a.id)
+
+    evenement = next(r for r in board["rooms"] if r["key"] == "evenement")["entries"]
+    assert [(e["username"], e["score"], e["rank"]) for e in evenement] == [("testuser", 9.0, 1), ("bob2", 7.0, 2)]
+
+    temps_reel = next(r for r in board["rooms"] if r["key"] == "temps-reel")["entries"]
+    assert [(e["username"], e["score"]) for e in temps_reel] == [("bob2", 4.0)]
+
+    totals = {e["username"]: (e["total"], e["rooms_done"]) for e in board["overall"]}
+    assert totals["testuser"] == (12.0, 2)  # 9.0 (evenement) + 3.0 (ia), Formation non comptee
+    assert totals["bob2"] == (11.0, 2)      # 7.0 (evenement) + 4.0 (temps reel)
+    assert "boss2" not in totals
+
+
+def test_games_leaderboard_ignore_les_salles_non_terminees(db, seed_data):
+    a = seed_data["user"]
+    _event_run(db, a, 20.0, status="active")
+    _multiplayer_participant(db, a, 20.0, room_status="active")
+
+    board = progression.games_leaderboard(db, me_id=a.id)
+    assert next(r for r in board["rooms"] if r["key"] == "evenement")["entries"] == []
+    assert next(r for r in board["rooms"] if r["key"] == "temps-reel")["entries"] == []

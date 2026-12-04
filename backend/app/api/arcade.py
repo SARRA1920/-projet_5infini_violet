@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.models.models import AiRun, Asset, EventRun, StrategyRun, User
 from app.services import ai_room as ai_rooms
 from app.services import events as event_rooms
+from app.services import progression
 from app.services import strategy as strategy_rooms
 
 router = APIRouter(prefix="/salles-de-jeu", tags=["salles-de-jeu"])
@@ -25,6 +26,13 @@ router = APIRouter(prefix="/salles-de-jeu", tags=["salles-de-jeu"])
 
 def _names(db: Session) -> dict[str, str]:
     return {a.symbol: a.name for a in db.scalars(select(Asset)).all()}
+
+
+@router.get("/classement")
+def get_games_leaderboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Classement base sur les Salles de jeu (Evenement / Strategie / IA-choc / Temps
+    reel) - distinct du classement de la Formation (app.api.formation)."""
+    return progression.games_leaderboard(db, user.id)
 
 
 @router.get("/active")
