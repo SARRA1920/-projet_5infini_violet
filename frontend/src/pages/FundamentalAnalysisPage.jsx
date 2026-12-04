@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BacktestPanel from "../components/BacktestPanel.jsx";
 import FundamentalPanel from "../components/FundamentalPanel.jsx";
 import { api } from "../services/api.js";
 import "./trading.css";
@@ -51,6 +52,7 @@ export default function FundamentalAnalysisPage() {
       </article>
 
       {symbol && <FundamentalPanel symbol={symbol} />}
+      {symbol && <BacktestPanel symbol={symbol} />}
     </section>
   );
 }
