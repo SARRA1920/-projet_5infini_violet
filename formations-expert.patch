@@ -1,0 +1,1174 @@
+diff --git a/backend/app/data/formation_actuariat.json b/backend/app/data/formation_actuariat.json
+index 716615a..8d1186f 100644
+--- a/backend/app/data/formation_actuariat.json
++++ b/backend/app/data/formation_actuariat.json
+@@ -1,216 +1,273 @@
+ {
+-  "story": "L'actuariat, c'est le métier de celui·celle qui prévoit les coups durs : combien mettre de côté pour un jour sans pluie, quel prix demander pour assurer une voiture, quelle perte maximale risquer aujourd'hui. Zéro maths ici : juste des images — des dés, des ressorts, des parapluies. En 10 minutes tu comprendras ce que font les pages VaR, Monte Carlo, obligations et optimisation de TradeLab, et tu sauras lire leurs résultats comme un·e pro.",
+-  "minutes": 10,
++  "story": "L'actuariat, c'est le métier de celui·celle qui prévoit les coups durs : combien mettre de côté pour un jour sans pluie, quel prix demander pour assurer une voiture, quelle perte maximale risquer aujourd'hui. Zéro maths ici : quatre chapitres, des images du quotidien — des dés, des ressorts, des parapluies — et douze questions qui expliquent chaque réponse. À la fin, les pages VaR, Monte Carlo, obligations et optimisation de TradeLab n'auront plus rien d'intimidant : tu sauras les lire, et te en servir.",
++  "minutes": 12,
++  "objectives": [
++    "Lire une VaR sans paniquer : ce qu'elle dit, ce qu'elle ne dit pas",
++    "Comprendre à quoi servent les simulations Monte Carlo quand le futur est inconnu",
++    "Saisir pourquoi un rendement élevé n'est jamais gratuit : le risque se paie toujours",
++    "Utiliser les pages actuariat de TradeLab pour décider, pas pour subir"
++  ],
+   "glossary": [
+     {
+       "term": "Actuariat",
+-      "definition": "La discipline qui mesure les risques d'argent avec des modèles, pour décider combien mettre de côté. L'actuaire, c'est le météorologue des finances : il ne sait pas quand il pleuvra, mais il sait avec quelle probabilité — et combien de parapluies stocker."
++      "chapter": "Le métier de parapluies",
++      "definition": "La discipline qui mesure les risques d'argent avec des modèles, pour décider combien mettre de côté. L'actuaire est le météorologue des finances : il ne sait pas quand il pleuvra, mais il sait avec quelle probabilité — et combien de parapluies stocker.",
++      "analogy": "Un camping qui prépare sa saison : il ne sait pas quels jours il pleuvra, mais il peut compter les parapluies et le stock de crème solaire à prévoir.",
++      "example": "Dans TradeLab, tout le module Actuariat est ta « réserve de parapluies » : VaR, stress tests, simulations — des outils pour dimensionner tes coussins de sécurité."
+     },
+     {
+       "term": "VaR — Value at Risk",
+-      "definition": "La perte d'un « mauvais jour ordinaire ». « VaR 95 %, 1 jour = 1 000 € » veut dire : 19 jours sur 20, je ne perdrai pas plus de 1 000 € ; le 20ᵉ jour, on sort de la zone annoncée. Comme une limite de vitesse que le marché ne dépasse que rarement."
++      "chapter": "Le métier de parapluies",
++      "definition": "La perte d'un « mauvais jour ordinaire ». « VaR 95 %, 1 jour = 1 000 € » veut dire : 19 jours sur 20, je ne perdrai pas plus de 1 000 € ; le 20ᵉ jour, on sort de la zone annoncée. Ce n'est pas une limite magique : c'est un repère honnête, avec ses exceptions.",
++      "analogy": "Une limite de vitesse sur une route : la plupart des jours, on roule en dessous ; mais elle ne dit pas combien coûte l'accident quand il arrive.",
++      "example": "La page Risque du module Actuariat calcule la VaR de ton portefeuille : ton « mauvais jour ordinaire », à afficher et à surveiller."
+     },
+     {
+       "term": "Expected Shortfall (ES)",
+-      "definition": "Quand le mauvais jour ARRIVE vraiment, combien coûte en moyenne la panne. La VaR dit où commence la zone rouge ; l'ES dit la profondeur moyenne de cette zone. Les deux ensemble = une alarme ET une idée de la gravité."
++      "chapter": "Le métier de parapluies",
++      "definition": "Quand le mauvais jour ARRIVE vraiment, combien coûte en moyenne la panne. La VaR dit où commence la zone rouge ; l'ES dit la profondeur moyenne de cette zone. Les deux ensemble = une alarme ET une idée de la gravité.",
++      "analogy": "La VaR te dit que la rivière peut déborder ; l'ES te dit de combien d'étages, en moyenne, quand elle déborde.",
++      "example": "À côté de la VaR, TradeLab affiche l'ES : c'est le chiffre à regarder pour savoir si tes pires jours sont « désagréables » ou « catastrophiques »."
+     },
+     {
+       "term": "Volatilité",
+-      "definition": "L'amplitude des sauts d'un actif : lac calme (petits ronds dans l'eau, faible risque) contre mer en tempête (vagues énormes, fort risque). Plus c'est volatil, plus les bornes VaR/ES s'écartent."
++      "chapter": "Le métier de parapluies",
++      "definition": "L'amplitude des sauts d'un actif : lac calme (petits ronds dans l'eau, faible risque) contre mer en tempête (vagues énormes, fort risque). Plus c'est volatil, plus les bornes VaR/ES s'écartent. Ce n'est pas la direction du marché, seulement la force de ses mouvements.",
++      "analogy": "Deux conducteurs : l'un roule tranquillement à 90 km/h, l'autre accélère et freine sans arrêt. Même route, même vitesse moyenne — mais pas le même risque d'accident.",
++      "example": "Quand la page Risque montre des bornes VaR larges, regarde la volatilité : c'est elle qui les écarte."
+     },
+     {
+       "term": "Simulation Monte Carlo",
+-      "definition": "Jeter mille dés pour explorer l'avenir : on simule des milliers de futurs possibles selon un modèle de hasard, puis on résume la collection obtenue. Impossible de connaître LE futur, alors on en essaie plein — comme tester mille parties d'un jeu pour mesurer ses chances."
++      "chapter": "Explorer mille futurs",
++      "definition": "Jeter mille dés pour explorer l'avenir : on simule des milliers de futurs possibles selon un modèle de hasard, puis on résume la collection obtenue. Impossible de connaître LE futur, alors on en essaie plein — et on regarde la distribution des résultats.",
++      "analogy": "Rejouer mille fois la fin d'une partie d'échecs contre l'ordinateur : chaque partie diffère, mais au bout de mille parties, tu sais si la position est gagnante.",
++      "example": "La page Laboratoire / Monte Carlo de TradeLab trace des milliers de trajectoires possibles de ton portefeuille : un éventail, pas une promesse."
+     },
+     {
+       "term": "Retour à la moyenne (Vasicek)",
+-      "definition": "Un ressort : le taux d'intérêt est tiré vers son niveau d'ancrage b, avec une force a (la raideur du ressort) et un grain de hasard σ (les secousses). Trop haut par rapport à b ? Le ressort le ramène. Le hasard peut quand même l'en écarter un moment."
++      "chapter": "Explorer mille futurs",
++      "definition": "Un ressort : le taux d'intérêt est tiré vers son niveau d'ancrage, avec une force de rappel (la raideur du ressort) et un grain de hasard (les secousses). Trop haut par rapport à l'ancrage ? Le ressort le ramène. Le hasard peut quand même l'en écarter un moment.",
++      "analogy": "Une porte à fermeur automatique : on peut la bloquer ouverte, mais elle revient toujours se fermer — à moins qu'un courant d'air la claque au passage.",
++      "example": "Le modèle stochastique de TradeLab simule les taux avec ce ressort : utile pour tester la valeur d'une obligation dans mille scénarios de taux."
+     },
+     {
+       "term": "Taux négatifs",
+-      "definition": "Un taux sous zéro : tu prêtes et tu récupères moins. Ça existe en vraie vie (et le modèle de Vasicek peut en produire) — c'est une bizarrerie connue du modèle, pas une erreur de calcul."
++      "chapter": "Explorer mille futurs",
++      "definition": "Situation où prêter de l'argent coûte au prêteur : tu donnes 102 aujourd'hui pour récupérer 100 dans un an. Ça existe vraiment (l'Europe et le Japon en ont fait l'expérience) : c'est le monde à l'envers de l'épargne, où « garder son argent » peut être un choix rationnel.",
++      "analogy": "Un vestiaire payant : tu paies pour qu'on garde ton manteau. Personne n'aime payer, mais si le manteau vaut 300 € et que la rue est risquée, payer 2 € pour le vestiaire se raisonne.",
++      "example": "Les pages Obligations et Stochastique de TradeLab peuvent simuler des taux négatifs : un scénario à connaître avant de le découvrir en vrai."
+     },
+     {
+-      "term": "Duration",
+-      "definition": "La sensibilité du prix d'une obligation aux taux : combien le prix bouge quand les taux bougent de 1 %. Image de l'élastique : plus l'échéance est lointaine, plus l'élastique est long et plus le prix s'étire."
++      "term": "Obligation",
++      "chapter": "Les promesses (et leurs prix)",
++      "definition": "Une reconnaissance de dette négociable : tu prêtes aujourd'hui, l'émetteur promet des coupons réguliers et le remboursement à l'échéance. Son prix bouge tous les jours, en sens inverse des taux : quand les taux montent, les obligations anciennes (qui paient moins) deviennent moins attirantes.",
++      "analogy": "Un ticket de cinéma prépayé : tu as payé pour une séance promise dans un an. Si le cinéma devient le seul de la ville, ton ticket prend de la valeur ; s'il ouvre un concurrent moderne, il en perd.",
++      "example": "La page Obligations de TradeLab : tu y vois prix, coupons et sensibilité aux taux de chaque obligation du jeu."
+     },
+     {
+-      "term": "Frontière efficiente (Markowitz)",
+-      "definition": "La « carte des meilleurs choix » : pour chaque niveau de risque, le portefeuille au rendement maximal. Tous les portefeuilles en dessous de la frontière sont dominés — pourquoi prendre plus de risque pour le même rendement ?"
++      "term": "Duration",
++      "chapter": "Les promesses (et leurs prix)",
++      "definition": "Le « temps moyen pondéré » d'attente de tes flux (coupons + remboursement). Plus la duration est longue, plus le prix de l'obligation est sensible aux taux : double la duration à taux égaux, et tu doubles approximativement la secousse subie.",
++      "analogy": "Deux restaurants : l'un te sert en 10 minutes, l'autre « peut-être ce soir ». Le second te rend plus sensible à une annonce de fermeture : ton investissement en attente est plus grand.",
++      "example": "Sur la page Obligations, compare deux obligations : leurs durations t'expliquent pourquoi l'une tremble plus que l'autre quand les taux bougent."
+     },
+     {
+-      "term": "Ratio de Sharpe",
+-      "definition": "Le rendement par unité de risque, comme un rapport qualité/prix. Sur la frontière, le portefeuille « Sharpe maximal » est le meilleur rapport qualité/prix du menu — la star marquée par TradeLab."
++      "term": "Rendement vs risque",
++      "chapter": "Choisir sans se mentir",
++      "definition": "Il n'existe pas de placement magique « rendement élevé, risque nul » : qui veut gagner plus doit accepter de perdre plus dans les mauvais scénarios. Chaque rendement élevé cache un risque — parfois visible (volatilité), parfois caché (scénario rare). L'art du pro : choisir son risque consciemment, pas le subir.",
++      "analogy": "Autoroute vs route de campagne : l'autoroute est plus rapide, mais l'accident y est plus grave. Personne ne « supprime » la physique de son trajet en conduisant plus vite.",
++      "example": "La page Optimisation de TradeLab te montre, pour chaque niveau de risque accepté, le rendement espéré maximal : c'est la frontière où s'arrête le rêve gratuit."
+     },
+     {
+-      "term": "Modèle collectif de pertes",
+-      "definition": "La facture totale d'une période : S = X₁ + … + X_N. N = le nombre de sinistres (à quelle fréquence ça casse), chaque X = le coût d'un sinistre (quand ça casse, combien ça coûte). Fréquence × coût moyen : les deux piliers de l'assurance."
++      "term": "Diversification",
++      "chapter": "Choisir sans se mentir",
++      "definition": "Ne pas mettre tous ses œufs dans le même panier — mais attention : pour diversifier vraiment, il faut des actifs qui ne s'effondrent pas ensemble. Dix actions de banques différentes réagissent pareil à une crise bancaire : ce n'est pas dix paniers, c'est un seul grand panier bancaire.",
++      "analogy": "Un restaurateur qui propose pizza, sushi et burgers : une mode alimentaire peut tuer un plat, rarement les trois. Sauf si… il n'achète tout que chez le même fournisseur.",
++      "example": "Dans TradeLab, construis un portefeuille avec des actifs de secteurs différents et regarde la VaR baisser : la diversification en action, mesurable."
+     },
+     {
+-      "term": "Capital économique",
+-      "definition": "Le coussin de sécurité à garder de côté : la perte extrême attendue (VaR 99,5 % à un an) MOINS la charge moyenne déjà prévue (E[S]). C'est le « fonds parapluie » : espéré jamais utilisé, indispensable pour survivre à la très mauvaise année."
++      "term": "Frontière efficiente",
++      "chapter": "Choisir sans se mentir",
++      "definition": "La courbe des meilleurs compromis possibles : pour chaque niveau de risque, le rendement espéré le plus élevé atteignable. Sous la frontière = dominé (un autre portefeuille risque identique rapporte plus). Elle ne dit pas OÙ s'asseoir selon ton appétit — elle dit jusqu'où on peut aller sans se mentir.",
++      "analogy": "Un menu au restaurant : chaque plat a un prix et une quantité. La frontière, c'est la liste des plats où, pour chaque prix, tu es le plus rassasié possible.",
++      "example": "La page Optimisation trace cette frontière : choisis ton niveau de risque, elle te montre le portefeuille le plus rentable à ce niveau."
+     },
+     {
+-      "term": "Test de Kupiec (backtesting de la VaR)",
+-      "definition": "Vérifier que l'alarme sonne aussi souvent qu'annoncée. Si la VaR promet « dépassement 1 jour sur 100 » mais que ça dépasse 1 jour sur 10, l'alarme est mal réglée : le test le détecte statistiquement."
++      "term": "Stress test",
++      "chapter": "Choisir sans se mentir",
++      "definition": "Un coup de vent volontaire : on impose une secousse violente (krach, taux qui s'envolent, défaut) et on regarde qui tient et qui casse. On n'essaie pas de prédire LA crise : on vérifie la solidité AVANT, comme un crash-test automobile.",
++      "analogy": "Un crash-test : on ne prédit pas quel arbre tu vas frapper, on envoie juste un mur virtuel et on regarde si la structure tient.",
++      "example": "La page Stress Testing de TradeLab applique des scénarios violents à ton portefeuille : ton VaR « par temps calme » devient une VaR « par tempête »."
+     }
+   ],
+   "questions": [
+     {
+       "id": 1,
+       "points": 1,
+-      "prompt": "« VaR 95 %, 1 jour = 1 000 € » sur ton portefeuille. Traduction en français courant ?",
++      "prompt": "« VaR 95 %, 1 jour = 1 000 € » sur ton portefeuille. La bonne traduction en français courant ?",
+       "options": [
+         "Je perdrai exactement 1 000 € aujourd'hui",
+-        "Je ne peux jamais perdre plus de 1 000 €",
++        "Je ne peux JAMAIS perdre plus de 1 000 €",
+         "19 jours sur 20, ma perte du jour ne dépassera pas 1 000 € — le 20ᵉ jour, tout peut arriver",
+-        "Il me reste 1 000 € sur mon compte"
++        "J'ai 95 % de chances de perdre 1 000 €"
+       ],
+       "answer": 2,
+-      "explanation": "La VaR est une limite statistique, pas une garantie : elle décrit un mauvais jour ORDINAIRE. 95 % des jours, la perte reste sous la borne ; dans les 5 % restants, on est dans la zone rouge — et la VaR ne dit pas à quel point elle est rouge (ça, c'est le travail de l'ES)."
++      "hint": "« Mauvais jour ordinaire » : la VaR encadre 95 % des jours — que dit-elle du 5 % restants ?",
++      "explanation": "La VaR est un repère probabiliste : 95 % des jours, la perte devrait rester sous 1 000 €. Elle ne promet NI une perte exacte (A), NI un plafond intangible (B) — le 5 % des mauvais jours peut dépasser la borne, et c'est prévu ! L'option D inverse la lecture : 95 % c'est le niveau de confiance de la limite, pas une probabilité de perte. Retiens : la VaR décrit un « mauvais jour ordinaire », pas une garantie."
+     },
+     {
+       "id": 2,
+       "points": 1,
+-      "prompt": "À quoi sert l'Expected Shortfall (ES), en plus de la VaR ?",
++      "prompt": "Deux actifs ont le même rendement moyen. L'un varie tranquillement, l'autre fait des montagnes russes. Lequel exposer le plus ?",
+       "options": [
+-        "À remplacer la VaR partout, elle est obsolète",
+-        "À connaître la gravité moyenne des très mauvais jours, ceux où la VaR est dépassée",
+-        "À prédire le cours du lendemain",
+-        "À calculer les impôts"
++        "Le volatil : il fait de plus beaux graphiques",
++        "Le calme : à rendement égal, subir moins de secousses est un avantage gratuit",
++        "Les deux pareil : la volatilité ne change rien",
++        "Aucun : la volatilité annule le rendement"
+       ],
+       "answer": 1,
+-      "explanation": "La VaR plante le panneau « zone rouge commence ici ». L'ES te dit « dans cette zone, la panne coûte en moyenne tant ». Un pilote veut savoir où commence le brouillard ET s'il est épais : VaR = panneau, ES = épaisseur."
++      "hint": "Pour le même salaire, préfères-tu un revenu stable ou un revenu aléatoire ? Pourquoi ?",
++      "explanation": "À rendement égal, moins de volatilité = parcours plus lisse, moins de risque de devoir vendre au pire moment, et des bornes VaR plus étroites. C'est un avantage sans coût. La volatilité ne change pas la moyenne (C) mais change le voyage — et en finance, le voyage compte : les creux profonds forcent parfois à vendre au plus bas. Le graphique spectaculaire (A) est un argument de casino, pas de gestion."
+     },
+     {
+       "id": 3,
+       "points": 1,
+-      "prompt": "La page Risk Analytics propose trois méthodes pour calculer la VaR. Lesquelles ?",
++      "prompt": "Une simulation Monte Carlo, concrètement, ça fait quoi ?",
+       "options": [
+-        "Historique, paramétrique (loi normale) et Monte Carlo",
+-        "Instinct, rumeur et réseau social",
+-        "Achat, vente et attente",
+-        "Météo, astrologie et boule de cristal"
++        "Elle trouve LE futur exact de ton portefeuille",
++        "Elle tire des milliers de futurs possibles au hasard (selon un modèle) et résume la collection obtenue",
++        "Elle classe les actifs du plus rentable au moins rentable",
++        "Elle garantit le rendement minimum de ton portefeuille"
+       ],
+-      "answer": 0,
+-      "explanation": "Historique : on regarde ce que les vraies pertes passées ont donné. Paramétrique : on suppose une jolie courbe en cloche et on calcule. Monte Carlo : on simule des milliers de futurs au hasard. Trois regards sur le même risque — quand ils sont d'accord, on est plus confiant ; quand ils divergent, il faut comprendre pourquoi."
++      "answer": 1,
++      "hint": "« Monte Carlo » = la ville des casinos : que fait-on, au casino, des milliers de fois ?",
++      "explanation": "Impossible de connaître LE futur : la simulation en tire des milliers selon un modèle de hasard, puis résume l'éventail (médiane, pires cas, étendue). Tu ne repars pas avec UNE trajectoire mais avec une distribution — c'est précisément ce qui rend l'outil honnête. Les classements (C) et garanties (D) ne sont pas son travail : elle mesure, elle ne promet pas."
+     },
+     {
+       "id": 4,
+       "points": 1,
+-      "prompt": "Une simulation Monte Carlo, c'est comme…",
++      "prompt": "La porte à fermeur automatique (le ressort de Vasicek), appliquée aux taux d'intérêt : si le taux est très au-dessus de son ancrage…",
+       "options": [
+-        "Lire l'avenir dans une boule de cristal",
+-        "Jouer mille parties pour connaître les chances de gain, au lieu d'en jouer une seule",
+-        "Photocopier le passé tel quel",
+-        "Demander l'avis d'un expert"
++        "Il ne bougera plus jamais",
++        "Une force de rappel le tire vers l'ancrage, même si le hasard peut l'en écarter encore un peu",
++        "Il continuera de monter pour toujours",
++        "Il tombera à zéro instantanément"
+       ],
+       "answer": 1,
+-      "explanation": "On ne connaît pas LE futur, alors on en simile des milliers selon des règles de hasard choisies, et on résume la collection : « dans 5 % des futurs simulés, la perte dépasse X ». C'est exactement comme rejouer mille fois un jeu de société pour mesurer tes chances."
++      "hint": "Bloque la porte ouverte puis lâche : que fait le fermeur ? Et si le vent souffle pendant qu'elle se referme ?",
++      "explanation": "Le modèle Vasicek est un ressort : trop loin de l'ancrage, une force de rappel s'exerce (raideur a) — mais le hasard (σ) ajoute des secousses qui peuvent retarder ou compliquer le retour. Rien n'est instantané ni garanti (D, A) : c'est une tendance, pas une loi physique absolue. Ce réalisme honnête est ce qui rend le modèle utile pour simuler des obligations dans mille futurs."
+     },
+     {
+       "id": 5,
+       "points": 2,
+-      "prompt": "Le modèle de Vasicek dessine un ressort : le taux est attiré vers son niveau d'ancrage b, et « a » est la raideur du ressort. Si a est TRÈS grand…",
++      "prompt": "Taux négatifs : la banque te propose de lui PRÊTER (dépôt) à −0,5 %. En clair ?",
+       "options": [
+-        "Le taux devient immobile",
+-        "Le taux est ramené vers b très vite après un écart",
+-        "Le taux s'échappe à l'infini",
+-        "Le ressort casse et le calcul plante"
++        "Elle te verse des intérêts pour ton dépôt",
++        "Tu paies pour qu'elle garde ton argent : 100 € déposés deviennent 99,5 € à la fin",
++        "Le montant déposé ne change pas",
++        "C'est impossible : les taux ne peuvent pas être négatifs"
+       ],
+       "answer": 1,
+-      "explanation": "Ressort raide = retour éclair à la position d'équilibre. Dans la formule dr = a(b − r)dt + σdW : b est l'ancrage, a la raideur (la force de rappel), σ les secousses du hasard. Le taux peut s'écarter de b, mais plus a est grand, plus il est vite ramené."
++      "hint": "Taux négatif = intérêts à l'envers : qui paie, et qui reçoit ?",
++      "explanation": "Taux négatif = le monde à l'envers de l'épargne : le prêteur PAIE pour prêter. 100 € à −0,5 % → 99,5 € : le « vestiaire payant ». Ça a existé en Europe et au Japon, et ça se raisonne : dans certains contextes, payer pour la sécurité et la disponibilité vaut mieux que risquer de perdre davantage. D'ailleurs, les modèles de TradeLab peuvent simuler ce scénario — le connaître avant de le vivre, c'est tout l'intérêt."
+     },
+     {
+       "id": 6,
+-      "points": 1,
+-      "prompt": "Ton simulation affiche des taux négatifs (sous 0 %). C'est…",
++      "points": 2,
++      "prompt": "Les taux montent. Ton obligation ancienne, avec ses petits coupons…",
+       "options": [
+-        "Un bug : il faut redémarrer",
+-        "Impossible, les taux sont toujours positifs",
+-        "Possible : le modèle de Vasicek le permet (et la vraie vie l'a vu aussi)",
+-        "Un signe que le portefeuille est excellent"
++        "devient plus attirante : les taux hauts valorisent les vieux coupons",
++        "perd de la valeur : les nouveaux titres paient mieux, l'ancien doit décoter pour rester achetable",
++        "garde exactement la même valeur",
++        "rembourse immédiatement ses détenteurs pour les remercier"
+       ],
+-      "answer": 2,
+-      "explanation": "Taux négatif = tu prêtes et tu récupères moins que prêté. Étrange mais réel : plusieurs banques centrales en ont pratiqué. Le ressort de Vasicek peut traverser zéro — c'est une limite connue du modèle, utile à repérer quand on lit ses résultats."
++      "answer": 1,
++      "hint": "Neuf venu sur le marché : même risque, meilleur coupon. Pourquoi achèterais-tu l'ancien au même prix ?",
++      "explanation": "C'est LA loi de l'obligation : prix et taux v sont en sens inverse. Les nouveaux titres paient mieux ; pour trouver preneur, l'ancien doit baisser jusqu'à offrir le même rendement global. (Remboursement anticipé : c'est l'inverse — les émetteurs rappellent quand les taux BAISSENT, pour refinancer moins cher.) La duration t'indique l'ampleur de la secousse : plus elle est longue, plus la baisse est forte."
+     },
+     {
+       "id": 7,
+       "points": 2,
+-      "prompt": "La « duration » d'une obligation, c'est sa sensibilité aux taux. En image : l'élastique du prix.",
++      "prompt": "Deux obligations : la duration de B est le double de celle de A. À variation de taux égale…",
+       "options": [
+-        "Plus l'échéance est lointaine, plus l'élastique est long : les taux montent de 1 %, le prix descend fortement",
+-        "Plus l'échéance est lointaine, moins le prix bouge",
+-        "La duration ne dépend pas de l'échéance",
+-        "La duration mesure la couleur du coupon"
++        "B bouge à peu près deux fois plus que A",
++        "A bouge deux fois plus que B",
++        "Les deux bougent pareil",
++        "Aucune ne bouge : une obligation est fixe"
+       ],
+       "answer": 0,
+-      "explanation": "Obligation longue = élastique long : pour le même étirement des taux (1 %), le prix s'étire davantage, donc chute plus fort. C'est pour ça qu'une obligation à 30 ans est plus sensible qu'une à 2 ans quand les taux bougent."
++      "hint": "Duration = temps moyen d'attente de tes flux. Plus tu attends longtemps, plus un changement de taux change la valeur de ce que tu attends.",
++      "explanation": "La duration est le multiplicateur de sensibilité : elle mesure le temps moyen pondéré d'attente des flux, et son doublement double environ la secousse prix pour un même mouvement de taux. Attention à la direction (B est le double de A, donc B est le plus sensible — l'option B inverse le rapport). Et « obligation = fixe » est le malentendu classique : les FLUX sont fixes, pas le PRIX, qui bouge tous les jours sur le marché."
+     },
+     {
+       "id": 8,
+       "points": 2,
+-      "prompt": "Les taux montent de 1 %. Trois obligations : A (2 ans), B (10 ans), C (30 ans). Laquelle perd le plus ?",
++      "prompt": "On te propose « +12 %/an garanti, sans risque ». Le réflexe du pro ?",
+       "options": [
+-        "A (2 ans) — courte, donc fragile",
+-        "B (10 ans)",
+-        "C (30 ans) — son élastique est le plus long",
+-        "Elles perdent exactement pareil"
++        "Foncer : un rendement pareil ne se refuse pas",
++        "Se méfier : un rendement élevé SANS risque annoncé est le signe classique d'un piège ou d'un risque caché",
++        "Vendre ton portefeuille actuel pour tout miser dessus",
++        "Demander un rendement encore plus élevé sans risque"
+       ],
+-      "answer": 2,
+-      "explanation": "Même étirement des taux, élastique plus long = chute plus grande. C (30 ans) a la duration la plus élevée, donc le prix le plus touché. C'est la page Fixed Income de TradeLab qui te donne les durations exactes — et le classement tombe toujours dans cet ordre."
++      "answer": 1,
++      "hint": "Il n'existe pas de repas gratuit : que cache une promesse qui semble en être un ?",
++      "explanation": "Rendement élevé et risque nul ne coexistent pas durablement sur des marchés efficients : soit le risque existe mais est caché (liquidité, défaut, contrepartie), soit c'est une fraude (Ponzi : les rendements des nouveaux arrivants paient les anciens). L'histoire financière est un cimetière de promesses « sans risque » : Madoff affichait justement des rendements réguliers et modestes… La règle : plus le rendement annoncé est élevé, plus la première question est « où est le risque caché ? »."
+     },
+     {
+       "id": 9,
+-      "points": 2,
+-      "prompt": "Sur la frontière efficiente de Markowitz, TradeLab marque un portefeuille « Sharpe maximal ». C'est…",
++      "points": 3,
++      "prompt": "Ton portefeuille : 10 actions, toutes des banques européennes. Es-tu bien diversifié ?",
+       "options": [
+-        "Le portefeuille qui rapporte le plus, quel que soit le risque",
+-        "Le portefeuille sans risque",
+-        "Celui au meilleur rapport rendement/risque — le meilleur « rapport qualité/prix » du menu",
+-        "Le portefeuille avec le plus d'actifs"
++        "Oui : 10 actifs, c'est largement assez",
++        "Non : en cas de crise bancaire, les 10 tombent ensemble — c'est un seul grand panier bancaire",
++        "Oui, si les 10 banques sont dans des pays différents",
++        "Ça dépend du nombre total d'actions en bourse"
+       ],
+-      "answer": 2,
+-      "explanation": "La frontière = la carte des meilleurs portefeuilles possibles, rangés par niveau de risque. Le Sharpe divise le rendement par le risque : comme un rapport qualité/prix, il désigne le choix le plus efficace, pas le plus rentable ni le plus sûr. Le rendement absolu maximal existe plus loin sur la frontière, mais en payant beaucoup plus de risque."
++      "answer": 1,
++      "hint": "Dix parapluies dans le même coffre te protègent-ils mieux qu'un, si on te vole le coffre ?",
++      "explanation": "La diversification compte les sources de risque indépendantes, pas le nombre de lignes : 10 banques = 10 fois la même sensibilité à la crise bancaire (taux, régulation, confiance). Le vrai compteur : combien de scénarios différents peuvent te faire mal en même temps ? Secteurs différents, zones différentes, classes d'actifs différentes. (C améliore un peu — la géographie aide — mais une crise bancaire européenne touche toutes les banques européennes, comme 2008 l'a montré.)"
+     },
+     {
+       "id": 10,
+-      "points": 2,
+-      "prompt": "Modèle collectif de pertes : la facture S = X₁ + … + X_N. Que représentent N et les X ?",
++      "points": 3,
++      "prompt": "La « frontière efficiente », c'est…",
+       "options": [
+-        "N = nombre d'actifs achetés, X = leur prix",
+-        "N = nombre de sinistres (la fréquence), chaque X = le coût d'un sinistre (la sévérité)",
+-        "N = nombre de clients, X = leurs impôts",
+-        "N et X sont deux noms du même nombre"
++        "La ligne des portefeuilles qui rapportent le plus pour chaque niveau de risque",
++        "La liste des actifs interdits aux débutants",
++        "Le rendement garanti que l'optimiseur t'obtiendra",
++        "La vitesse maximale de ton portefeuille"
+       ],
+-      "answer": 1,
+-      "explanation": "Deux questions d'assureur : « à quelle fréquence ça casse ? » (N, souvent tiré au hasard selon une loi de Poisson) et « quand ça casse, combien ça coûte ? » (chaque X). La facture totale additionne les coûts des sinistres survenus. Fréquence et sévérité sont les deux piliers du pricing d'une assurance."
++      "answer": 0,
++      "hint": "« Efficient » = rien de gaspillé : pour chaque risque accepté, quel portefeuille rapporte le plus ?",
++      "explanation": "La frontière efficiente est la courbe des meilleurs compromis risque/rendement : sous la courbe, tu acceptes un risque qu'un autre portefeuille rémunère mieux — du gâchis. Elle ne dit pas où t'asseoir (ça dépend de ton appétit au risque), elle dit jusqu'où on peut aller sans se mentir. L'optimiseur de TradeLab te place SUR la frontière selon le risque que tu choisis — rendement maximal, pas garanti (C confond espérance et promesse)."
+     },
+     {
+       "id": 11,
+-      "points": 2,
+-      "prompt": "« Capital économique = VaR 99,5 % à un an − E[S] ». Ce calcul répond à quelle question ?",
++      "points": 3,
++      "prompt": "Un stress test, par rapport à une VaR, ça change quoi ?",
+       "options": [
+-        "Combien dois-je facturer mes clients cette année ?",
+-        "Combien garder de côté pour survivre à une année catastrophique, au-delà de la charge moyenne déjà prévue ?",
+-        "Combien va rapporter mon portefeuille ?",
+-        "Quel est le meilleur jour pour acheter ?"
++        "Rien : ce sont deux noms pour le même calcul",
++        "Le stress test impose une secousse violente volontaire (krach, crise des taux) et regarde qui casse : un crash-test, pas une mesure par temps calme",
++        "La VaR couvre les crises, le stress test les jours ordinaires",
++        "Le stress test prédit la date de la prochaine crise"
+       ],
+       "answer": 1,
+-      "explanation": "Le métier paie déjà la charge moyenne E[S] avec ses recettes ordinaires (c'est le prix des sinistres « normaux »). Le capital économique est le coussin AU-DESSUS : de quoi absorber l'année catastrophe (0,5 % des pires scénarios) sans faire faillite. C'est le fonds parapluie — jamais utilisé en temps normal, vital le jour de l'orage."
++      "hint": "La VaR mesure un « mauvais jour ordinaire » ; le stress test, lui, fabrique volontairement une tempête. Quel est le but de chacune ?",
++      "explanation": "La VaR décrit le quantile d'un jour NORMAL (95 % des jours) ; le stress test envoie un mur volontaire — un krach de 2008, un choc de taux — pour tester la structure AVANT la vraie tempête, comme un crash-test automobile. On ne prédit pas la date de la crise (D) : on vérifie qu'on la survivra. Les deux sont complémentaires : la VaR pour piloter au quotidien, le stress test pour dormir la nuit."
+     },
+     {
+       "id": 12,
+-      "points": 1,
+-      "prompt": "Le test de Kupiec conclut : « modèle rejeté au seuil de 5 % ». L'alarme VaR est…",
++      "points": 3,
++      "prompt": "Après cette formation, comment utiliser le module Actuariat de TradeLab comme un·e pro ?",
+       "options": [
+-        "Parfaite, rien à changer",
+-        "Mal réglée : les dépassements observés sont trop fréquents (ou trop rares) par rapport à ce qu'elle promet",
+-        "Cassée — TradeLab a planté",
+-        "Sans rapport avec la VaR"
++        "Faire confiance à l'outil : ses chiffres prédisent l'avenir",
++        "N'en jamais croire les chiffres, tout est aléatoire",
++        "S'en servir pour choisir son risque en connaissance de cause : VaR/ES pour dimensionner, Monte Carlo pour explorer, stress test pour tester — puis décider soi-même",
++        "Régler la VaR pour qu'elle affiche toujours des petites pertes"
+       ],
+-      "answer": 1,
+-      "explanation": "Kupiec compte les jours où la perte a dépassé la VaR et compare au rythme promis. Promis « 1 jour sur 100 » mais observé « 1 jour sur 10 » ? L'alarme sonne trop tard : le risque est sous-estimé, il faut recalibrer. Un bon modèle se fait parfois rejeter par hasard — mais un rejet, ça se creuse."
++      "answer": 2,
++      "hint": "Un GPS ne conduit pas la voiture : il t'informe, tu gardes le volant. Que fait le pro avec ses outils ?",
++      "explanation": "Toute la formation tient en une phrase : les outils actuariels mesurent le risque, ils ne l'éliminent pas — et la décision reste la tienne. La VaR dimensionne ta réserve, Monte Carlo explore l'éventail des futurs, le stress test vérifie ta solidité : trois éclairages, un même but — choisir ton niveau de risque en connaissance de cause. A est la foi aveugle, B le nihilisme paresseux, D la triche avec le rétroviseur. Le pro regarde les chiffres honnêtes… et prend le volant."
+     }
+   ]
+ }
+diff --git a/backend/app/data/formation_ia.json b/backend/app/data/formation_ia.json
+index 7750011..642a933 100644
+--- a/backend/app/data/formation_ia.json
++++ b/backend/app/data/formation_ia.json
+@@ -1,212 +1,266 @@
+ {
+-  "story": "Tu n'as jamais fait d'IA et tu trouves ça un peu magique ? Parfait, cette formation est faite pour toi. En 10 minutes, tu vas comprendre comment TradeLab utilise l'intelligence artificielle comme une météo des marchés : elle ne promet pas de soleil, elle te dit « il y a telles chances qu'il pleuve ». Prédiction de cours, lecture de l'actualité, agent qui conseille d'acheter ou d'attendre… tout s'explique avec des images simples, et à la fin tu sauras utiliser chaque page du module IA sans rien connaître aux maths.",
+-  "minutes": 10,
++  "story": "Tu n'as jamais fait d'IA et le mot fait un peu peur ? Parfait : cette formation part de zéro, sans formule et sans jargon. Quatre petits chapitres, des comparaisons du quotidien (la météo, la cuisine, les jeux vidéo), douze questions qui expliquent chaque réponse — même quand tu as juste. À la fin, le module IA n'aura plus de secret pour toi : tu sauras ce qu'il fait, ce qu'il ne fait pas, et quand lui faire confiance.",
++  "minutes": 12,
++  "objectives": [
++    "Lire une prédiction sans te faire piéger : estimation centrale + marge d'incertitude",
++    "Reconnaître les deux maladies classiques d'un modèle : surapprentissage et biais des données",
++    "Savoir ce qu'un backtest prouve — et ce qu'il ne prouve pas",
++    "Utiliser le module IA en connaissance de cause, sans lui déléguer tes responsabilités"
++  ],
+   "glossary": [
+     {
+       "term": "Intelligence artificielle (IA)",
+-      "definition": "Un programme qui apprend à partir d'exemples au lieu de suivre des règles écrites à la main. Exactement comme toi : personne ne t'a donné la définition d'un chat, tu en as vu assez pour les reconnaître. Sur TradeLab, l'IA a « vu » des années de cours de bourse."
++      "chapter": "L'idée en 30 secondes",
++      "definition": "Un programme qui apprend à partir d'exemples au lieu de suivre des règles écrites à la main. Personne ne lui a dit « si le cours monte 3 jours, achète » : il a repéré des régularités dans des milliers d'exemples, comme toi quand tu as appris à reconnaître un chat.",
++      "analogy": "Personne ne t'a appris les chats avec une définition : on t'en a montré plein, et ton cerveau a compris le motif. L'IA fait pareil avec des exemples.",
++      "example": "Dans TradeLab, le module IA a « regardé » des années de cours et d'actualités pour repérer ce qui se répète avant certains mouvements de prix."
+     },
+     {
+-      "term": "Prédiction de cours",
+-      "definition": "La page du module IA qui estime le prix d'un actif dans quelques jours, comme une météo à 5 jours. Météo : « entre 18 et 24 °C demain ». TradeLab : « le cours devrait bouger de tant, entre telle borne basse et telle borne haute »."
++      "term": "Données (data)",
++      "chapter": "L'idée en 30 secondes",
++      "definition": "Les exemples à partir desquels le modèle apprend : cours historiques, volumes, titres d'actualités… C'est sa seule source de connaissance. Un modèle entraîné sur des données pourries produira des conclusions pourries, même avec le meilleur algorithme du monde.",
++      "analogy": "Les ingrédients d'un gâteau : avec des œufs périmés, la meilleure recette du monde ne sauvera rien. « Dis-moi ce que tu manges… »",
++      "example": "Les données de TradeLab : l'historique des prix des actifs et le flux des actualités financières que tu vois dans l'app."
+     },
+     {
+-      "term": "RandomForest (forêt d'arbres)",
+-      "definition": "Le modèle utilisé par TradeLab pour prédire. Imagine 100 ami·es qui chacun·e regarde une partie des données et donne son avis ; la forêt prend la moyenne des 100 avis. Un seul ami peut se tromper, cent ensemble se trompent moins souvent."
++      "term": "Modèle",
++      "chapter": "L'idée en 30 secondes",
++      "definition": "La « recette » que l'IA a apprise à partir des données : une règle qui transforme ce qu'elle voit (cours passés, actualités) en une estimation (rendement probable, ton d'un titre). Un modèle n'est ni un ordinateur ni un logiciel : c'est le savoir-faire appris.",
++      "analogy": "Une recette de cuisine : des ingrédients (les données) entrent, un gâteau (la prédiction) sort. La recette, c'est le modèle.",
++      "example": "Le modèle de prédiction de TradeLab reçoit l'historique d'un actif et renvoie un rendement estimé pour les jours à venir."
+     },
+     {
+-      "term": "Feature (indice)",
+-      "definition": "Un indice concret donné au modèle pour qu'il se fasse une opinion : rendement des 5 derniers jours, niveau RSI, distance au prix moyen… Comme pour la météo : température, vent et humidité sont les indices du météorologue."
++      "term": "Prédiction de cours",
++      "chapter": "Prédire comme la météo",
++      "definition": "Une estimation probabiliste du futur d'un actif : pas un prix garanti, mais une tendance probable avec sa marge. La prédiction se trompe parfois — c'est normal et prévu : elle donne la meilleure estimation possible, pas une certitude.",
++      "analogy": "La météo : « demain entre 18 et 24 °C » est utile pour choisir ta tenue, même si le thermomètre n'affichera jamais exactement « 21,3 °C à 14 h 02 ».",
++      "example": "La page Prédiction de cours du module IA affiche un rendement estimé pour les prochains jours, avec sa marge."
+     },
+     {
+       "term": "Intervalle de confiance",
+-      "definition": "La fourchette que le modèle donne avec sa prédiction. « 8 chances sur 10 que le rendement soit entre −2 % et +5 % » : la valeur exacte n'est PAS promise, seule la fourchette est annoncée. Un modèle honnête donne toujours une fourchette."
++      "chapter": "Prédire comme la météo",
++      "definition": "La marge autour de l'estimation centrale : « +1,8 % ± 2,5 % (IC 95 %) » veut dire que le vrai résultat a environ 95 % de chances de rester dans cette fourchette. Plus l'intervalle est large, plus le modèle est incertain — et il a l'honnêteté de le montrer.",
++      "analogy": "« Ressenti entre 18 et 24 °C » : le météorologue ne sait pas tout, alors il donne une fourchette au lieu d'un chiffre unique et sûr de lui.",
++      "example": "Sur la page Prédiction, la fourchette autour du rendement estimé : elle se resserre quand les données sont claires, s'élargit quand le marché est brouillon."
+     },
+     {
+       "term": "Analyse de sentiment",
+-      "definition": "Mesurer l'humeur de textes : une manchette « bilan brillant, record de ventes » est joyeuse ; « enquête pour fraude » est sombre. TradeLab note chaque actualité de −1 (très négatif) à +1 (très positif) et calcule l'humeur moyenne d'un actif."
++      "chapter": "Prédire comme la météo",
++      "definition": "Un modèle qui lit des actualités et classe leur ton : positif, négatif ou neutre pour un actif. Il ne comprend pas le monde comme un humain : il repère des motifs de mots et de tournures associés, dans le contexte, à de bonnes ou mauvaises nouvelles.",
++      "analogy": "Au téléphone, « ça va… » dit d'une voix éteinte : tu ne retiens pas le mot « va », tu retiens le ton. Le modèle apprend à faire pareil avec des titres.",
++      "example": "La page Sentiment du module IA classe les actualités de chaque actif et affiche l'humeur globale du marché à leur égard."
+     },
+     {
+-      "term": "VADER et le lexique financier",
+-      "definition": "Les dictionnaires d'humeur de TradeLab : chaque mot reçoit une note, le texte reçoit la somme. VADER gère l'anglais général, un lexique financier gère les manchettes EN spécialisées, et un lexique français gère les titres FR. Le bon dictionnaire est choisi selon la langue."
++      "term": "Surapprentissage (overfitting)",
++      "chapter": "Les pièges qui coûtent cher",
++      "definition": "La maladie n°1 des modèles : apprendre par cœur le passé — jusqu'au bruit et aux accidents — au lieu d'en comprendre les régularités. Résultat : parfait sur l'historique, perdu dès que le futur diffère un peu. Un modèle trop complexe pour trop peu de données l'attrape presque à coup sûr.",
++      "analogy": "L'étudiant qui récite les annales par cœur sans comprendre le cours : 20/20 sur les exercices déjà tombés, catastrophique dès qu'une question est nouvelle.",
++      "example": "Un backtest magnifique suivi de prédictions réelles décevantes ? TradeLab te montre les deux, et c'est le signe classique du surapprentissage."
+     },
+     {
+-      "term": "Agent de trading",
+-      "definition": "Un assistant virtuel qui écoute trois avis et vote : la prédiction IA (50 %), les indicateurs techniques (30 %) et le sentiment de l'actualité (20 %). Selon la moyenne pondérée, il conseille BUY (acheter), SELL (vendre) ou HOLD (attendre). Il ne trade jamais tout seul : c'est toi qui décides."
++      "term": "Biais des données",
++      "chapter": "Les pièges qui coûtent cher",
++      "definition": "La maladie n°2 : apprendre sur des exemples qui ne ressemblent pas à la réalité. Un modèle qui n'a vu que des années de hausse croira que le marché monte toujours ; il ne « sait » que ce qu'on lui a montré. Il n'est pas bête : il est mal nourri.",
++      "analogy": "Apprendre à conduire uniquement par grand soleil : le premier jour de pluie, tout te surprend — pas parce que tu conduis mal, mais parce que tu n'en as jamais vu.",
++      "example": "C'est pourquoi les modèles de TradeLab sont entraînés sur des périodes variées, krachs compris : pour qu'ils connaissent aussi les mauvais jours."
+     },
+     {
+-      "term": "Backtest (rejouer le passé)",
+-      "definition": "Rejouer une stratégie sur l'histoire passée pour voir ce qu'elle aurait donné, comme revoir un match en replay pour juger les choix. Indispensable — mais un replay ne garantit pas le prochain match."
++      "term": "Backtest",
++      "chapter": "Les pièges qui coûtent cher",
++      "definition": "Rejouer le passé avec une stratégie pour voir comment elle aurait tourné : « si j'avais fait ça sur les 3 dernières années, qu'est-ce que ça donne ? » C'est un contrôle de santé, pas une promesse : le passé ne se reproduit jamais à l'identique, et une stratégie trop ajustée sur l'historique (surapprentissage) brille au backtest puis déçoit en vrai.",
++      "analogy": "Rejouer un match enregistré avec ta nouvelle tactique : si elle perd même en replay, elle est mauvaise. Si elle gagne, elle est prometteuse — pas garantie.",
++      "example": "La page Backtest du module IA simule ta stratégie sur l'historique et t'affiche ce qu'elle aurait gagné ou perdu."
+     },
+     {
+-      "term": "Overfitting (apprendre par cœur)",
+-      "definition": "Le piège n°1 de l'IA : un modèle qui apprend « par cœur » le passé, bruit compris. Comme un élève qui récite l'annale sans rien comprendre : 18/20 à l'entraînement, 4/20 le jour du vrai contrôle. Symptôme classique : des résultats parfaits… trop parfaits."
++      "term": "Agent de trading",
++      "chapter": "L'IA qui agit : l'agent",
++      "definition": "Un programme qui ne se contente pas de prédire : il observe, décide (acheter, vendre, attendre), subit les conséquences et s'améliore à chaque essai. C'est un apprenti qui apprend par l'expérience, essai après essai, récompense après récompense.",
++      "analogy": "Un apprenti cuisinier qui goûte chaque plat, note ce qui marche et ajuste la recette suivante : personne ne lui a donné de recette parfaite, il la construit.",
++      "example": "La page Agent du module IA : tu regardes un agent prendre ses décisions et apprendre de ses gains et de ses pertes."
+     },
+     {
+-      "term": "Fuite de données (data leak)",
+-      "definition": "Donner au modèle une information qu'il n'aurait pas eue à l'époque. C'est tricher : réviser le contrôle avec le corrigé. Le backtest de TradeLab découpe le temps proprement pour éviter ça — c'est pour ça qu'on se méfie des backtests « miraculeux » trouvés ailleurs."
++      "term": "Récompense (reward)",
++      "chapter": "L'IA qui agit : l'agent",
++      "definition": "Le signal qui dit à l'agent « bravo » ou « rejoue ». L'agent optimise exactement ce que tu récompenses — pas ce que tu espères en silence. Récompenser les gains sans pénaliser les risques fabrique un parieur délirant ; récompenser le gain ajusté du risque fabrique un trader prudent.",
++      "analogy": "Les points d'un jeu vidéo orientent ta façon de jouer : récompense les pièces et tu exploreras ; récompense la vitesse et tu fonceras dans les murs.",
++      "example": "Dans TradeLab, un agent bien réglé est récompensé sur le gain MOINS le risque pris : sinon il miserait tout, tout le temps."
+     },
+     {
+-      "term": "Corrélation",
+-      "definition": "Deux grandeurs qui bougent ensemble. Les ventes de glaces et le nombre de coups de soleil montent ensemble l'été : l'un ne cause pas l'autre. Sur la page Sentiment, une corrélation élevée entre humeur de l'actu et cours suggère un lien, sans le prouver."
++      "term": "Réseau de neurones",
++      "chapter": "L'IA qui agit : l'agent",
++      "definition": "La brique la plus utilisée de l'IA moderne : un empilement de petites étapes de calcul très simples, chacune transformant un peu mieux l'information reçue. Le nom vient d'une vague inspiration du cerveau, mais ce n'est pas un « cerveau » : juste une chaîne de filtres mathématiques appris.",
++      "analogy": "Une chaîne de montage : chaque poste affine un peu le produit. Aucun poste ne comprend la voiture entière ; ensemble, ils transforment des tôles en automobile.",
++      "example": "Sous le capot des pages Prédiction et Agent de TradeLab : des couches de neurones qui affinent l'information à chaque étape."
+     }
+   ],
+   "questions": [
+     {
+       "id": 1,
+       "points": 1,
+-      "prompt": "On te présente la page « Prédiction de cours » de TradeLab. La meilleure façon de comprendre ce qu'elle fait ?",
++      "prompt": "Ta petite sœur te demande ce que fait vraiment l'IA de TradeLab. La réponse la plus juste ?",
+       "options": [
+-        "C'est une boule de cristal : elle donne le prix exact d'un actif dans 5 jours",
+-        "C'est une météo des marchés : elle estime un rendement probable à J+5, avec une fourchette",
+-        "C'est un comptable : elle calcule le bilan des entreprises",
+-        "C'est un robot qui achète et vend tout seul sans prévenir"
++        "Elle suit des règles écrites à la main par des programmeurs qui ont tout prévu",
++        "Elle apprend à partir de milliers d'exemples passés, comme toi en regardant plein de parties d'échecs",
++        "Elle lit l'avenir dans une boule de cristal numérique",
++        "Elle copie en direct les décisions des meilleurs traders de la planète"
+       ],
+       "answer": 1,
+-      "explanation": "Même météo : « demain entre 18 et 24 °C » — jamais « 21,3 °C pile ». Le RandomForest de TradeLab regarde l'historique et répond par une estimation avec bornes basses et hautes. Qui promet un cours exact te vend du rêve."
++      "hint": "Repense à comment tu as appris à reconnaître un chat : est-ce qu'on t'a donné une définition, ou est-ce qu'on t'en a montré ?",
++      "explanation": "L'IA apprend à partir d'exemples : personne n'a écrit « si le cours monte 3 jours, achète » ; le modèle a repéré des régularités dans l'historique. La boule de cristal promet un futur exact — impossible, et aucun modèle sérieux ne le prétend. Copier les meilleurs traders en direct serait une autre technique (et exigerait de savoir qui sont « les meilleurs » avant de les copier). Retiens : l'IA de TradeLab généralise des exemples passés, elle ne lit pas l'avenir."
+     },
+     {
+       "id": 2,
+       "points": 1,
+-      "prompt": "Pourquoi la prédiction s'affiche avec une fourchette (bornes basse et haute) plutôt qu'un seul chiffre ?",
++      "prompt": "Un modèle donne soudain de mauvaises prédictions. La première chose à vérifier, c'est…",
+       "options": [
+-        "Pour faire joli dans le graphique",
+-        "Parce que le modèle ne sait pas encore bien calculer",
+-        "Parce que l'avenir est incertain : une fourchette honnête vaut mieux qu'un faux chiffre précis",
+-        "Parce que la fourchette garantit qu'on ne perdra pas d'argent"
++        "La couleur de l'interface du module",
++        "Le nombre d'utilisateurs connectés",
++        "Les données sur lesquelles il a appris : exemples pourris, conclusions pourries",
++        "Le processeur de la machine qui fait tourner le modèle"
+       ],
+       "answer": 2,
+-      "explanation": "Un modèle honnête annonce son incertitude : « 8 chances sur 10 que le rendement soit dans cette fourchette ». Un chiffre unique donnerait une illusion de certitude. Attention aussi : la fourchette dit où le cours a des chances d'aller, pas que tu es à l'abri."
++      "hint": "« Dis-moi ce que tu manges, je te dirai qui tu es » — qu'est-ce que le modèle « mange » ?",
++      "explanation": "Règle d'or : garbage in, garbage out. La qualité des données d'apprentissage prime sur tout le reste — algorithme brillant ou médiocre, il ne connaîtra jamais mieux que ses exemples. Avant d'accuser le modèle, on regarde ce qu'on lui a donné à manger : période tronquée ? Données erronées ? Actifs mal étiquetés ? La couleur de l'UI et le processeur n'ont rien à voir là-dedans."
+     },
+     {
+       "id": 3,
+       "points": 1,
+-      "prompt": "Sur la page Prédiction, le graphique « Importance des features » montre des barres de tailles différentes. Il t'apprend…",
++      "prompt": "Quand on dit « modèle », en IA, on parle concrètement de…",
+       "options": [
+-        "Quels indices (rendements récents, RSI…) ont le plus pesé dans la prédiction",
+-        "Combien d'argent tu vas gagner",
+-        "Le classement des meilleurs traders",
+-        "La taille des entreprises prévues"
++        "Un ordinateur très puissant et très cher",
++        "La recette apprise à partir des données, qui transforme ce qu'elle voit en une estimation",
++        "Le graphique affiché à l'écran",
++        "Une application mobile téléchargeable"
+       ],
+-      "answer": 0,
+-      "explanation": "Chaque barre = un indice donné au modèle, sa longueur = son poids dans la décision. Comme la météo qui dirait « c'est surtout le vent d'ouest qui a décidé ma prévision, la pression beaucoup moins ». Barre longue en haut = indice décisif."
++      "answer": 1,
++      "hint": "En cuisine, qu'est-ce qui transforme des ingrédients bruts en gâteau ?",
++      "explanation": "Le modèle, c'est la recette : des ingrédients (les données) entrent — cours passés, actualités — et une estimation sort. Ce n'est ni la machine (l'ordinateur est juste la cuisine), ni le graphique (lui, il présente le résultat). La nuance compte : changer d'ordinateur ne change pas le savoir-faire ; changer de modèle, si. Le mot paraît abstrait ? Remplace-le mentalement par « recette apprise », et tout s'éclaire."
+     },
+     {
+       "id": 4,
+-      "points": 2,
+-      "prompt": "La page Sentiment affiche pour un actif : « Score : +0,72 ». Concrètement, l'actualité de cette entreprise est…",
++      "points": 1,
++      "prompt": "La page Prédiction affiche : « +1,8 % ± 2,5 % (IC 95 %) ». La bonne lecture ?",
+       "options": [
+-        "Très négative — fuir immédiatement",
+-        "Plutôt positive — les titres analysés sont enthousiastes (l'échelle va de −1 à +1)",
+-        "Exactement neutre",
+-        "Illisible : le score est hors échelle"
++        "Le cours montera de 1,8 %, garanti par écrit",
++        "L'estimation centrale est +1,8 %, et le vrai résultat a environ 95 % de chances de rester dans la fourchette ± 2,5 %",
++        "L'IA se trompe dans 95 % des cas",
++        "Le cours oscillera entre −2,5 % et +1,8 %, et rien d'autre"
+       ],
+       "answer": 1,
+-      "explanation": "L'échelle va de −1 (tout est noir) à +1 (tout est rose), 0 = neutre. +0,72, c'est une actualité franchement enthousiaste — par exemple des titres comme « résultats record » ou « croissance accélérée ». Mais gare au piège : de bonnes actus ne garantissent pas un cours qui monte."
++      "hint": "Comme la météo « demain 21 °C, ressenti entre 18 et 24 » : que prends-tu comme chiffre central, et que signifie la fourchette ?",
++      "explanation": "Lecture en deux temps : le centre (+1,8 %) est la meilleure estimation ; la fourchette (± 2,5 %) dit « le vrai résultat devrait rester ici dans ~95 % des cas ». L'option D mélange centre et marge (−2,5 % n'est pas une borne : le centre est +1,8 %). L'option A transforme une estimation en garantie — le piège classique. Et un intervalle large n'est pas un aveu de faute : c'est de l'honnêteté sur l'incertitude du moment."
+     },
+     {
+       "id": 5,
+       "points": 2,
+-      "prompt": "TradeLab filtre les actualités avant de calculer le sentiment d'un actif. Pourquoi cette étape ?",
++      "prompt": "Le titre suivant arrive : « La banque X accusée de fraude, son action plonge ». L'analyse de sentiment va…",
+       "options": [
+-        "Pour cacher les mauvaises nouvelles",
+-        "Pour ne garder que les titres qui parlent vraiment de cet actif — sinon l'humeur des autres pollue le score",
+-        "Parce que les titres trop longs plantent le calcul",
+-        "Pour classer les actifs par popularité"
++        "Le classer négatif pour la banque X, en tenant compte du contexte du titre",
++        "Le classer positif parce que le mot « action » y apparaît",
++        "L'ignorer : les modèles ne lisent pas les actualités",
++        "Acheter immédiatement la banque X en espérant un rebond"
+       ],
+-      "answer": 1,
+-      "explanation": "Si tu veux l'humeur d'une entreprise mais que tu mélanges les titres de tout le secteur, tu mesures l'humeur du secteur, pas de l'entreprise. Le filtre garde ce qui parle du bon actif : le score reflète alors vraiment son actualité."
++      "answer": 0,
++      "hint": "Si tu lisais uniquement ce titre : serais-tu rassuré ou inquiet pour cette banque ? Le modèle apprend à faire ce réflexe, à grande échelle.",
++      "explanation": "L'analyse de sentiment classifie le TON d'une actualité. Les modèles modernes pèsent le contexte, pas les mots isolés : « plonge », « accusée », « fraude » dans la même phrase font un ton très négatif — même si le mot « action » traîne dedans (le piège B). Et classer n'est pas décider : l'analyse ne prend position sur rien, elle éclaire. C'est au trader — toi — de décider quoi en faire."
+     },
+     {
+       "id": 6,
+-      "points": 1,
+-      "prompt": "Tu analyses un titre en français sur la page Sentiment. Quel « dictionnaire d'humeur » TradeLab utilise-t-il ?",
++      "points": 2,
++      "prompt": "Un modèle récite parfaitement tout le passé (backtest 10/10) mais se plante sur le futur. C'est le signe typique…",
+       "options": [
+-        "VADER, le dictionnaire anglais généraliste",
+-        "Le lexique financier anglais",
+-        "Le lexique français",
+-        "Aucun : les textes FR ne sont pas analysés"
++        "D'un modèle sous-entraîné qui manque de données",
++        "Du surapprentissage : il a appris le passé par cœur, bruit compris, sans comprendre les régularités",
++        "D'un problème de processeur",
++        "D'un modèle parfait qu'il ne faut surtout pas toucher"
+       ],
+-      "answer": 2,
+-      "explanation": "Chaque langue a son dictionnaire noté : VADER et le lexique financier pour l'anglais, un lexique français pour le français. Utiliser le mauvais, c'est noter des mots inconnus : « brillant » ne vaut rien pour un dictionnaire qui ne parle pas français."
++      "answer": 1,
++      "hint": "Étudiant qui récite les annales par cœur sans comprendre : que se passe-t-il face à un exercice jamais tombé ?",
++      "explanation": "C'est LE piège : un modèle trop ajusté sur l'historique apprend jusqu'aux accidents du passé, puis déçoit dès que le futur diffère. Le backtest parfait est justement suspect — la vie est moins docile que les archives. Remèdes : modèle plus simple, données plus variées, et toujours se demander « a-t-il compris, ou a-t-il récité ? ». Retiens le réflexe : trop beau sur le passé = louche."
+     },
+     {
+       "id": 7,
+       "points": 2,
+-      "prompt": "L'agent de trading affiche « HOLD » avec un score composite de 0,05. Que s'est-il passé dans sa tête ?",
++      "prompt": "Un modèle n'a été entraîné que sur des années de marché haussier. Quand arrive une crise, il va probablement…",
+       "options": [
+-        "Il est en panne : 0,05 veut dire « erreur de calcul »",
+-        "Ses trois avis s'annulent presque : l'IA dit peut-être oui, la technique non… le plus sage est d'attendre",
+-        "Il conseille d'acheter immédiatement à tout prix",
+-        "Il a été piraté"
++        "Généraliser à merveille : une hausse ressemble à une autre",
++        "Prédire trop optimiste, car il ne connaît que la hausse : c'est le biais des données",
++        "S'arrêter net et refuser de répondre",
++        "Inverser toutes ses prédictions par prudence"
+       ],
+       "answer": 1,
+-      "explanation": "L'agent calcule une moyenne pondérée de trois avis : prédiction IA (50 %), indicateurs techniques (30 %), sentiment (20 %). Un score de 0,05, c'est quasi zéro : les avis se neutralisent. Un conseiller honnête te dit alors « pas assez d'éléments, n'agis pas » — c'est exactement le sens de HOLD."
++      "hint": "Un conducteur qui n'a conduit que par grand soleil : que se passe-t-il à la première averse ?",
++      "explanation": "Un modèle ne sait que ce qu'on lui a montré : nourri uniquement de hausse, il « croit » que le marché monte toujours — il n'est pas bête, il est mal nourri. C'est le biais des données, la maladie n°2 après le surapprentissage. D'où l'importance d'entraîner sur des périodes variées, krachs inclus (TradeLab le fait). Le réflexe du pro : toujours demander « sur quoi ce modèle a-t-il appris ? » avant de croire une prédiction."
+     },
+     {
+       "id": 8,
+-      "points": 1,
+-      "prompt": "Dans le vote de l'agent de trading, quel poids pèse le sentiment de l'actualité ?",
++      "points": 2,
++      "prompt": "Le backtest, ça sert concrètement à…",
+       "options": [
+-        "50 %",
+-        "30 %",
+-        "20 %",
+-        "100 %"
++        "Prouver que la stratégie marchera demain",
++        "Tester la stratégie sur le passé pour voir comment elle aurait tourné — un contrôle de santé, pas une promesse",
++        "Rejouer les cours en direct mais à l'envers",
++        "Effacer automatiquement les pertes passées du portefeuille"
+       ],
+-      "answer": 2,
+-      "explanation": "La répartition est affichée sur la page Agent : prédiction IA 50 %, indicateurs techniques 30 %, sentiment 20 %. L'actualité compte, mais moins que le modèle statistique — une manchette chaude ne doit pas tout décider."
++      "answer": 1,
++      "hint": "« Voici ce que tu aurais gagné si tu avais joué cette stratégie hier » — qu'est-ce que ça prouve, et qu'est-ce que ça ne prouve PAS ?",
++      "explanation": "Le backtest rejoue l'histoire avec ta stratégie : si elle perd même en replay, elle est mauvaise — c'est déjà utile ! Si elle gagne, elle est prometteuse, pas garantie : le passé ne se répète jamais à l'identique, et une stratégie trop ajustée sur l'historique (surapprentissage) brille en replay puis déçoit en vrai. Donc : backtest bon = feu vert prudent ; backtest parfait = louche. Le devis « performance passée ne préjuge pas de la performance future » vaut aussi pour l'IA."
+     },
+     {
+       "id": 9,
+-      "points": 2,
+-      "prompt": "Un camarade te montre son backtest : « 95 % de réussite, +400 % en un an, aucune perte ! ». Quelle doit être ta réaction ?",
++      "points": 3,
++      "prompt": "On programme un agent de trading récompensé UNIQUEMENT quand il gagne de l'argent, sans pénalité pour les pertes. Le risque le plus probable ?",
+       "options": [
+-        "Investir tout ton argent dessus immédiatement",
+-        "Se méfier : des résultats aussi parfaits sentent l'overfitting ou une fuite de données — le passé appris par cœur",
+-        "Le féliciter sans réfléchir, c'est forcément du talent",
+-        "Conclure que TradeLab est cassé"
++        "Il devient très prudent et ne trade presque plus",
++        "Il se met à prendre des paris énormes : quand il perd, ça ne lui coûte rien",
++        "Il refusera les ordres venant de son programmeur",
++        "Il deviendra honnête et transparent"
+       ],
+       "answer": 1,
+-      "explanation": "C'est LE piège classique : un modèle qui a « révisé avec le corrigé » (fuite de données) ou appris le bruit du passé par cœur (overfitting) affiche des scores de ce genre. En vrai trading, même les meilleurs modèles se trompent souvent. Trop beau = poser des questions, pas investir."
++      "hint": "Jeu de pile ou face : face, tu gagnes 10 € ; pile, il ne se passe rien. Combien de fois mises-tu ? Maintenant, remplace « rien » par « tu perds 10 € ».",
++      "explanation": "Un agent optimise EXACTEMENT ce que tu récompenses, pas ce que tu espères en silence. Gains récompensés, pertes gratuites ? La stratégie optimale devient : parier toujours plus gros, toujours plus souvent — il ne « comprend » pas le risque, il n'a juste aucune raison de l'éviter. C'est le problème du design de récompense : bien récompenser (gain ajusté du risque, par exemple) est LE métier difficile de l'IA. Retiens : une IA ne devient jamais prudente par magie ; elle devient ce que tu récompenses."
+     },
+     {
+       "id": 10,
+-      "points": 2,
+-      "prompt": "C'est quoi, l'overfitting, avec les mains ?",
++      "points": 3,
++      "prompt": "Ta page affiche : prédiction +2 % (intervalle large), sentiment négatif, backtest moyen. La lecture la plus raisonnable ?",
+       "options": [
+-        "Un modèle trop fainéant qui n'a rien appris du tout",
+-        "Un modèle qui apprend le passé par cœur, bruit compris : brillant sur ses données, perdu face à du nouveau",
+-        "Un bug d'affichage du graphique",
+-        "Une panne de serveur quand trop de gens tradent"
++        "La prédiction dit +2 % : j'achète tout, les autres outils dérangent",
++        "Les signaux se contredisent : prudence — petite position, ou on attend que la brume se lève",
++        "Le sentiment est le seul outil fiable : je vends tout",
++        "Le backtest garantit le résultat quelle que soit la conjoncture"
+       ],
+       "answer": 1,
+-      "explanation": "L'élève qui récite l'annale : 18/20 sur LE sujet qu'il connaissait, 4/20 dès que l'énoncé change. Le modèle a mémorisé les zigzagos historiques au lieu d'en extraire des régularités. Symptôme visible dans un backtest honnête : écart énorme entre performance « entraînement » et performance « réel »."
++      "hint": "Trois amis te donnent des avis contradictoires sur le même film : fonce-tu acheter la place de cinéma, ou attends-tu d'y voir plus clair ?",
++      "explanation": "Les outils de l'IA sont des indicateurs, pas des oracles. Quand ils se contredisent, c'est l'information la plus précieuse : le marché est brouillon, l'incertitude est élevée — l'intervalle large le dit déjà. Le pro réagit en réduisant la taille de sa position ou en attendant, pas en choisissant arbitrairement l'outil qui lui plaît (A et C font ça, chacun à l'envers). D confond backtest et garantie. La règle : l'IA éclaire la décision, elle ne la remplace pas — le risque reste le tien."
+     },
+     {
+       "id": 11,
+-      "points": 1,
+-      "prompt": "Sur la page Backtest, le graphique « Rendement prédit vs réel » superpose deux lignes. Que repère-t-on grâce à la ligne des valeurs réelles ?",
++      "points": 3,
++      "prompt": "Un « réseau de neurones profond », c'est en réalité…",
+       "options": [
+-        "Rien, c'est décoratif",
+-        "Si le modèle se serait trompé face à la réalité : quand les lignes se séparent, la prédiction a dérivé",
+-        "La couleur préférée du trader",
+-        "Le nombre de partages sur les réseaux"
++        "Un cerveau biologique miniature cultivé en laboratoire",
++        "Une chaîne de petites étapes de calcul très simples, empilées en couches, dont chacune apprend à transformer un peu mieux l'information",
++        "Plusieurs ordinateurs branchés en parallèle qui votent entre eux",
++        "Un programme de 3 règles écrit à la main par un expert"
+       ],
+       "answer": 1,
+-      "explanation": "Prédit et réel côte à côte = le mensonge impossible. Si la courbe prédite colle au réel, le modèle a un vrai pouvoir ; si elles s'écartent, il promet plus qu'il ne tient. C'est la différence entre la répétition et le match en direct."
++      "hint": "Pense « chaîne de montage » : que fait chaque poste, et que produit la chaîne entière ?",
++      "explanation": "Chaque couche applique une transformation simple ; c'est l'EMPILEMENT qui devient puissant, comme une chaîne de montage où aucun poste ne comprend la voiture entière mais où l'ensemble transforme des tôles en automobile. Le mot « neurones » vient d'une vague inspiration du cerveau — ce n'est PAS un cerveau, juste des maths apprises (A tombe dans le panneau du marketing). Et plus profond n'est pas toujours meilleur : trop de couches pour trop peu de données, et bonjour le surapprentissage."
+     },
+     {
+       "id": 12,
+-      "points": 1,
+-      "prompt": "La page Sentiment montre une « corrélation » élevée entre l'humeur de l'actualité et le cours d'un actif. Conclusion raisonnable ?",
++      "points": 3,
++      "prompt": "Avant d'utiliser le module IA comme un pro, la chose à retenir au-dessus de tout ?",
+       "options": [
+-        "L'actualité fait monter le cours, prouvé",
+-        "Le cours fait écrire les journalistes, prouvé",
+-        "Les deux bougent souvent ensemble — ça suggère un lien, sans dire qui cause quoi",
+-        "C'est une coïncidence, la corrélation ne vaut rien"
++        "L'IA remplace le jugement humain : son verdict est le nôtre",
++        "Il suffit de suivre les flèches vertes et d'ignorer le reste",
++        "L'IA fournit des probabilités et des tendances ; la décision, la gestion du risque et la responsabilité restent les tiennes",
++        "Un bon backtest suffit à garantir la réussite d'une stratégie"
+       ],
+       "answer": 2,
+-      "explanation": "Glaces et coups de soleil montent ensemble l'été : personne ne cause l'autre, le soleil cause les deux. Une corrélation est un signal d'alerte utile (« creuse ici »), jamais une preuve de cause à effet. Et elle n'est pas « rien » non plus : c'est un indice à explorer."
++      "hint": "Quand le marché tourne mal et que tu dois t'expliquer, qui répond devant l'écran ?",
++      "explanation": "Toute la formation tient dans cette phrase : l'IA estime des probabilités — honnêtement, vite, sur de la masse — mais elle ne promet rien et n'assume rien. Suivre aveuglément les flèches vertes, c'est déléguer son jugement à un météorologue : la météo te dit s'il pleut, c'est toi qui choisis de sortir ou non, et c'est toi qui prends froid. A, B et D sont les trois pièges rencontrés en chemin (oracle, pilote automatique, garantie). Le pro écoute l'IA… et décide lui-même."
+     }
+   ]
+ }
+diff --git a/backend/app/services/formation_thematic.py b/backend/app/services/formation_thematic.py
+index 3e15657..9fa3818 100644
+--- a/backend/app/services/formation_thematic.py
++++ b/backend/app/services/formation_thematic.py
+@@ -33,10 +33,22 @@ def load_quiz(theme: str) -> dict:
+ 
+ 
+ def public_quiz(theme: str) -> dict:
+-    """Glossaire + questions du thème, sans les réponses ni les explications."""
++    """Glossaire + questions du thème, sans les réponses ni les explications.
++
++    Les questions emportent leur `hint` pédagogique (un coup de pouce qui
++    oriente la réflexion sans jamais révéler la réponse), le glossaire passe
++    tel quel (chapitres, analogies, exemples TradeLab) et les métadonnées
++    (`objectives`, `minutes`) alimentent l'écran d'introduction.
++    """
+     quiz = load_quiz(theme)
+     questions = [
+-        {"id": q["id"], "points": q["points"], "prompt": q["prompt"], "options": q["options"]}
++        {
++            "id": q["id"],
++            "points": q["points"],
++            "prompt": q["prompt"],
++            "options": q["options"],
++            "hint": q.get("hint", ""),
++        }
+         for q in quiz["questions"]
+     ]
+     return {
+@@ -45,6 +57,8 @@ def public_quiz(theme: str) -> dict:
+         "glossary": quiz["glossary"],
+         "questions": questions,
+         "max_score": sum(q["points"] for q in quiz["questions"]),
++        "objectives": quiz.get("objectives", []),
++        "minutes": quiz.get("minutes", 10),
+     }
+ 
+ 
+diff --git a/frontend/src/pages/ThematicFormationPage.jsx b/frontend/src/pages/ThematicFormationPage.jsx
+index 1be5ca7..ac78f28 100644
+--- a/frontend/src/pages/ThematicFormationPage.jsx
++++ b/frontend/src/pages/ThematicFormationPage.jsx
+@@ -1,17 +1,24 @@
+-import { useEffect, useState } from "react";
++import { useEffect, useMemo, useState } from "react";
+ import { useNavigate, useParams } from "react-router-dom";
+ import { api } from "../services/api.js";
+ import "./formation.css";
+ 
+-/* Formation thématique (IA / Actuariat) : glossaire → QCM → correction.
+-   Même parcours que le test de niveau, mais :
+-   - répérable autant de fois qu'on veut (aucun impact sur le niveau) ;
+-   - les explications détaillées sont montrées à la fin ;
+-   - la page vit DANS la coque principale (pas un écran à part).
++/* Formation thématique (IA / Actuariat) : objectifs → glossaire par chapitres
++   → QCM avec indices dépliables → correction « coach ».
++
++   Parcours pensé grands débutants :
++   - l'intro annonce les objectifs concrets (« ce que tu sauras faire ») ;
++   - le glossaire est groupé par chapitre, chaque terme porte une analogie du
++     quotidien (💡) et un exemple dans TradeLab (🎯) ;
++   - chaque question propose un indice qui oriente la réflexion sans révél ;
++   - le résultat devient un coach : bande d'encouragement selon le score,
++     comparaison « ta réponse / bonne réponse », et des cartes « Et
++     maintenant ? » qui pointent vers les vraies pages du module pour
++     pratiquer.
+ 
+    Thème accepté : "ia" | "actuariat". */
+ 
+-const DIFFICULTY = { 1: "Facile", 2: "Moyen" };
++const DIFFICULTY = { 1: "Facile", 2: "Moyen", 3: "Costaud" };
+ const LETTERS = ["A", "B", "C", "D"];
+ 
+ const TITLES = {
+@@ -25,6 +32,82 @@ const TITLES = {
+   },
+ };
+ 
++/* Où pratiquer après la formation : les vraies pages du module. */
++const NEXT_STEPS = {
++  ia: [
++    {
++      to: "/ia/prediction",
++      title: "Lancer ta première prédiction",
++      text: "Choisis un actif et lis la fourchette rendue : centre = meilleure estimation, marge = honnêteté du modèle sur l'incertitude.",
++    },
++    {
++      to: "/ia/sentiment",
++      title: "Lire l'humeur des actualités",
++      text: "Regarde les titres classés positifs/négatifs et repère les contre-sens possibles qu'on t'a appris à éviter.",
++    },
++    {
++      to: "/ia/agent",
++      title: "Observer l'agent de trading",
++      text: "Regarde-le décider BUY/SELL/HOLD et repense à la récompense : il fait exactement ce pour quoi il est noté.",
++    },
++    {
++      to: "/ia/backtest",
++      title: "Tester une stratégie en replay",
++      text: "Rejoue le passé avec ta stratégie et garde le réflexe : trop beau = louche (surapprentissage ?).",
++    },
++  ],
++  actuariat: [
++    {
++      to: "/actuariat/risque",
++      title: "Lire la VaR de ton portefeuille",
++      text: "Ton « mauvais jour ordinaire » : compare VaR et Expected Shortfall pour mesurer la gravité des pires jours.",
++    },
++    {
++      to: "/actuariat/laboratoire",
++      title: "Explorer mille futurs",
++      text: "Lance une simulation Monte Carlo et lis l'éventail des trajectoires : un éventail, pas une promesse.",
++    },
++    {
++      to: "/actuariat/obligations",
++      title: "Comprendre le prix d'une obligation",
++      text: "Fais bouger les taux et regarde la duration expliquer pourquoi certaines obligations tremblent plus que d'autres.",
++    },
++    {
++      to: "/actuariat/optimisation",
++      title: "Choisir ton point sur la frontière",
++      text: "Fixe ton niveau de risque accepté et regarde le rendement espéré maximal atteignable : le compromis, sans se mentir.",
++    },
++  ],
++};
++
++/* Bandes d'encouragement : on félicite, on ne juge jamais. */
++function coachBand(score, max) {
++  const r = score / max;
++  if (r === 1)
++    return {
++      emoji: "🏆",
++      title: "Sans faute — le module n'a plus de secret pour toi !",
++      text: "Passe à la pratique : les cartes ci-dessous te donnent trois rendez-vous concrets dans le module. À ce niveau, c'est en manipulant qu'on apprend encore.",
++    };
++  if (r >= 0.75)
++    return {
++      emoji: "🎉",
++      title: "Excellent — tu maîtrises l'essentiel !",
++      text: "Encore une ou deux explications à peaufiner et le sans-faute est à toi. Relis les points marqués ✗ : chaque erreur démontée vaut un cours.",
++    };
++  if (r >= 0.5)
++    return {
++      emoji: "💪",
++      title: "Bien joué — la moitié du chemin est faite !",
++      text: "Tu as les bases. Repasse le questionnaire après avoir lu les explications : la deuxième tentative progresse presque toujours, c'est l'effet coach.",
++    };
++  return {
++    emoji: "🌱",
++    title: "Tu viens de semer les graines — et c'est exactement comme ça qu'on commence !",
++    text: "Aucun score n'est attendu ici : le trésor, c'est la correction ci-dessous. Lis chaque explication tranquillement, puis repasse : tu verras la différence.",
++  };
++}
++
+ export default function ThematicFormationPage() {
+   const { theme } = useParams();
+   const navigate = useNavigate();
+@@ -36,6 +119,7 @@ export default function ThematicFormationPage() {
+   const [result, setResult] = useState(null);
+   const [error, setError] = useState("");
+   const [busy, setBusy] = useState(false);
++  const [hintOpen, setHintOpen] = useState({});
+ 
+   const meta0 = TITLES[theme];
+ 
+@@ -87,9 +171,26 @@ export default function ThematicFormationPage() {
+     setAnswers({});
+     setIndex(0);
+     setResult(null);
++    setHintOpen({});
+     setStep("glossary");
+   }
+ 
++  /* Glossaire groupé par chapitre (l'ordre du JSON est conservé). */
++  const chapters = useMemo(() => {
++    if (!quiz) return [];
++    const out = [];
++    for (const g of quiz.glossary) {
++      const key = g.chapter || "";
++      let ch = out.find((c) => c.key === key);
++      if (!ch) {
++        ch = { key, terms: [] };
++        out.push(ch);
++      }
++      ch.terms.push(g);
++    }
++    return out;
++  }, [quiz]);
++
+   if (!meta0) return null;
+   if (error && !quiz) {
+     return (
+@@ -107,6 +208,8 @@ export default function ThematicFormationPage() {
+   const q = questions[index];
+   const isLast = index === questions.length - 1;
+   const answered = Object.keys(answers).length;
++  const steps = NEXT_STEPS[theme] || [];
++  const band = result ? coachBand(result.score, result.max_score) : null;
+ 
+   return (
+     <section className="page">
+@@ -143,7 +246,7 @@ export default function ThematicFormationPage() {
+               <span>questions</span>
+             </li>
+             <li>
+-              <strong>≈ {Math.max(5, Math.round(questions.length * 0.8))}</strong>
++              <strong>≈ {quiz.minutes || Math.max(5, Math.round(questions.length * 0.8))}</strong>
+               <span>minutes</span>
+             </li>
+             <li>
+@@ -151,6 +254,19 @@ export default function ThematicFormationPage() {
+               <span>tentatives</span>
+             </li>
+           </ul>
++          {quiz.objectives?.length > 0 && (
++            <div className="pl-objectives">
++              <h3>Ce que tu sauras faire à la fin</h3>
++              <ul>
++                {quiz.objectives.map((o) => (
++                  <li key={o}>
++                    <span className="pl-obj-check" aria-hidden="true">✓</span>
++                    {o}
++                  </li>
++                ))}
++              </ul>
++            </div>
++          )}
+           <p className="pl-note">
+             Tu peux repasser cette formation autant de fois que tu veux : seul ton meilleur
+             score est conservé, et il ne change pas ton niveau de joueur.
+@@ -165,18 +281,38 @@ export default function ThematicFormationPage() {
+         <section className="pl-panel">
+           <h1>Les mots à connaître</h1>
+           <p className="pl-sub">
+-            Parcours ces {quiz.glossary.length} définitions : elles reviennent dans les questions —
+-            et sur les pages du module.
++            {chapters.length > 1
++              ? `${chapters.length} chapitres, ${quiz.glossary.length} notions : chaque mot passe par une image du quotidien (💡) puis par son usage réel dans TradeLab (🎯). Elles reviennent dans les questions.`
++              : `Parcours ces ${quiz.glossary.length} définitions : elles reviennent dans les questions — et sur les pages du module.`}
+           </p>
+-          <div className="pl-glossary">
+-            {quiz.glossary.map((g, i) => (
+-              <article key={g.term} className="pl-term">
+-                <span className="pl-term-num">{String(i + 1).padStart(2, "0")}</span>
+-                <h3>{g.term}</h3>
+-                <p>{g.definition}</p>
+-              </article>
+-            ))}
+-          </div>
++          {chapters.map((ch, ci) => (
++            <div key={ch.key || ci} className="pl-chapter">
++              {ch.key && (
++                <h2 className="pl-chapter-title">
++                  <span className="pl-chapter-num">{ci + 1}</span> {ch.key}
++                </h2>
++              )}
++              <div className="pl-glossary">
++                {ch.terms.map((g, i) => (
++                  <article key={g.term} className="pl-term">
++                    <span className="pl-term-num">{String(i + 1).padStart(2, "0")}</span>
++                    <h3>{g.term}</h3>
++                    <p>{g.definition}</p>
++                    {g.analogy && (
++                      <p className="pl-analogy">
++                        <span aria-hidden="true">💡</span> {g.analogy}
++                      </p>
++                    )}
++                    {g.example && (
++                      <p className="pl-example">
++                        <span aria-hidden="true">🎯</span> {g.example}
++                      </p>
++                    )}
++                  </article>
++                ))}
++              </div>
++            </div>
++          ))}
+           <div className="pl-actions end">
+             <button className="pl-btn primary big" onClick={() => setStep("quiz")}>
+               Commencer le questionnaire
+@@ -220,6 +356,18 @@ export default function ThematicFormationPage() {
+                 </button>
+               ))}
+             </div>
++            {q.hint && (
++              <div className="pl-hintbox">
++                <button
++                  type="button"
++                  className={`pl-hint-toggle${hintOpen[q.id] ? " open" : ""}`}
++                  onClick={() => setHintOpen((h) => ({ ...h, [q.id]: !h[q.id] }))}
++                >
++                  💡 Un coup de main ?
++                </button>
++                {hintOpen[q.id] && <p className="pl-hint-text">{q.hint}</p>}
++              </div>
++            )}
+           </div>
+ 
+           {error && <p className="status error">{error}</p>}
+@@ -270,30 +418,29 @@ export default function ThematicFormationPage() {
+                 {result.total}
+               </span>
+               <h1 style={{ marginTop: "0.6rem" }}>
+-                {result.score === result.max_score
+-                  ? "Sans faute — le module n'a plus de secret pour toi !"
+-                  : result.score / result.max_score >= 0.6
+-                  ? "Bien joué — relis les explications pour viser le sans-faute."
+-                  : "Les explications ci-dessous valent tous les cours : chaque erreur est démontée."}
++                <span className="pl-coach-emoji" aria-hidden="true">{band.emoji}</span> {band.title}
+               </h1>
+-              <p className="pl-sub">
+-                Ta meilleure note pour cette formation est conservée ({meta0.label}) —
+-                tu peux repasser le questionnaire autant de fois que tu veux.
+-              </p>
++              <p className="pl-sub">{band.text}</p>
+             </div>
+           </div>
+ 
+           <details className="pl-review" open>
+-            <summary>Correction détaillée</summary>
++            <summary>Correction détaillée — ta réponse face à la bonne</summary>
+             <ol>
+               {questions.map((qq, i) => {
+                 const d = result.details[i];
++                const chosen = d.chosen !== null && d.chosen !== undefined ? qq.options[d.chosen] : null;
+                 return (
+                   <li key={qq.id} className={d.correct ? "ok" : "ko"}>
+                     <strong>{qq.prompt}</strong>
+-                    <p>
+-                      {d.correct ? "✓ Correct" : "✗ Bonne réponse"} : {qq.options[d.answer]}
+-                    </p>
++                    {d.correct ? (
++                      <p>✓ Correct : {qq.options[d.answer]}</p>
++                    ) : (
++                      <p className="pl-review-vs">
++                        <span className="pl-review-you">Ta réponse : {chosen === null ? "pas de réponse" : `« ${chosen} »`}</span>
++                        <span className="pl-review-good">Bonne réponse : « {qq.options[d.answer]} »</span>
++                      </p>
++                    )}
+                     <p className="pl-expl">{d.explanation}</p>
+                   </li>
+                 );
+@@ -301,6 +448,23 @@ export default function ThematicFormationPage() {
+             </ol>
+           </details>
+ 
++          <div className="pl-next">
++            <h2>Et maintenant ? Passe à la pratique</h2>
++            <p className="pl-sub">
++              La théorie vient de faire son travail — place au concret : chaque carte t'emmène
++              sur une vraie page du module, avec une mission de 2 minutes.
++            </p>
++            <div className="pl-next-grid">
++              {steps.map((s) => (
++                <button key={s.to} className="pl-next-card" onClick={() => navigate(s.to)}>
++                  <strong>{s.title}</strong>
++                  <span>{s.text}</span>
++                  <em aria-hidden="true">Aller y →</em>
++                </button>
++              ))}
++            </div>
++          </div>
++
+           <div className="pl-actions end">
+             <button className="pl-btn" onClick={restart}>
+               Repasser le questionnaire
+diff --git a/frontend/src/pages/formation.css b/frontend/src/pages/formation.css
+index 39d3da2..7aa6560 100644
+--- a/frontend/src/pages/formation.css
++++ b/frontend/src/pages/formation.css
+@@ -88,3 +88,46 @@
+ .pl-result { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+ .pl-gauge-sm { width: 128px; height: 128px; }
+ .pl-gauge-sm .pl-gauge-text strong { font-size: 1.9rem; }
++
++/* ===== Formation thématique v2 : objectifs, chapitres, indices, coach =====
++   Classes ajoutées uniquement — rien de l'existant (placement) n'est modifié. */
++
++.pl-objectives { margin: 0.4rem 0 1.2rem; padding: 1.1rem 1.2rem; border-radius: 12px; background: rgba(34, 211, 238,.07); border: 1px solid rgba(34, 211, 238,.22); }
++.pl-objectives h3 { margin: 0 0 0.6rem; font-size: 1rem; color: #67e8f9; }
++.pl-objectives ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
++.pl-objectives li { display: flex; align-items: flex-start; gap: 0.55rem; color: #c7d3e4; font-size: 0.93rem; line-height: 1.45; }
++.pl-obj-check { flex: none; margin-top: 0.05rem; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: rgba(61, 214, 140,.2); color: #3dd68c; font-size: 0.72rem; font-weight: 700; }
++
++.pl-chapter { margin-bottom: 1.6rem; }
++.pl-chapter-title { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem !important; font-size: 1.12rem !important; color: #fff; }
++.pl-chapter-num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: rgba(34, 211, 238,.16); color: #67e8f9; font-size: 0.85rem; font-weight: 700; }
++
++.pl-analogy { margin-top: 0.6rem !important; padding: 0.55rem 0.7rem; border-radius: 8px; background: rgba(251, 191, 36,.08); border-left: 3px solid rgba(251, 191, 36,.55); color: #e8d9ad !important; font-size: 0.86rem !important; }
++.pl-analogy span { margin-right: 0.35rem; }
++.pl-example { margin-top: 0.45rem !important; padding: 0.55rem 0.7rem; border-radius: 8px; background: rgba(34, 211, 238,.07); border-left: 3px solid rgba(34, 211, 238,.55); color: #a9e7f2 !important; font-size: 0.86rem !important; }
++.pl-example span { margin-right: 0.35rem; }
++
++.pl-hintbox { margin-top: 1rem; }
++.pl-hint-toggle { background: none; border: none; padding: 0; color: #fbbf24; font-size: 0.88rem; font-weight: 600; cursor: pointer; border-bottom: 1px dashed rgba(251, 191, 36,.45); }
++.pl-hint-toggle:hover { color: #fcd34d; }
++.pl-hint-toggle.open { color: #fcd34d; border-bottom-color: transparent; }
++.pl-hint-text { margin: 0.5rem 0 0; padding: 0.65rem 0.8rem; border-radius: 10px; background: rgba(251, 191, 36,.09); border: 1px solid rgba(251, 191, 36,.25); color: #e8d9ad; font-size: 0.88rem; line-height: 1.5; animation: pl-in .2s ease; }
++
++.pl-coach-emoji { margin-right: 0.3rem; }
++.pl-review-vs { display: grid; gap: 0.25rem; margin: 0.35rem 0; }
++.pl-review-you { color: #f87171; font-size: 0.9rem; }
++.pl-review-good { color: #4ade80; font-size: 0.9rem; font-weight: 600; }
++
++.pl-next { margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid rgba(255,255,255,.09); }
++.pl-next h2 { margin: 0 0 0.3rem; font-size: 1.25rem; color: #fff; }
++.pl-next-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.9rem; margin-top: 1rem; }
++.pl-next-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1rem 1.1rem; text-align: left; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); color: inherit; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
++.pl-next-card:hover { transform: translateY(-2px); border-color: rgba(34, 211, 238,.5); background: rgba(34, 211, 238,.07); }
++.pl-next-card strong { color: #fff; font-size: 0.97rem; }
++.pl-next-card span { color: #9fb0c8; font-size: 0.85rem; line-height: 1.5; }
++.pl-next-card em { color: #67e8f9; font-size: 0.83rem; font-style: normal; font-weight: 600; }
++
++@media (max-width: 640px) {
++  .pl-review-vs { gap: 0.15rem; }
++  .pl-next-grid { grid-template-columns: 1fr; }
++}

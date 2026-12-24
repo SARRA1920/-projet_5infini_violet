@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -23,13 +24,23 @@ class ThematicSubmission(BaseModel):
 
 @router.get("/themes")
 def list_thematic_formations(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Formations thématiques (IA, Actuariat) : métadonnées + progression de l'utilisateur."""
-    scores = {
-        s.theme: s
-        for s in db.scalars(
-            select(FormationScore).where(FormationScore.user_id == user.id)
-        ).all()
-    }
+    """Formations thématiques (IA, Actuariat) : métadonnées + progression de l'utilisateur.
+
+    Robustesse : si la table formation_scores n'existe pas encore (migration
+    a1b2c3d4e5f6 non appliquée), la liste est quand même renvoyée, sans
+    scores — mieux que de faire disparaître les formations de /formation.
+    """
+    scores = {}
+    try:
+        scores = {
+            s.theme: s
+            for s in db.scalars(
+                select(FormationScore).where(FormationScore.user_id == user.id)
+            ).all()
+        }
+    except SQLAlchemyError:
+        # table absente : scores vides, les formations restent visibles
+        db.rollback()
     return [
         {**t, "best_score": scores[t["theme"]].best_score if t["theme"] in scores else None,
          "attempts": scores[t["theme"]].attempts if t["theme"] in scores else 0}
@@ -63,28 +74,34 @@ def submit_thematic_formation(
     except formation_thematic.ThemeError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
 
-    score = db.scalars(
-        select(FormationScore).where(
-            FormationScore.user_id == user.id, FormationScore.theme == theme
-        )
-    ).first()
-    if score is None:
-        db.add(
-            FormationScore(
-                user_id=user.id,
-                theme=theme,
-                best_score=result["score"],
-                max_score=result["max_score"],
-                attempts=1,
-                last_done_at=datetime.utcnow(),
+    try:
+        score = db.scalars(
+            select(FormationScore).where(
+                FormationScore.user_id == user.id, FormationScore.theme == theme
             )
-        )
-    else:
-        score.attempts += 1
-        score.best_score = max(score.best_score, result["score"])
-        score.max_score = result["max_score"]
-        score.last_done_at = datetime.utcnow()
-    db.commit()
+        ).first()
+        if score is None:
+            db.add(
+                FormationScore(
+                    user_id=user.id,
+                    theme=theme,
+                    best_score=result["score"],
+                    max_score=result["max_score"],
+                    attempts=1,
+                    last_done_at=datetime.utcnow(),
+                )
+            )
+        else:
+            score.attempts += 1
+            score.best_score = max(score.best_score, result["score"])
+            score.max_score = result["max_score"]
+            score.last_done_at = datetime.utcnow()
+        db.commit()
+    except SQLAlchemyError:
+        # table formation_scores absente (migration non appliquée) :
+        # la correction est quand même renvoyée, seul l'enregistrement du
+        # score est impossible — le frontend affiche l'information.
+        db.rollback()
     return result
 
 

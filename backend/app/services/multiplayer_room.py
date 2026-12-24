@@ -525,12 +525,23 @@ def run_multiplayer_ticks(db: Session, now: datetime) -> None:
     via WebSocket (app.services.room_ws) pour qu'ils relisent l'état REST."""
     import logging
 
+    from sqlalchemy.exc import SQLAlchemyError
+
     from app.models.models import MultiplayerRoom
     from app.services import room_ws
 
     logger = logging.getLogger("multiplayer_room")
 
-    rooms = db.query(MultiplayerRoom).filter(MultiplayerRoom.status == "active").all()
+    try:
+        rooms = db.query(MultiplayerRoom).filter(MultiplayerRoom.status == "active").all()
+    except SQLAlchemyError as exc:
+        # Table multiplayer_rooms absente (migrations non appliquées) :
+        # rien à faire ce tick, mais on le dit une fois proprement.
+        db.rollback()
+        logger.warning(
+            "Tick multiplayer ignoré (table manquante, base à migrer ?) : %s", exc.orig
+        )
+        return
     for room in rooms:
         try:
             changed = advance_room_tick(db, room, now)
@@ -554,10 +565,22 @@ def run_multiplayer_tick_job() -> None:
     partage pas de session avec les requêtes HTTP."""
     from datetime import datetime as _dt
 
+    import logging
+
+    from sqlalchemy.exc import SQLAlchemyError
+
     from app.core.database import SessionLocal
 
     db = SessionLocal()
     try:
         run_multiplayer_ticks(db, _dt.utcnow())
+    except SQLAlchemyError as exc:
+        # Base non migrée (ex : table multiplayer_rooms absente tant que
+        # `alembic upgrade head` n'a pas été exécuté) : le scheduler relance ce
+        # job toutes les 5 s — on log un avertissement sobre plutôt qu'un
+        # traceback complet à chaque tick.
+        logging.getLogger("multiplayer_room").warning(
+            "Tick multiplayer ignoré (base à migrer ?) : %s", exc.orig
+        )
     finally:
         db.close()

@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../services/api.js";
 import "./formation.css";
 
-/* Formation thématique (IA / Actuariat) : glossaire → QCM → correction.
-   Même parcours que le test de niveau, mais :
-   - répérable autant de fois qu'on veut (aucun impact sur le niveau) ;
-   - les explications détaillées sont montrées à la fin ;
-   - la page vit DANS la coque principale (pas un écran à part).
+/* Formation thématique (IA / Actuariat) : objectifs → glossaire par chapitres
+   → QCM avec indices dépliables → correction « coach ».
+
+   Parcours pensé grands débutants :
+   - l'intro annonce les objectifs concrets (« ce que tu sauras faire ») ;
+   - le glossaire est groupé par chapitre, chaque terme porte une analogie du
+     quotidien (💡) et un exemple dans TradeLab (🎯) ;
+   - chaque question propose un indice qui oriente la réflexion sans révél ;
+   - le résultat devient un coach : bande d'encouragement selon le score,
+     comparaison « ta réponse / bonne réponse », et des cartes « Et
+     maintenant ? » qui pointent vers les vraies pages du module pour
+     pratiquer.
 
    Thème accepté : "ia" | "actuariat". */
 
-const DIFFICULTY = { 1: "Facile", 2: "Moyen" };
+const DIFFICULTY = { 1: "Facile", 2: "Moyen", 3: "Costaud" };
 const LETTERS = ["A", "B", "C", "D"];
 
 const TITLES = {
@@ -25,6 +32,82 @@ const TITLES = {
   },
 };
 
+/* Où pratiquer après la formation : les vraies pages du module. */
+const NEXT_STEPS = {
+  ia: [
+    {
+      to: "/ia/prediction",
+      title: "Lancer ta première prédiction",
+      text: "Choisis un actif et lis la fourchette rendue : centre = meilleure estimation, marge = honnêteté du modèle sur l'incertitude.",
+    },
+    {
+      to: "/ia/sentiment",
+      title: "Lire l'humeur des actualités",
+      text: "Regarde les titres classés positifs/négatifs et repère les contre-sens possibles qu'on t'a appris à éviter.",
+    },
+    {
+      to: "/ia/agent",
+      title: "Observer l'agent de trading",
+      text: "Regarde-le décider BUY/SELL/HOLD et repense à la récompense : il fait exactement ce pour quoi il est noté.",
+    },
+    {
+      to: "/ia/backtest",
+      title: "Tester une stratégie en replay",
+      text: "Rejoue le passé avec ta stratégie et garde le réflexe : trop beau = louche (surapprentissage ?).",
+    },
+  ],
+  actuariat: [
+    {
+      to: "/actuariat/risque",
+      title: "Lire la VaR de ton portefeuille",
+      text: "Ton « mauvais jour ordinaire » : compare VaR et Expected Shortfall pour mesurer la gravité des pires jours.",
+    },
+    {
+      to: "/actuariat/laboratoire",
+      title: "Explorer mille futurs",
+      text: "Lance une simulation Monte Carlo et lis l'éventail des trajectoires : un éventail, pas une promesse.",
+    },
+    {
+      to: "/actuariat/obligations",
+      title: "Comprendre le prix d'une obligation",
+      text: "Fais bouger les taux et regarde la duration expliquer pourquoi certaines obligations tremblent plus que d'autres.",
+    },
+    {
+      to: "/actuariat/optimisation",
+      title: "Choisir ton point sur la frontière",
+      text: "Fixe ton niveau de risque accepté et regarde le rendement espéré maximal atteignable : le compromis, sans se mentir.",
+    },
+  ],
+};
+
+/* Bandes d'encouragement : on félicite, on ne juge jamais. */
+function coachBand(score, max) {
+  const r = score / max;
+  if (r === 1)
+    return {
+      emoji: "🏆",
+      title: "Sans faute — le module n'a plus de secret pour toi !",
+      text: "Passe à la pratique : les cartes ci-dessous te donnent trois rendez-vous concrets dans le module. À ce niveau, c'est en manipulant qu'on apprend encore.",
+    };
+  if (r >= 0.75)
+    return {
+      emoji: "🎉",
+      title: "Excellent — tu maîtrises l'essentiel !",
+      text: "Encore une ou deux explications à peaufiner et le sans-faute est à toi. Relis les points marqués ✗ : chaque erreur démontée vaut un cours.",
+    };
+  if (r >= 0.5)
+    return {
+      emoji: "💪",
+      title: "Bien joué — la moitié du chemin est faite !",
+      text: "Tu as les bases. Repasse le questionnaire après avoir lu les explications : la deuxième tentative progresse presque toujours, c'est l'effet coach.",
+    };
+  return {
+    emoji: "🌱",
+    title: "Tu viens de semer les graines — et c'est exactement comme ça qu'on commence !",
+    text: "Aucun score n'est attendu ici : le trésor, c'est la correction ci-dessous. Lis chaque explication tranquillement, puis repasse : tu verras la différence.",
+  };
+}
+
 export default function ThematicFormationPage() {
   const { theme } = useParams();
   const navigate = useNavigate();
@@ -36,6 +119,7 @@ export default function ThematicFormationPage() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hintOpen, setHintOpen] = useState({});
 
   const meta0 = TITLES[theme];
 
@@ -87,8 +171,25 @@ export default function ThematicFormationPage() {
     setAnswers({});
     setIndex(0);
     setResult(null);
+    setHintOpen({});
     setStep("glossary");
   }
+
+  /* Glossaire groupé par chapitre (l'ordre du JSON est conservé). */
+  const chapters = useMemo(() => {
+    if (!quiz) return [];
+    const out = [];
+    for (const g of quiz.glossary) {
+      const key = g.chapter || "";
+      let ch = out.find((c) => c.key === key);
+      if (!ch) {
+        ch = { key, terms: [] };
+        out.push(ch);
+      }
+      ch.terms.push(g);
+    }
+    return out;
+  }, [quiz]);
 
   if (!meta0) return null;
   if (error && !quiz) {
@@ -107,6 +208,8 @@ export default function ThematicFormationPage() {
   const q = questions[index];
   const isLast = index === questions.length - 1;
   const answered = Object.keys(answers).length;
+  const steps = NEXT_STEPS[theme] || [];
+  const band = result ? coachBand(result.score, result.max_score) : null;
 
   return (
     <section className="page">
@@ -143,7 +246,7 @@ export default function ThematicFormationPage() {
               <span>questions</span>
             </li>
             <li>
-              <strong>≈ {Math.max(5, Math.round(questions.length * 0.8))}</strong>
+              <strong>≈ {quiz.minutes || Math.max(5, Math.round(questions.length * 0.8))}</strong>
               <span>minutes</span>
             </li>
             <li>
@@ -151,6 +254,19 @@ export default function ThematicFormationPage() {
               <span>tentatives</span>
             </li>
           </ul>
+          {quiz.objectives?.length > 0 && (
+            <div className="pl-objectives">
+              <h3>Ce que tu sauras faire à la fin</h3>
+              <ul>
+                {quiz.objectives.map((o) => (
+                  <li key={o}>
+                    <span className="pl-obj-check" aria-hidden="true">✓</span>
+                    {o}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="pl-note">
             Tu peux repasser cette formation autant de fois que tu veux : seul ton meilleur
             score est conservé, et il ne change pas ton niveau de joueur.
@@ -165,18 +281,38 @@ export default function ThematicFormationPage() {
         <section className="pl-panel">
           <h1>Les mots à connaître</h1>
           <p className="pl-sub">
-            Parcours ces {quiz.glossary.length} définitions : elles reviennent dans les questions —
-            et sur les pages du module.
+            {chapters.length > 1
+              ? `${chapters.length} chapitres, ${quiz.glossary.length} notions : chaque mot passe par une image du quotidien (💡) puis par son usage réel dans TradeLab (🎯). Elles reviennent dans les questions.`
+              : `Parcours ces ${quiz.glossary.length} définitions : elles reviennent dans les questions — et sur les pages du module.`}
           </p>
-          <div className="pl-glossary">
-            {quiz.glossary.map((g, i) => (
-              <article key={g.term} className="pl-term">
-                <span className="pl-term-num">{String(i + 1).padStart(2, "0")}</span>
-                <h3>{g.term}</h3>
-                <p>{g.definition}</p>
-              </article>
-            ))}
-          </div>
+          {chapters.map((ch, ci) => (
+            <div key={ch.key || ci} className="pl-chapter">
+              {ch.key && (
+                <h2 className="pl-chapter-title">
+                  <span className="pl-chapter-num">{ci + 1}</span> {ch.key}
+                </h2>
+              )}
+              <div className="pl-glossary">
+                {ch.terms.map((g, i) => (
+                  <article key={g.term} className="pl-term">
+                    <span className="pl-term-num">{String(i + 1).padStart(2, "0")}</span>
+                    <h3>{g.term}</h3>
+                    <p>{g.definition}</p>
+                    {g.analogy && (
+                      <p className="pl-analogy">
+                        <span aria-hidden="true">💡</span> {g.analogy}
+                      </p>
+                    )}
+                    {g.example && (
+                      <p className="pl-example">
+                        <span aria-hidden="true">🎯</span> {g.example}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
           <div className="pl-actions end">
             <button className="pl-btn primary big" onClick={() => setStep("quiz")}>
               Commencer le questionnaire
@@ -220,6 +356,18 @@ export default function ThematicFormationPage() {
                 </button>
               ))}
             </div>
+            {q.hint && (
+              <div className="pl-hintbox">
+                <button
+                  type="button"
+                  className={`pl-hint-toggle${hintOpen[q.id] ? " open" : ""}`}
+                  onClick={() => setHintOpen((h) => ({ ...h, [q.id]: !h[q.id] }))}
+                >
+                  💡 Un coup de main ?
+                </button>
+                {hintOpen[q.id] && <p className="pl-hint-text">{q.hint}</p>}
+              </div>
+            )}
           </div>
 
           {error && <p className="status error">{error}</p>}
@@ -270,36 +418,52 @@ export default function ThematicFormationPage() {
                 {result.total}
               </span>
               <h1 style={{ marginTop: "0.6rem" }}>
-                {result.score === result.max_score
-                  ? "Sans faute — le module n'a plus de secret pour toi !"
-                  : result.score / result.max_score >= 0.6
-                  ? "Bien joué — relis les explications pour viser le sans-faute."
-                  : "Les explications ci-dessous valent tous les cours : chaque erreur est démontée."}
+                <span className="pl-coach-emoji" aria-hidden="true">{band.emoji}</span> {band.title}
               </h1>
-              <p className="pl-sub">
-                Ta meilleure note pour cette formation est conservée ({meta0.label}) —
-                tu peux repasser le questionnaire autant de fois que tu veux.
-              </p>
+              <p className="pl-sub">{band.text}</p>
             </div>
           </div>
 
           <details className="pl-review" open>
-            <summary>Correction détaillée</summary>
+            <summary>Correction détaillée — ta réponse face à la bonne</summary>
             <ol>
               {questions.map((qq, i) => {
                 const d = result.details[i];
+                const chosen = d.chosen !== null && d.chosen !== undefined ? qq.options[d.chosen] : null;
                 return (
                   <li key={qq.id} className={d.correct ? "ok" : "ko"}>
                     <strong>{qq.prompt}</strong>
-                    <p>
-                      {d.correct ? "✓ Correct" : "✗ Bonne réponse"} : {qq.options[d.answer]}
-                    </p>
+                    {d.correct ? (
+                      <p>✓ Correct : {qq.options[d.answer]}</p>
+                    ) : (
+                      <p className="pl-review-vs">
+                        <span className="pl-review-you">Ta réponse : {chosen === null ? "pas de réponse" : `« ${chosen} »`}</span>
+                        <span className="pl-review-good">Bonne réponse : « {qq.options[d.answer]} »</span>
+                      </p>
+                    )}
                     <p className="pl-expl">{d.explanation}</p>
                   </li>
                 );
               })}
             </ol>
           </details>
+
+          <div className="pl-next">
+            <h2>Et maintenant ? Passe à la pratique</h2>
+            <p className="pl-sub">
+              La théorie vient de faire son travail — place au concret : chaque carte t'emmène
+              sur une vraie page du module, avec une mission de 2 minutes.
+            </p>
+            <div className="pl-next-grid">
+              {steps.map((s) => (
+                <button key={s.to} className="pl-next-card" onClick={() => navigate(s.to)}>
+                  <strong>{s.title}</strong>
+                  <span>{s.text}</span>
+                  <em aria-hidden="true">Aller y →</em>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="pl-actions end">
             <button className="pl-btn" onClick={restart}>

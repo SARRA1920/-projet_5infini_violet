@@ -204,8 +204,8 @@ export default function AppShell() {
   // donc un seul réglage pour toute la plateforme.
   const [guideOn, setGuideOn] = useState(guideEnabled());
   useEffect(() => subscribe(() => setGuideOn(guideEnabled())), []);
-  // Le module IA a déjà son propre toggle dans son en-tête : on masque le nôtre
-  // sur /ia/** pour éviter deux boutons identiques à l'écran.
+  // Un seul bouton « Guide » pour toute la plateforme, y compris le module IA :
+  // il pilote la même préférence partagée (coachStore) que les pastilles « ? ».
   const onIaModule = location.pathname === "/ia" || location.pathname.startsWith("/ia/");
   const coach = onIaModule ? null : coachContentFor(location.pathname);
 
@@ -298,17 +298,15 @@ export default function AppShell() {
 
           <div className="top-actions">
             <span className="index-pill">TUNINDEX +0,82 %</span>
-            {!onIaModule && (
-              <button
-                type="button"
-                className="ia-guide-toggle app-guide-toggle"
-                aria-pressed={guideOn}
-                onClick={() => setGuideEnabled(!guideOn)}
-                title="Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme"
-              >
-                Guide : {guideOn ? "on" : "off"}
-              </button>
-            )}
+            <button
+              type="button"
+              className="ia-guide-toggle app-guide-toggle"
+              aria-pressed={guideOn}
+              onClick={() => setGuideEnabled(!guideOn)}
+              title="Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme"
+            >
+              Guide : {guideOn ? "on" : "off"}
+            </button>
             <button
               type="button"
               className="icon-btn"

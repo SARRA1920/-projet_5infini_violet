@@ -17,6 +17,7 @@ export default function RoomsPage() {
   const navigate = useNavigate();
   const [rooms, setRooms] = useState(null);
   const [themes, setThemes] = useState(null);
+  const [themesError, setThemesError] = useState("");
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -29,8 +30,11 @@ export default function RoomsPage() {
       .then(setProgress)
       .catch(() => {});
     api("/formation/themes")
-      .then(setThemes)
-      .catch(() => {});
+      .then((data) => {
+        setThemes(data);
+        setThemesError("");
+      })
+      .catch((err) => setThemesError(err.message));
   }, []);
 
   async function enter(room) {
@@ -87,7 +91,7 @@ export default function RoomsPage() {
         </div>
       )}
 
-      {themes && (
+      {(themes || themesError) && (
         <div className="rm-group rm-themes">
           <h2>
             <span className="rm-dot" style={{ background: "#22d3ee" }} />
@@ -98,6 +102,12 @@ export default function RoomsPage() {
             glossaire, réponds, et repasse autant de fois que tu veux — seul ton meilleur score
             est conservé.
           </p>
+          {themesError && (
+            <p className="status error" role="alert">
+              Formations IA et Actuariat indisponibles : {themesError}
+            </p>
+          )}
+          {themes && (
           <div className="rm-grid">
             {themes.map((t) => (
               <article key={t.theme} className="rm-card rm-theme-card">
@@ -140,6 +150,7 @@ export default function RoomsPage() {
               </article>
             ))}
           </div>
+          )}
         </div>
       )}
 

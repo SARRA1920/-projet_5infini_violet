@@ -33,10 +33,22 @@ def load_quiz(theme: str) -> dict:
 
 
 def public_quiz(theme: str) -> dict:
-    """Glossaire + questions du thème, sans les réponses ni les explications."""
+    """Glossaire + questions du thème, sans les réponses ni les explications.
+
+    Les questions emportent leur `hint` pédagogique (un coup de pouce qui
+    oriente la réflexion sans jamais révéler la réponse), le glossaire passe
+    tel quel (chapitres, analogies, exemples TradeLab) et les métadonnées
+    (`objectives`, `minutes`) alimentent l'écran d'introduction.
+    """
     quiz = load_quiz(theme)
     questions = [
-        {"id": q["id"], "points": q["points"], "prompt": q["prompt"], "options": q["options"]}
+        {
+            "id": q["id"],
+            "points": q["points"],
+            "prompt": q["prompt"],
+            "options": q["options"],
+            "hint": q.get("hint", ""),
+        }
         for q in quiz["questions"]
     ]
     return {
@@ -45,6 +57,8 @@ def public_quiz(theme: str) -> dict:
         "glossary": quiz["glossary"],
         "questions": questions,
         "max_score": sum(q["points"] for q in quiz["questions"]),
+        "objectives": quiz.get("objectives", []),
+        "minutes": quiz.get("minutes", 10),
     }
 
 
