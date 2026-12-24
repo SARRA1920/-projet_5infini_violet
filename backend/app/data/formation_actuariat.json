@@ -1,0 +1,212 @@
+{
+  "story": "Comprendre l'actuariat tel qu'il est implémenté dans TradeLab : VaR et Expected Shortfall, simulations Monte Carlo, modèles stochastiques, obligations et optimisation de portefeuille.",
+  "minutes": 12,
+  "glossary": [
+    {
+      "term": "Actuariat",
+      "definition": "La discipline qui mesure et gère le risque financier avec des modèles mathématiques : probabilité de perte, capital de sécurité, prix d'un contrat, rendement d'un portefeuille."
+    },
+    {
+      "term": "VaR (Value at Risk)",
+      "definition": "La perte maximale attendue dans un scénario normal, avec une probabilité donnée : « la VaR 95 % sur 1 jour » est la perte dépassée seulement 5 jours sur 100. C'est un seuil, pas un plafond."
+    },
+    {
+      "term": "Expected Shortfall (ES)",
+      "definition": "La moyenne des pertes quand la VaR est dépassée, c'est-à-dire dans les 5 % pires jours. Elle complète la VaR en répondant à « à quel point c'est mauvais, quand c'est mauvais ? »"
+    },
+    {
+      "term": "Volatilité",
+      "definition": "L'amplitude des variations d'un actif, mesurée par l'écart-type des rendements. Annualisée (× √252 pour 252 jours de bourse), elle permet de comparer des actifs sur la même échelle de temps."
+    },
+    {
+      "term": "Simulation Monte Carlo",
+      "definition": "Tirer des milliers de futurs possibles au hasard (selon un modèle de hasard choisi) et résumer l'ensemble des scénarios : moyenne, quantiles, probabilité de perte. Utilisée pour la VaR et les trajectoires stochastiques."
+    },
+    {
+      "term": "Mouvement brownien géométrique (GBM)",
+      "definition": "Le modèle de base des cours de bourse : le rendement suit une tendance μ (dérive) avec un bruit σ (volatilité), et le prix ne peut pas devenir négatif. C'est le moteur du modèle « lognormal » de TradeLab."
+    },
+    {
+      "term": "Retour à la moyenne (mean reversion)",
+      "definition": "Propriété des modèles de taux (Vasicek, CIR) : le taux est attiré vers un niveau long terme b, avec une force a. Plus il s'en écarte, plus il est ramené — comme un ressort."
+    },
+    {
+      "term": "Duration et convexité",
+      "definition": "Deux mesures de sensibilité d'une obligation : la duration donne la variation de prix pour 1 % de variation de rendement ; la convexité corrige l'approximation pour les grands mouvements. La DV01 exprime la sensibilité par point de base."
+    },
+    {
+      "term": "Frontière efficiente (Markowitz)",
+      "definition": "L'ensemble des portefeuilles offrant le meilleur rendement espéré pour chaque niveau de risque. Choisir un portefeuille « Sharpe maximal » maximise le rendement par unité de risque."
+    },
+    {
+      "term": "Capital économique",
+      "definition": "La somme à détenir pour absorber les pertes extrêmes. Sur TradeLab : Capital = VaR 99,5 % à un an − perte moyenne attendue, dans l'esprit de la réglementation Solvabilité II."
+    },
+    {
+      "term": "Modèle collectif de pertes",
+      "definition": "S = X₁ + … + X_N où N est le nombre de sinistres (fréquence : Poisson…) et X leur coût (sévérité : lognormale, Pareto…). C'est le cœur du module « Modèles de pertes »."
+    },
+    {
+      "term": "Test de Kupiec",
+      "definition": "Un test statistique qui vérifie si une VaR est bien calibrée : compare le nombre d'exceptions observées (jours où la perte a dépassé la VaR) au nombre attendu. Si la p-valeur < 5 %, le modèle est rejeté."
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "points": 1,
+      "prompt": "« VaR 95 %, 1 jour » signifie que…",
+      "options": [
+        "La perte ne peut jamais dépasser ce montant",
+        "Sur 100 jours, environ 95 auront une perte inférieure à ce seuil ; 5 jours peuvent faire pire",
+        "Le portefeuille gagne 95 % du temps",
+        "La banque conserve 95 % du capital"
+      ],
+      "answer": 1,
+      "explanation": "La VaR est un quantile de la distribution des pertes : elle borne la perte dans 95 % des cas — mais dit justement que 5 jours sur 100, on peut dépasser. Ce n'est pas un plafond."
+    },
+    {
+      "id": 2,
+      "points": 2,
+      "prompt": "Pourquoi compléter la VaR avec l'Expected Shortfall ?",
+      "options": [
+        "Parce que la VaR ne dit rien de l'ampleur des pertes au-delà d'elle",
+        "Pour calculer plus vite",
+        "Parce que l'ES est toujours plus petit que la VaR",
+        "Pour remplacer la volatilité"
+      ],
+      "answer": 0,
+      "explanation": "La VaR répond « jusqu'où ? » ; l'ES répond « en moyenne, combien quand ça dépasse ? ». Les deux ensemble décrivent le risque de queue : fréquence et sévérité des extrêmes."
+    },
+    {
+      "id": 3,
+      "points": 1,
+      "prompt": "Les trois méthodes de VaR proposées dans Risk Analytics sont…",
+      "options": [
+        "Historique, paramétrique (loi normale), Monte Carlo",
+        "Matricielle, linéaire, quadratique",
+        "Daily, weekly, monthly",
+        "Française, anglaise, américaine"
+      ],
+      "answer": 0,
+      "explanation": "Historique = on réutilise les rendements passés ; paramétrique = on suppose une loi normale ; Monte Carlo = on simule des scénarios aléatoires. Les comparer (backtesting de Kupiec) montre laquelle colle le mieux à la réalité."
+    },
+    {
+      "id": 4,
+      "points": 2,
+      "prompt": "Que fait une simulation Monte Carlo ?",
+      "options": [
+        "Elle rejoue exactement l'historique passé",
+        "Elle tire au hasard des milliers de scénarios futurs selon un modèle de hasard, puis résume les résultats",
+        "Elle calcule la moyenne des cours de clôture",
+        "Elle prédit le cours de demain avec certitude"
+      ],
+      "answer": 1,
+      "explanation": "Monte Carlo ne prédit pas UN futur : il en génère des milliers de plausibles (trajectoires), puis on lit la distribution finale — moyenne, quantiles 5/50/95, probabilité de perte."
+    },
+    {
+      "id": 5,
+      "points": 2,
+      "prompt": "Dans le modèle de Vasicek, dr = a(b − r)dt + σdW, le paramètre « a » contrôle…",
+      "options": [
+        "La volatilité du taux",
+        "La force du retour à la moyenne : plus a est grand, plus le taux est vite ramené vers b",
+        "Le niveau long terme du taux",
+        "La durée de l'obligation"
+      ],
+      "answer": 1,
+      "explanation": "b est le niveau d'ancrage long terme, σ la volatilité, et a la vitesse du « ressort » : à chaque pas, le taux est tiré vers b avec une force proportionnelle à l'écart (b − r)."
+    },
+    {
+      "id": 6,
+      "points": 2,
+      "prompt": "Un modèle de taux peut-il produire des taux négatifs ?",
+      "options": [
+        "Jamais, c'est interdit",
+        "Vasicek oui (le bruit σdW peut franchir 0) ; CIR non, si la condition de Feller 2ab ≥ σ² est respectée",
+        "Seulement le GBM",
+        "Aucun modèle de TradeLab ne le permet"
+      ],
+      "answer": 1,
+      "explanation": "Vasicek est gaussien : ses trajectoires peuvent passer sous 0. CIR corrige ce défaut (racine carrée) sous condition de Feller. La page Stochastique affiche d'ailleurs la probabilité P(r < 0)."
+    },
+    {
+      "id": 7,
+      "points": 1,
+      "prompt": "La duration d'une obligation mesure…",
+      "options": [
+        "Sa maturité en années",
+        "Sa sensibilité : la variation de prix (en %) pour 1 % de variation de rendement",
+        "Son coupon annuel",
+        "Sa probabilité de défaut"
+      ],
+      "answer": 1,
+      "explanation": "La duration (de Macaulay, ou modifiée pour la sensibilité) résume le délai moyen pondéré des flux — et donc le risque de taux : plus elle est longue, plus le prix bouge quand le rendement change."
+    },
+    {
+      "id": 8,
+      "points": 2,
+      "prompt": "Les taux montent de 1 %. Quelle obligation perd le plus ?",
+      "options": [
+        "Celle avec la duration la plus longue",
+        "Celle avec le coupon le plus élevé",
+        "Celle avec la duration la plus courte",
+        "Aucune : les obligations sont sans risque"
+      ],
+      "answer": 0,
+      "explanation": "ΔP/P ≈ −D × Δy : la perte est proportionnelle à la duration. Une obligation longue (duration élevée) souffre plus qu'une courte quand les taux montent — et réciproquement quand ils baissent."
+    },
+    {
+      "id": 9,
+      "points": 1,
+      "prompt": "Sur la frontière efficiente de Markowitz, le portefeuille « Sharpe maximal » est celui qui…",
+      "options": [
+        "A le plus haut rendement espéré, quel que soit le risque",
+        "Maximise le rendement par unité de risque (rendement excédentaire / volatilité)",
+        "Ne contient qu'un seul actif",
+        "A la plus petite corrélation"
+      ],
+      "answer": 1,
+      "explanation": "Le ratio de Sharpe = (rendement − taux sans risque) / volatilité. Le portefeuille qui le maximise offre la meilleure compensation du risque pris ; TradeLab propose même un rééquilibrage indicatif vers ce point."
+    },
+    {
+      "id": 10,
+      "points": 2,
+      "prompt": "Modèle collectif de pertes : S = X₁ + … + X_N. Que représentent N et X ?",
+      "options": [
+        "N = nombre d'actifs, X = leurs cours",
+        "N = nombre de sinistres (fréquence), X = coût de chaque sinistre (sévérité)",
+        "N = nombre de jours, X = rendements quotidiens",
+        "N = les taux, X = les durations"
+      ],
+      "answer": 1,
+      "explanation": "La perte agrégée est la somme d'un nombre aléatoire de sinistres : on ajuste une loi de fréquence (Poisson, binomiale négative) et une loi de sévérité (lognormale, Pareto…) sur les données."
+    },
+    {
+      "id": 11,
+      "points": 2,
+      "prompt": "« Capital économique = VaR 99,5 % − E[S] » : à quoi sert ce calcul ?",
+      "options": [
+        "À connaître le gain espéré",
+        "À dimensionner la réserve qui absorbe les pertes extrêmes au-delà de la perte moyenne, dans l'esprit Solvabilité II",
+        "À calculer l'impôt",
+        "À compter les sinistres"
+      ],
+      "answer": 1,
+      "explanation": "La perte moyenne E[S] est un coût d'exploitation ; le capital économique couvre l'ÉCART jusqu'à la perte extrême (VaR 99,5 % à un an). C'est le coussin réglementaire de solvabilité."
+    },
+    {
+      "id": 12,
+      "points": 1,
+      "prompt": "Le backtesting de la VaR (test de Kupiec) sur TradeLab conclut « modèle rejeté au seuil de 5 % ». Cela signifie…",
+      "options": [
+        "La VaR est excellente",
+        "Le nombre de dépassements observés est trop différent de ce que la VaR annonce : elle est mal calibrée",
+        "Il faut supprimer le portefeuille",
+        "Le test a planté"
+      ],
+      "answer": 1,
+      "explanation": "On compte les jours où la perte a dépassé la VaR (« exceptions ») et on teste si ce compte est compatible avec la probabilité annoncée. Trop d'exceptions = la VaR sous-estime le risque."
+    }
+  ]
+}

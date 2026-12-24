@@ -9,11 +9,83 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.models import Asset, CrisisRun, User, UserRole
+from app.models.models import Asset, CrisisRun, FormationScore, User, UserRole
 from app.services import crisis as rooms
-from app.services import placement, progression
+from app.services import formation_thematic, placement, progression
 
 router = APIRouter(prefix="/formation", tags=["formation"])
+
+
+class ThematicSubmission(BaseModel):
+    # {id_question: index de l'option choisie}
+    answers: dict[int, int]
+
+
+@router.get("/themes")
+def list_thematic_formations(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Formations thématiques (IA, Actuariat) : métadonnées + progression de l'utilisateur."""
+    scores = {
+        s.theme: s
+        for s in db.scalars(
+            select(FormationScore).where(FormationScore.user_id == user.id)
+        ).all()
+    }
+    return [
+        {**t, "best_score": scores[t["theme"]].best_score if t["theme"] in scores else None,
+         "attempts": scores[t["theme"]].attempts if t["theme"] in scores else 0}
+        for t in formation_thematic.list_themes()
+    ]
+
+
+@router.get("/themes/{theme}/quiz")
+def get_thematic_quiz(theme: str, user: User = Depends(get_current_user)):
+    """Glossaire et questions d'une formation thématique (sans les réponses)."""
+    try:
+        return formation_thematic.public_quiz(theme)
+    except formation_thematic.ThemeError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
+
+
+@router.post("/themes/{theme}/submit")
+def submit_thematic_formation(
+    theme: str,
+    body: ThematicSubmission,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Note une tentative de formation thématique et enregistre le meilleur score.
+
+    Répétable : une nouvelle tentative met à jour best_score (si meilleur)
+    et attempts. Aucun impact sur le niveau du joueur.
+    """
+    try:
+        result = formation_thematic.grade(theme, body.answers)
+    except formation_thematic.ThemeError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
+
+    score = db.scalars(
+        select(FormationScore).where(
+            FormationScore.user_id == user.id, FormationScore.theme == theme
+        )
+    ).first()
+    if score is None:
+        db.add(
+            FormationScore(
+                user_id=user.id,
+                theme=theme,
+                best_score=result["score"],
+                max_score=result["max_score"],
+                attempts=1,
+                last_done_at=datetime.utcnow(),
+            )
+        )
+    else:
+        score.attempts += 1
+        score.best_score = max(score.best_score, result["score"])
+        score.max_score = result["max_score"]
+        score.last_done_at = datetime.utcnow()
+    db.commit()
+    return result
 
 
 class PlacementSubmission(BaseModel):

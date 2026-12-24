@@ -83,3 +83,8 @@
 
 @keyframes pl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { .pl-hero, .pl-panel { padding: 1.2rem; } .pl-scale { grid-template-columns: 1fr; } }
+
+/* ---- Page formation thématique (dans la coque principale) ---- */
+.pl-result { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+.pl-gauge-sm { width: 128px; height: 128px; }
+.pl-gauge-sm .pl-gauge-text strong { font-size: 1.9rem; }

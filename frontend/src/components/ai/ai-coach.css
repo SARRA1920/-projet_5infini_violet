@@ -197,6 +197,40 @@
   z-index: 90;
 }
 
+/* ---- Cartes de définitions (guide de toute l'application) ---- */
+.ai-coach-defs {
+  margin: 0.7rem -0.15rem 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.ai-coach-defs-title {
+  margin: 0 0 0.1rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ia-guide-accent, #22d3ee);
+}
+.ai-coach-def {
+  padding: 0.5rem 0.6rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--ia-border, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+}
+.ai-coach-def h4 {
+  margin: 0 0 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ia-text, #e8eef8);
+}
+.ai-coach-def p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--ia-muted-2, #b7c3d4);
+}
+
 /* ---- Toggle « Guide débutant » (en-tête du module IA) ---- */
 .ia-guide-toggle {
   padding: 0.45rem 0.9rem;
@@ -216,6 +250,13 @@
   color: var(--ia-muted, #93a0b5);
 }
 .ia-guide-toggle[aria-pressed="false"]:hover { background: rgba(147, 160, 181, 0.12); }
+
+/* Variante « barre du haut » de la coque principale : plus compacte, la
+   même préférence que le module IA. */
+.app-guide-toggle { padding: 0.35rem 0.7rem; font-size: 0.74rem; }
+@media (max-width: 760px) {
+  .app-guide-toggle { display: none; } /* la carte reste pilotable par la pastille */
+}
 
 /* ---- Mobile : la carte devient un panneau bas plein-largeur ---- */
 @media (max-width: 640px) {

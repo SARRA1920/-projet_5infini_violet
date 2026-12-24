@@ -1,0 +1,204 @@
+{
+  "story": "Comprendre et utiliser le module IA & Prédictions de TradeLab : prédiction de cours, analyse de sentiment, agent de trading et backtest — sans mathématiques lourdes.",
+  "minutes": 10,
+  "glossary": [
+    {
+      "term": "Machine Learning (apprentissage automatique)",
+      "definition": "Une méthode où le programme apprend des régularités à partir d'exemples (des données historiques) au lieu de suivre des règles écrites à la main. Sur TradeLab, le modèle apprend sur l'historique des cours de la plateforme."
+    },
+    {
+      "term": "RandomForest (forêt aléatoire)",
+      "definition": "Un modèle qui combine des centaines d'« arbres de décision » entraînés chacun sur un échantillon des données, puis fait la moyenne de leurs avis. C'est le modèle utilisé par la prédiction de cours de TradeLab."
+    },
+    {
+      "term": "Feature (variable explicative)",
+      "definition": "Une information donnée en entrée au modèle : rendement des 5 derniers jours, RSI, distance au prix moyen… La page « Prédiction de cours » montre l'importance de chaque feature."
+    },
+    {
+      "term": "Horizon J+5",
+      "definition": "La fenêtre de temps que le modèle prédit : ici, le rendement attendu sur les 5 prochains jours de bourse. Un horizon court est plus fiable qu'un horizon long, mais reste incertain."
+    },
+    {
+      "term": "Intervalle de confiance (10-90 %)",
+      "definition": "La fourchette dans laquelle le modèle situe sa prédiction : 80 % de ses arbres estiment un rendement entre la borne basse et la borne haute. Plus l'intervalle est large, plus le modèle est incertain."
+    },
+    {
+      "term": "Analyse de sentiment",
+      "definition": "Mesurer si des textes (titres d'actualité, commentaires) sont positifs ou négatifs pour un actif. TradeLab donne un score entre -1 (très négatif) et +1 (très positif) par titre, puis une moyenne par actif."
+    },
+    {
+      "term": "VADER",
+      "definition": "Le moteur de sentiment utilisé pour l'anglais : un dictionnaire de mots notés positifs/négatifs, rapide et sans téléchargement. Pour le français, TradeLab utilise un lexique financier maison qui gère négations et intensifiants."
+    },
+    {
+      "term": "Agent de trading",
+      "definition": "Le programme qui combine trois signaux — prédiction IA (50 %), indicateurs techniques (30 %), sentiment (20 %) — en un score composite, puis décide BUY, SELL ou HOLD selon un seuil (±0,15)."
+    },
+    {
+      "term": "Backtest",
+      "definition": "Rejouer une stratégie sur le passé pour mesurer ce qu'elle aurait donné. ATTENTION : un backtest où le modèle a déjà « vu » les jours testés est optimiste — TradeLab utilise un découpage train/test pour rester honnête."
+    },
+    {
+      "term": "Overfitting (surapprentissage)",
+      "definition": "Quand un modèle apprend « par cœur » le bruit du passé : excellent sur ses données d'entraînement, mauvais en prédiction réelle. C'est pourquoi un score de backtest trop beau doit te rendre méfiant."
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "points": 1,
+      "prompt": "Que fait le module « Prédiction de cours » de TradeLab ?",
+      "options": [
+        "Il garantit le cours exact d'un actif dans 5 jours",
+        "Il estime un rendement probable à J+5 avec un intervalle de confiance, à partir de l'historique des cours",
+        "Il calcule le bilan comptable des entreprises",
+        "Il achète et vend automatiquement sans prévenir"
+      ],
+      "answer": 1,
+      "explanation": "Le RandomForest apprend sur l'historique et renvoie un rendement prédit pour les 5 prochains jours, avec des bornes de confiance. Rien n'est garanti — c'est une estimation probabiliste."
+    },
+    {
+      "id": 2,
+      "points": 1,
+      "prompt": "À quoi sert le graphique « Importance des features » ?",
+      "options": [
+        "À classer les actifs les plus rentables du marché",
+        "À montrer quelles variables (RSI, volatilité, rendements passés…) pèsent le plus dans la décision du modèle",
+        "À compter le nombre d'arbres de la forêt",
+        "À suivre l'évolution du portefeuille"
+      ],
+      "answer": 1,
+      "explanation": "Chaque barre mesure la contribution d'une feature à la réduction d'impureté des arbres (somme = 100 %). C'est la « transparence » du modèle : on voit ce qui influence ses prédictions."
+    },
+    {
+      "id": 3,
+      "points": 1,
+      "prompt": "Sur la page Prédiction, la « confiance du modèle » (ex. 65 %) reflète…",
+      "options": [
+        "La probabilité que le cours monte",
+        "La taille de l'échantillon d'entraînement",
+        "L'accord entre les arbres de la forêt : 100 % = tous les arbres donnent la même direction",
+        "Le niveau du trader"
+      ],
+      "answer": 2,
+      "explanation": "La confiance est la proportion d'arbres qui prédisent la même direction (hausse ou baisse). 65 % signifie que 65 % des 200 arbres votent dans le même sens — un consensus, pas une certitude."
+    },
+    {
+      "id": 4,
+      "points": 2,
+      "prompt": "Le score de sentiment d'un titre vaut +0,72. Comment l'interpréter ?",
+      "options": [
+        "Le cours va monter de 72 %",
+        "Le titre est très négatif",
+        "Le texte du titre est très positif pour l'actif (proche du maximum +1)",
+        "72 % des traders achètent cet actif"
+      ],
+      "answer": 2,
+      "explanation": "Le score va de -1 à +1 et mesure le ton du TEXTE, pas le cours. +0,72 = vocabulaire très positif. Le sentiment peut informer une décision, mais ne garantit aucun mouvement de prix."
+    },
+    {
+      "id": 5,
+      "points": 2,
+      "prompt": "Pourquoi TradeLab filtre les titres d'actualité avant d'agréger le sentiment ?",
+      "options": [
+        "Pour accélérer l'affichage",
+        "Parce qu'un flux RSS contient des news sans rapport avec l'entreprise, qui pollueraient le score",
+        "Parce que les titres négatifs sont interdits",
+        "Pour économiser la mémoire"
+      ],
+      "answer": 1,
+      "explanation": "Un flux RSS de finance contient des actualités génériques. Sans filtre par alias (ticker + nom de l'entreprise), une news hors sujet ferait bouger le score d'un actif qui n'en parle même pas."
+    },
+    {
+      "id": 6,
+      "points": 1,
+      "prompt": "Quel moteur de sentiment TradeLab utilise-t-il pour un titre en français ?",
+      "options": [
+        "VADER, le même qu'en anglais",
+        "Un lexique financier français maison, avec gestion de la négation et des accents",
+        "Aucun : le français n'est pas analysé",
+        "Un modèle de 420 Mo téléchargé au premier usage"
+      ],
+      "answer": 1,
+      "explanation": "VADER ne connaît que l'anglais. Pour le français, un lexique financier maison gère « ne…pas », « très », « bénéfices »/« benefices »… L'évolution prévue (FinBERT) reste optionnelle."
+    },
+    {
+      "id": 7,
+      "points": 2,
+      "prompt": "L'agent de trading affiche « HOLD » avec un score composite de 0,05. Que s'est-il passé ?",
+      "options": [
+        "L'agent est en panne",
+        "Le score est sous le seuil de décision (±0,15) : les signaux ne sont pas assez nets pour acheter ou vendre",
+        "Le portefeuille est vide",
+        "Le modèle doit être réentraîné"
+      ],
+      "answer": 1,
+      "explanation": "Le score composite agrège prédiction (50 %), technique (30 %) et sentiment (20 %). Entre -0,15 et +0,15, la meilleure action est souvent de ne rien faire : HOLD."
+    },
+    {
+      "id": 8,
+      "points": 1,
+      "prompt": "Dans les « Signaux combinés » de l'agent, le sentiment pèse…",
+      "options": [
+        "50 % du score composite",
+        "30 % du score composite",
+        "20 % du score composite",
+        "100 % de la décision"
+      ],
+      "answer": 2,
+      "explanation": "La pondération est : prédiction IA 50 %, technique 30 %, sentiment 20 %. Le tableau « Signaux combinés » détaille la contribution de chaque ligne au total."
+    },
+    {
+      "id": 9,
+      "points": 2,
+      "prompt": "Un camarade montre un backtest avec 95 % de réussite et +400 % de rendement cumulé. Quelle est la réaction la plus avisée ?",
+      "options": [
+        "« Incroyable, utilisons cette stratégie en vrai ! »",
+        "« Les chiffres sont probablement biaisés : vérifie que le modèle n'a pas été entraîné sur les jours testés »",
+        "« Il faut ajouter plus d'arbres au modèle »",
+        "« Le marché était probablement très haussier, rien à vérifier »"
+      ],
+      "answer": 1,
+      "explanation": "Des résultats parfaits en backtest cachent presque toujours une fuite de données (le modèle a « vu » le futur testé). TradeLab sépare entraînement et test, ce qui donne des chiffres plus modestes mais honnêtes."
+    },
+    {
+      "id": 10,
+      "points": 2,
+      "prompt": "Qu'est-ce que l'overfitting (surapprentissage) ?",
+      "options": [
+        "Le modèle apprend le bruit du passé « par cœur » : très bon en backtest, mauvais en réel",
+        "Le modèle plante sur les nouveaux actifs",
+        "Le modèle est trop lent pour être utilisable",
+        "Le modèle oublie ses données d'entraînement"
+      ],
+      "answer": 0,
+      "explanation": "Un modèle surajusté reproduit le passé (y compris ses accidents uniques) au lieu d'en extraire des régularités. Une performance d'entraînement très supérieure à la performance en test est le signal classique."
+    },
+    {
+      "id": 11,
+      "points": 1,
+      "prompt": "Sur la page Backtest, à quoi sert la ligne jaune du graphique « Rendement prédit vs réel » ?",
+      "options": [
+        "Elle montre le rendement réel du marché",
+        "Elle montre le rendement PRÉDIT par le modèle, à comparer aux barres vertes/rouges du réel",
+        "Elle trace la moyenne du portefeuille",
+        "Elle indique le seuil BUY/SELL"
+      ],
+      "answer": 1,
+      "explanation": "Le graphique superpose les barres du réel (vert = hausse, rouge = baisse) et la ligne du prédit. Un bon modèle suit la DIRECTION des barres. Le taux de réussite compte les signaux directionnels corrects."
+    },
+    {
+      "id": 12,
+      "points": 1,
+      "prompt": "Que signifie « la corrélation entre le sentiment et le marché » sur la page Sentiment ?",
+      "options": [
+        "Que le sentiment cause les mouvements de prix",
+        "Que le modèle de sentiment est parfait",
+        "Que le sentiment et les cours ont bougé ensemble sur quelques jours observés — pas une preuve de cause à effet",
+        "Que les actualités sont fausses"
+      ],
+      "answer": 2,
+      "explanation": "La corrélation concomitante dit que deux séries bougent ensemble, sans indiquer qui cause quoi. TradeLab l'affiche à titre indicatif, avec prudence volontaire."
+    }
+  ]
+}
