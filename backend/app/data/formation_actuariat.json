@@ -1,0 +1,273 @@
+{
+  "story": "L'actuariat, c'est le métier de celui·celle qui prévoit les coups durs : combien mettre de côté pour un jour sans pluie, quel prix demander pour assurer une voiture, quelle perte maximale risquer aujourd'hui. Zéro maths ici : quatre chapitres, des images du quotidien — des dés, des ressorts, des parapluies — et douze questions qui expliquent chaque réponse. À la fin, les pages VaR, Monte Carlo, obligations et optimisation de TradeLab n'auront plus rien d'intimidant : tu sauras les lire, et te en servir.",
+  "minutes": 12,
+  "objectives": [
+    "Lire une VaR sans paniquer : ce qu'elle dit, ce qu'elle ne dit pas",
+    "Comprendre à quoi servent les simulations Monte Carlo quand le futur est inconnu",
+    "Saisir pourquoi un rendement élevé n'est jamais gratuit : le risque se paie toujours",
+    "Utiliser les pages actuariat de TradeLab pour décider, pas pour subir"
+  ],
+  "glossary": [
+    {
+      "term": "Actuariat",
+      "chapter": "Le métier de parapluies",
+      "definition": "La discipline qui mesure les risques d'argent avec des modèles, pour décider combien mettre de côté. L'actuaire est le météorologue des finances : il ne sait pas quand il pleuvra, mais il sait avec quelle probabilité — et combien de parapluies stocker.",
+      "analogy": "Un camping qui prépare sa saison : il ne sait pas quels jours il pleuvra, mais il peut compter les parapluies et le stock de crème solaire à prévoir.",
+      "example": "Dans TradeLab, tout le module Actuariat est ta « réserve de parapluies » : VaR, stress tests, simulations — des outils pour dimensionner tes coussins de sécurité."
+    },
+    {
+      "term": "VaR — Value at Risk",
+      "chapter": "Le métier de parapluies",
+      "definition": "La perte d'un « mauvais jour ordinaire ». « VaR 95 %, 1 jour = 1 000 € » veut dire : 19 jours sur 20, je ne perdrai pas plus de 1 000 € ; le 20ᵉ jour, on sort de la zone annoncée. Ce n'est pas une limite magique : c'est un repère honnête, avec ses exceptions.",
+      "analogy": "Une limite de vitesse sur une route : la plupart des jours, on roule en dessous ; mais elle ne dit pas combien coûte l'accident quand il arrive.",
+      "example": "La page Risque du module Actuariat calcule la VaR de ton portefeuille : ton « mauvais jour ordinaire », à afficher et à surveiller."
+    },
+    {
+      "term": "Expected Shortfall (ES)",
+      "chapter": "Le métier de parapluies",
+      "definition": "Quand le mauvais jour ARRIVE vraiment, combien coûte en moyenne la panne. La VaR dit où commence la zone rouge ; l'ES dit la profondeur moyenne de cette zone. Les deux ensemble = une alarme ET une idée de la gravité.",
+      "analogy": "La VaR te dit que la rivière peut déborder ; l'ES te dit de combien d'étages, en moyenne, quand elle déborde.",
+      "example": "À côté de la VaR, TradeLab affiche l'ES : c'est le chiffre à regarder pour savoir si tes pires jours sont « désagréables » ou « catastrophiques »."
+    },
+    {
+      "term": "Volatilité",
+      "chapter": "Le métier de parapluies",
+      "definition": "L'amplitude des sauts d'un actif : lac calme (petits ronds dans l'eau, faible risque) contre mer en tempête (vagues énormes, fort risque). Plus c'est volatil, plus les bornes VaR/ES s'écartent. Ce n'est pas la direction du marché, seulement la force de ses mouvements.",
+      "analogy": "Deux conducteurs : l'un roule tranquillement à 90 km/h, l'autre accélère et freine sans arrêt. Même route, même vitesse moyenne — mais pas le même risque d'accident.",
+      "example": "Quand la page Risque montre des bornes VaR larges, regarde la volatilité : c'est elle qui les écarte."
+    },
+    {
+      "term": "Simulation Monte Carlo",
+      "chapter": "Explorer mille futurs",
+      "definition": "Jeter mille dés pour explorer l'avenir : on simule des milliers de futurs possibles selon un modèle de hasard, puis on résume la collection obtenue. Impossible de connaître LE futur, alors on en essaie plein — et on regarde la distribution des résultats.",
+      "analogy": "Rejouer mille fois la fin d'une partie d'échecs contre l'ordinateur : chaque partie diffère, mais au bout de mille parties, tu sais si la position est gagnante.",
+      "example": "La page Laboratoire / Monte Carlo de TradeLab trace des milliers de trajectoires possibles de ton portefeuille : un éventail, pas une promesse."
+    },
+    {
+      "term": "Retour à la moyenne (Vasicek)",
+      "chapter": "Explorer mille futurs",
+      "definition": "Un ressort : le taux d'intérêt est tiré vers son niveau d'ancrage, avec une force de rappel (la raideur du ressort) et un grain de hasard (les secousses). Trop haut par rapport à l'ancrage ? Le ressort le ramène. Le hasard peut quand même l'en écarter un moment.",
+      "analogy": "Une porte à fermeur automatique : on peut la bloquer ouverte, mais elle revient toujours se fermer — à moins qu'un courant d'air la claque au passage.",
+      "example": "Le modèle stochastique de TradeLab simule les taux avec ce ressort : utile pour tester la valeur d'une obligation dans mille scénarios de taux."
+    },
+    {
+      "term": "Taux négatifs",
+      "chapter": "Explorer mille futurs",
+      "definition": "Situation où prêter de l'argent coûte au prêteur : tu donnes 102 aujourd'hui pour récupérer 100 dans un an. Ça existe vraiment (l'Europe et le Japon en ont fait l'expérience) : c'est le monde à l'envers de l'épargne, où « garder son argent » peut être un choix rationnel.",
+      "analogy": "Un vestiaire payant : tu paies pour qu'on garde ton manteau. Personne n'aime payer, mais si le manteau vaut 300 € et que la rue est risquée, payer 2 € pour le vestiaire se raisonne.",
+      "example": "Les pages Obligations et Stochastique de TradeLab peuvent simuler des taux négatifs : un scénario à connaître avant de le découvrir en vrai."
+    },
+    {
+      "term": "Obligation",
+      "chapter": "Les promesses (et leurs prix)",
+      "definition": "Une reconnaissance de dette négociable : tu prêtes aujourd'hui, l'émetteur promet des coupons réguliers et le remboursement à l'échéance. Son prix bouge tous les jours, en sens inverse des taux : quand les taux montent, les obligations anciennes (qui paient moins) deviennent moins attirantes.",
+      "analogy": "Un ticket de cinéma prépayé : tu as payé pour une séance promise dans un an. Si le cinéma devient le seul de la ville, ton ticket prend de la valeur ; s'il ouvre un concurrent moderne, il en perd.",
+      "example": "La page Obligations de TradeLab : tu y vois prix, coupons et sensibilité aux taux de chaque obligation du jeu."
+    },
+    {
+      "term": "Duration",
+      "chapter": "Les promesses (et leurs prix)",
+      "definition": "Le « temps moyen pondéré » d'attente de tes flux (coupons + remboursement). Plus la duration est longue, plus le prix de l'obligation est sensible aux taux : double la duration à taux égaux, et tu doubles approximativement la secousse subie.",
+      "analogy": "Deux restaurants : l'un te sert en 10 minutes, l'autre « peut-être ce soir ». Le second te rend plus sensible à une annonce de fermeture : ton investissement en attente est plus grand.",
+      "example": "Sur la page Obligations, compare deux obligations : leurs durations t'expliquent pourquoi l'une tremble plus que l'autre quand les taux bougent."
+    },
+    {
+      "term": "Rendement vs risque",
+      "chapter": "Choisir sans se mentir",
+      "definition": "Il n'existe pas de placement magique « rendement élevé, risque nul » : qui veut gagner plus doit accepter de perdre plus dans les mauvais scénarios. Chaque rendement élevé cache un risque — parfois visible (volatilité), parfois caché (scénario rare). L'art du pro : choisir son risque consciemment, pas le subir.",
+      "analogy": "Autoroute vs route de campagne : l'autoroute est plus rapide, mais l'accident y est plus grave. Personne ne « supprime » la physique de son trajet en conduisant plus vite.",
+      "example": "La page Optimisation de TradeLab te montre, pour chaque niveau de risque accepté, le rendement espéré maximal : c'est la frontière où s'arrête le rêve gratuit."
+    },
+    {
+      "term": "Diversification",
+      "chapter": "Choisir sans se mentir",
+      "definition": "Ne pas mettre tous ses œufs dans le même panier — mais attention : pour diversifier vraiment, il faut des actifs qui ne s'effondrent pas ensemble. Dix actions de banques différentes réagissent pareil à une crise bancaire : ce n'est pas dix paniers, c'est un seul grand panier bancaire.",
+      "analogy": "Un restaurateur qui propose pizza, sushi et burgers : une mode alimentaire peut tuer un plat, rarement les trois. Sauf si… il n'achète tout que chez le même fournisseur.",
+      "example": "Dans TradeLab, construis un portefeuille avec des actifs de secteurs différents et regarde la VaR baisser : la diversification en action, mesurable."
+    },
+    {
+      "term": "Frontière efficiente",
+      "chapter": "Choisir sans se mentir",
+      "definition": "La courbe des meilleurs compromis possibles : pour chaque niveau de risque, le rendement espéré le plus élevé atteignable. Sous la frontière = dominé (un autre portefeuille risque identique rapporte plus). Elle ne dit pas OÙ s'asseoir selon ton appétit — elle dit jusqu'où on peut aller sans se mentir.",
+      "analogy": "Un menu au restaurant : chaque plat a un prix et une quantité. La frontière, c'est la liste des plats où, pour chaque prix, tu es le plus rassasié possible.",
+      "example": "La page Optimisation trace cette frontière : choisis ton niveau de risque, elle te montre le portefeuille le plus rentable à ce niveau."
+    },
+    {
+      "term": "Stress test",
+      "chapter": "Choisir sans se mentir",
+      "definition": "Un coup de vent volontaire : on impose une secousse violente (krach, taux qui s'envolent, défaut) et on regarde qui tient et qui casse. On n'essaie pas de prédire LA crise : on vérifie la solidité AVANT, comme un crash-test automobile.",
+      "analogy": "Un crash-test : on ne prédit pas quel arbre tu vas frapper, on envoie juste un mur virtuel et on regarde si la structure tient.",
+      "example": "La page Stress Testing de TradeLab applique des scénarios violents à ton portefeuille : ton VaR « par temps calme » devient une VaR « par tempête »."
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "points": 1,
+      "prompt": "« VaR 95 %, 1 jour = 1 000 € » sur ton portefeuille. La bonne traduction en français courant ?",
+      "options": [
+        "Je perdrai exactement 1 000 € aujourd'hui",
+        "Je ne peux JAMAIS perdre plus de 1 000 €",
+        "19 jours sur 20, ma perte du jour ne dépassera pas 1 000 € — le 20ᵉ jour, tout peut arriver",
+        "J'ai 95 % de chances de perdre 1 000 €"
+      ],
+      "answer": 2,
+      "hint": "« Mauvais jour ordinaire » : la VaR encadre 95 % des jours — que dit-elle du 5 % restants ?",
+      "explanation": "La VaR est un repère probabiliste : 95 % des jours, la perte devrait rester sous 1 000 €. Elle ne promet NI une perte exacte (A), NI un plafond intangible (B) — le 5 % des mauvais jours peut dépasser la borne, et c'est prévu ! L'option D inverse la lecture : 95 % c'est le niveau de confiance de la limite, pas une probabilité de perte. Retiens : la VaR décrit un « mauvais jour ordinaire », pas une garantie."
+    },
+    {
+      "id": 2,
+      "points": 1,
+      "prompt": "Deux actifs ont le même rendement moyen. L'un varie tranquillement, l'autre fait des montagnes russes. Lequel exposer le plus ?",
+      "options": [
+        "Le volatil : il fait de plus beaux graphiques",
+        "Le calme : à rendement égal, subir moins de secousses est un avantage gratuit",
+        "Les deux pareil : la volatilité ne change rien",
+        "Aucun : la volatilité annule le rendement"
+      ],
+      "answer": 1,
+      "hint": "Pour le même salaire, préfères-tu un revenu stable ou un revenu aléatoire ? Pourquoi ?",
+      "explanation": "À rendement égal, moins de volatilité = parcours plus lisse, moins de risque de devoir vendre au pire moment, et des bornes VaR plus étroites. C'est un avantage sans coût. La volatilité ne change pas la moyenne (C) mais change le voyage — et en finance, le voyage compte : les creux profonds forcent parfois à vendre au plus bas. Le graphique spectaculaire (A) est un argument de casino, pas de gestion."
+    },
+    {
+      "id": 3,
+      "points": 1,
+      "prompt": "Une simulation Monte Carlo, concrètement, ça fait quoi ?",
+      "options": [
+        "Elle trouve LE futur exact de ton portefeuille",
+        "Elle tire des milliers de futurs possibles au hasard (selon un modèle) et résume la collection obtenue",
+        "Elle classe les actifs du plus rentable au moins rentable",
+        "Elle garantit le rendement minimum de ton portefeuille"
+      ],
+      "answer": 1,
+      "hint": "« Monte Carlo » = la ville des casinos : que fait-on, au casino, des milliers de fois ?",
+      "explanation": "Impossible de connaître LE futur : la simulation en tire des milliers selon un modèle de hasard, puis résume l'éventail (médiane, pires cas, étendue). Tu ne repars pas avec UNE trajectoire mais avec une distribution — c'est précisément ce qui rend l'outil honnête. Les classements (C) et garanties (D) ne sont pas son travail : elle mesure, elle ne promet pas."
+    },
+    {
+      "id": 4,
+      "points": 1,
+      "prompt": "La porte à fermeur automatique (le ressort de Vasicek), appliquée aux taux d'intérêt : si le taux est très au-dessus de son ancrage…",
+      "options": [
+        "Il ne bougera plus jamais",
+        "Une force de rappel le tire vers l'ancrage, même si le hasard peut l'en écarter encore un peu",
+        "Il continuera de monter pour toujours",
+        "Il tombera à zéro instantanément"
+      ],
+      "answer": 1,
+      "hint": "Bloque la porte ouverte puis lâche : que fait le fermeur ? Et si le vent souffle pendant qu'elle se referme ?",
+      "explanation": "Le modèle Vasicek est un ressort : trop loin de l'ancrage, une force de rappel s'exerce (raideur a) — mais le hasard (σ) ajoute des secousses qui peuvent retarder ou compliquer le retour. Rien n'est instantané ni garanti (D, A) : c'est une tendance, pas une loi physique absolue. Ce réalisme honnête est ce qui rend le modèle utile pour simuler des obligations dans mille futurs."
+    },
+    {
+      "id": 5,
+      "points": 2,
+      "prompt": "Taux négatifs : la banque te propose de lui PRÊTER (dépôt) à −0,5 %. En clair ?",
+      "options": [
+        "Elle te verse des intérêts pour ton dépôt",
+        "Tu paies pour qu'elle garde ton argent : 100 € déposés deviennent 99,5 € à la fin",
+        "Le montant déposé ne change pas",
+        "C'est impossible : les taux ne peuvent pas être négatifs"
+      ],
+      "answer": 1,
+      "hint": "Taux négatif = intérêts à l'envers : qui paie, et qui reçoit ?",
+      "explanation": "Taux négatif = le monde à l'envers de l'épargne : le prêteur PAIE pour prêter. 100 € à −0,5 % → 99,5 € : le « vestiaire payant ». Ça a existé en Europe et au Japon, et ça se raisonne : dans certains contextes, payer pour la sécurité et la disponibilité vaut mieux que risquer de perdre davantage. D'ailleurs, les modèles de TradeLab peuvent simuler ce scénario — le connaître avant de le vivre, c'est tout l'intérêt."
+    },
+    {
+      "id": 6,
+      "points": 2,
+      "prompt": "Les taux montent. Ton obligation ancienne, avec ses petits coupons…",
+      "options": [
+        "devient plus attirante : les taux hauts valorisent les vieux coupons",
+        "perd de la valeur : les nouveaux titres paient mieux, l'ancien doit décoter pour rester achetable",
+        "garde exactement la même valeur",
+        "rembourse immédiatement ses détenteurs pour les remercier"
+      ],
+      "answer": 1,
+      "hint": "Neuf venu sur le marché : même risque, meilleur coupon. Pourquoi achèterais-tu l'ancien au même prix ?",
+      "explanation": "C'est LA loi de l'obligation : prix et taux v sont en sens inverse. Les nouveaux titres paient mieux ; pour trouver preneur, l'ancien doit baisser jusqu'à offrir le même rendement global. (Remboursement anticipé : c'est l'inverse — les émetteurs rappellent quand les taux BAISSENT, pour refinancer moins cher.) La duration t'indique l'ampleur de la secousse : plus elle est longue, plus la baisse est forte."
+    },
+    {
+      "id": 7,
+      "points": 2,
+      "prompt": "Deux obligations : la duration de B est le double de celle de A. À variation de taux égale…",
+      "options": [
+        "B bouge à peu près deux fois plus que A",
+        "A bouge deux fois plus que B",
+        "Les deux bougent pareil",
+        "Aucune ne bouge : une obligation est fixe"
+      ],
+      "answer": 0,
+      "hint": "Duration = temps moyen d'attente de tes flux. Plus tu attends longtemps, plus un changement de taux change la valeur de ce que tu attends.",
+      "explanation": "La duration est le multiplicateur de sensibilité : elle mesure le temps moyen pondéré d'attente des flux, et son doublement double environ la secousse prix pour un même mouvement de taux. Attention à la direction (B est le double de A, donc B est le plus sensible — l'option B inverse le rapport). Et « obligation = fixe » est le malentendu classique : les FLUX sont fixes, pas le PRIX, qui bouge tous les jours sur le marché."
+    },
+    {
+      "id": 8,
+      "points": 2,
+      "prompt": "On te propose « +12 %/an garanti, sans risque ». Le réflexe du pro ?",
+      "options": [
+        "Foncer : un rendement pareil ne se refuse pas",
+        "Se méfier : un rendement élevé SANS risque annoncé est le signe classique d'un piège ou d'un risque caché",
+        "Vendre ton portefeuille actuel pour tout miser dessus",
+        "Demander un rendement encore plus élevé sans risque"
+      ],
+      "answer": 1,
+      "hint": "Il n'existe pas de repas gratuit : que cache une promesse qui semble en être un ?",
+      "explanation": "Rendement élevé et risque nul ne coexistent pas durablement sur des marchés efficients : soit le risque existe mais est caché (liquidité, défaut, contrepartie), soit c'est une fraude (Ponzi : les rendements des nouveaux arrivants paient les anciens). L'histoire financière est un cimetière de promesses « sans risque » : Madoff affichait justement des rendements réguliers et modestes… La règle : plus le rendement annoncé est élevé, plus la première question est « où est le risque caché ? »."
+    },
+    {
+      "id": 9,
+      "points": 3,
+      "prompt": "Ton portefeuille : 10 actions, toutes des banques européennes. Es-tu bien diversifié ?",
+      "options": [
+        "Oui : 10 actifs, c'est largement assez",
+        "Non : en cas de crise bancaire, les 10 tombent ensemble — c'est un seul grand panier bancaire",
+        "Oui, si les 10 banques sont dans des pays différents",
+        "Ça dépend du nombre total d'actions en bourse"
+      ],
+      "answer": 1,
+      "hint": "Dix parapluies dans le même coffre te protègent-ils mieux qu'un, si on te vole le coffre ?",
+      "explanation": "La diversification compte les sources de risque indépendantes, pas le nombre de lignes : 10 banques = 10 fois la même sensibilité à la crise bancaire (taux, régulation, confiance). Le vrai compteur : combien de scénarios différents peuvent te faire mal en même temps ? Secteurs différents, zones différentes, classes d'actifs différentes. (C améliore un peu — la géographie aide — mais une crise bancaire européenne touche toutes les banques européennes, comme 2008 l'a montré.)"
+    },
+    {
+      "id": 10,
+      "points": 3,
+      "prompt": "La « frontière efficiente », c'est…",
+      "options": [
+        "La ligne des portefeuilles qui rapportent le plus pour chaque niveau de risque",
+        "La liste des actifs interdits aux débutants",
+        "Le rendement garanti que l'optimiseur t'obtiendra",
+        "La vitesse maximale de ton portefeuille"
+      ],
+      "answer": 0,
+      "hint": "« Efficient » = rien de gaspillé : pour chaque risque accepté, quel portefeuille rapporte le plus ?",
+      "explanation": "La frontière efficiente est la courbe des meilleurs compromis risque/rendement : sous la courbe, tu acceptes un risque qu'un autre portefeuille rémunère mieux — du gâchis. Elle ne dit pas où t'asseoir (ça dépend de ton appétit au risque), elle dit jusqu'où on peut aller sans se mentir. L'optimiseur de TradeLab te place SUR la frontière selon le risque que tu choisis — rendement maximal, pas garanti (C confond espérance et promesse)."
+    },
+    {
+      "id": 11,
+      "points": 3,
+      "prompt": "Un stress test, par rapport à une VaR, ça change quoi ?",
+      "options": [
+        "Rien : ce sont deux noms pour le même calcul",
+        "Le stress test impose une secousse violente volontaire (krach, crise des taux) et regarde qui casse : un crash-test, pas une mesure par temps calme",
+        "La VaR couvre les crises, le stress test les jours ordinaires",
+        "Le stress test prédit la date de la prochaine crise"
+      ],
+      "answer": 1,
+      "hint": "La VaR mesure un « mauvais jour ordinaire » ; le stress test, lui, fabrique volontairement une tempête. Quel est le but de chacune ?",
+      "explanation": "La VaR décrit le quantile d'un jour NORMAL (95 % des jours) ; le stress test envoie un mur volontaire — un krach de 2008, un choc de taux — pour tester la structure AVANT la vraie tempête, comme un crash-test automobile. On ne prédit pas la date de la crise (D) : on vérifie qu'on la survivra. Les deux sont complémentaires : la VaR pour piloter au quotidien, le stress test pour dormir la nuit."
+    },
+    {
+      "id": 12,
+      "points": 3,
+      "prompt": "Après cette formation, comment utiliser le module Actuariat de TradeLab comme un·e pro ?",
+      "options": [
+        "Faire confiance à l'outil : ses chiffres prédisent l'avenir",
+        "N'en jamais croire les chiffres, tout est aléatoire",
+        "S'en servir pour choisir son risque en connaissance de cause : VaR/ES pour dimensionner, Monte Carlo pour explorer, stress test pour tester — puis décider soi-même",
+        "Régler la VaR pour qu'elle affiche toujours des petites pertes"
+      ],
+      "answer": 2,
+      "hint": "Un GPS ne conduit pas la voiture : il t'informe, tu gardes le volant. Que fait le pro avec ses outils ?",
+      "explanation": "Toute la formation tient en une phrase : les outils actuariels mesurent le risque, ils ne l'éliminent pas — et la décision reste la tienne. La VaR dimensionne ta réserve, Monte Carlo explore l'éventail des futurs, le stress test vérifie ta solidité : trois éclairages, un même but — choisir ton niveau de risque en connaissance de cause. A est la foi aveugle, B le nihilisme paresseux, D la triche avec le rétroviseur. Le pro regarde les chiffres honnêtes… et prend le volant."
+    }
+  ]
+}

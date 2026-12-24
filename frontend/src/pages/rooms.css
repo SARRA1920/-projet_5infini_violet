@@ -117,3 +117,8 @@
 .rm-board td, .rm-board th { padding: .7rem .6rem; }
 .rm-board tr.me td { background: rgba(34, 211, 238,.15); font-weight: 600; }
 .rm-board em { font-style: normal; color: #67e8f9; font-size: .8rem; }
+
+/* ---- Formations thématiques (IA / Actuariat) ---- */
+.rm-themes h2 { margin-top: 0; }
+.rm-theme-card { border-left: 3px solid #22d3ee; }
+.rm-theme-card .rm-card-top h3::before { content: "🎓 "; }

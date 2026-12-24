@@ -12,7 +12,9 @@ import "./ai-coach.css";
    - se déplace par sa barre de titre, se redimensionne par le coin bas-droit ;
    - fermée, elle devient une pastille « ? » cliquable (rien ne disparaît) ;
    - position, taille et état ouverts/fermé sont mémorisés par page ;
-   - le toggle « Guide débutant » de l'en-tête du module coupe tout.
+   - le toggle « Guide débutant » de l'en-tête du module IA coupe tout.
+   - `defs` (optionnel) : cartes de définitions de mots, pour le guide de
+     toute l'application (mêmes cartes que la Formation).
    Aide autonome : aucune dépendance hors du module IA. */
 
 const MIN_W = 260;
@@ -28,7 +30,7 @@ const BULB = (
   </svg>
 );
 
-export default function AiCoach({ page, title, accent = "cyan", points, fact }) {
+export default function AiCoach({ page, title, accent = "cyan", points, defs, fact }) {
   const [enabled, setEnabled] = useState(guideEnabled());
   const [state, setState] = useState(() => ({
     open: true,
@@ -171,6 +173,17 @@ export default function AiCoach({ page, title, accent = "cyan", points, fact }) 
             </li>
           ))}
         </ul>
+        {defs && defs.length > 0 && (
+          <div className="ai-coach-defs">
+            <p className="ai-coach-defs-title">Les mots de la page</p>
+            {defs.map((d, i) => (
+              <article key={i} className="ai-coach-def">
+                <h4>{d[0]}</h4>
+                <p>{d[1]}</p>
+              </article>
+            ))}
+          </div>
+        )}
         {fact && (
           <p className="ai-coach-fact">
             <span>Le savais-tu ?</span> {fact}

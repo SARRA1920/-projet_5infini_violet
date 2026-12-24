@@ -29,6 +29,7 @@ import MultiplayerRoomPage from "./pages/MultiplayerRoomPage.jsx";
 import StrategyRoomsPage from "./pages/StrategyRoomsPage.jsx";
 import StrategyRunPage from "./pages/StrategyRunPage.jsx";
 import RoomsPage from "./pages/RoomsPage.jsx";
+import ThematicFormationPage from "./pages/ThematicFormationPage.jsx";
 import PlacementPage from "./pages/PlacementPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
@@ -127,6 +128,7 @@ export default function App() {
         </Route>
         <Route path="/formation" element={<RoomsPage />} />
         <Route path="/formation/salle/:runId" element={<RoomPage />} />
+        <Route path="/formation/theme/:theme" element={<ThematicFormationPage />} />
         <Route path="/salles-de-jeu" element={<ArcadePage />} />
         <Route path="/salles-de-jeu/strategie" element={<StrategyRoomsPage />} />
         <Route path="/salles-de-jeu/strategie/:runId" element={<StrategyRunPage />} />

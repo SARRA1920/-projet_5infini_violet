@@ -1,0 +1,266 @@
+{
+  "story": "Tu n'as jamais fait d'IA et le mot fait un peu peur ? Parfait : cette formation part de zéro, sans formule et sans jargon. Quatre petits chapitres, des comparaisons du quotidien (la météo, la cuisine, les jeux vidéo), douze questions qui expliquent chaque réponse — même quand tu as juste. À la fin, le module IA n'aura plus de secret pour toi : tu sauras ce qu'il fait, ce qu'il ne fait pas, et quand lui faire confiance.",
+  "minutes": 12,
+  "objectives": [
+    "Lire une prédiction sans te faire piéger : estimation centrale + marge d'incertitude",
+    "Reconnaître les deux maladies classiques d'un modèle : surapprentissage et biais des données",
+    "Savoir ce qu'un backtest prouve — et ce qu'il ne prouve pas",
+    "Utiliser le module IA en connaissance de cause, sans lui déléguer tes responsabilités"
+  ],
+  "glossary": [
+    {
+      "term": "Intelligence artificielle (IA)",
+      "chapter": "L'idée en 30 secondes",
+      "definition": "Un programme qui apprend à partir d'exemples au lieu de suivre des règles écrites à la main. Personne ne lui a dit « si le cours monte 3 jours, achète » : il a repéré des régularités dans des milliers d'exemples, comme toi quand tu as appris à reconnaître un chat.",
+      "analogy": "Personne ne t'a appris les chats avec une définition : on t'en a montré plein, et ton cerveau a compris le motif. L'IA fait pareil avec des exemples.",
+      "example": "Dans TradeLab, le module IA a « regardé » des années de cours et d'actualités pour repérer ce qui se répète avant certains mouvements de prix."
+    },
+    {
+      "term": "Données (data)",
+      "chapter": "L'idée en 30 secondes",
+      "definition": "Les exemples à partir desquels le modèle apprend : cours historiques, volumes, titres d'actualités… C'est sa seule source de connaissance. Un modèle entraîné sur des données pourries produira des conclusions pourries, même avec le meilleur algorithme du monde.",
+      "analogy": "Les ingrédients d'un gâteau : avec des œufs périmés, la meilleure recette du monde ne sauvera rien. « Dis-moi ce que tu manges… »",
+      "example": "Les données de TradeLab : l'historique des prix des actifs et le flux des actualités financières que tu vois dans l'app."
+    },
+    {
+      "term": "Modèle",
+      "chapter": "L'idée en 30 secondes",
+      "definition": "La « recette » que l'IA a apprise à partir des données : une règle qui transforme ce qu'elle voit (cours passés, actualités) en une estimation (rendement probable, ton d'un titre). Un modèle n'est ni un ordinateur ni un logiciel : c'est le savoir-faire appris.",
+      "analogy": "Une recette de cuisine : des ingrédients (les données) entrent, un gâteau (la prédiction) sort. La recette, c'est le modèle.",
+      "example": "Le modèle de prédiction de TradeLab reçoit l'historique d'un actif et renvoie un rendement estimé pour les jours à venir."
+    },
+    {
+      "term": "Prédiction de cours",
+      "chapter": "Prédire comme la météo",
+      "definition": "Une estimation probabiliste du futur d'un actif : pas un prix garanti, mais une tendance probable avec sa marge. La prédiction se trompe parfois — c'est normal et prévu : elle donne la meilleure estimation possible, pas une certitude.",
+      "analogy": "La météo : « demain entre 18 et 24 °C » est utile pour choisir ta tenue, même si le thermomètre n'affichera jamais exactement « 21,3 °C à 14 h 02 ».",
+      "example": "La page Prédiction de cours du module IA affiche un rendement estimé pour les prochains jours, avec sa marge."
+    },
+    {
+      "term": "Intervalle de confiance",
+      "chapter": "Prédire comme la météo",
+      "definition": "La marge autour de l'estimation centrale : « +1,8 % ± 2,5 % (IC 95 %) » veut dire que le vrai résultat a environ 95 % de chances de rester dans cette fourchette. Plus l'intervalle est large, plus le modèle est incertain — et il a l'honnêteté de le montrer.",
+      "analogy": "« Ressenti entre 18 et 24 °C » : le météorologue ne sait pas tout, alors il donne une fourchette au lieu d'un chiffre unique et sûr de lui.",
+      "example": "Sur la page Prédiction, la fourchette autour du rendement estimé : elle se resserre quand les données sont claires, s'élargit quand le marché est brouillon."
+    },
+    {
+      "term": "Analyse de sentiment",
+      "chapter": "Prédire comme la météo",
+      "definition": "Un modèle qui lit des actualités et classe leur ton : positif, négatif ou neutre pour un actif. Il ne comprend pas le monde comme un humain : il repère des motifs de mots et de tournures associés, dans le contexte, à de bonnes ou mauvaises nouvelles.",
+      "analogy": "Au téléphone, « ça va… » dit d'une voix éteinte : tu ne retiens pas le mot « va », tu retiens le ton. Le modèle apprend à faire pareil avec des titres.",
+      "example": "La page Sentiment du module IA classe les actualités de chaque actif et affiche l'humeur globale du marché à leur égard."
+    },
+    {
+      "term": "Surapprentissage (overfitting)",
+      "chapter": "Les pièges qui coûtent cher",
+      "definition": "La maladie n°1 des modèles : apprendre par cœur le passé — jusqu'au bruit et aux accidents — au lieu d'en comprendre les régularités. Résultat : parfait sur l'historique, perdu dès que le futur diffère un peu. Un modèle trop complexe pour trop peu de données l'attrape presque à coup sûr.",
+      "analogy": "L'étudiant qui récite les annales par cœur sans comprendre le cours : 20/20 sur les exercices déjà tombés, catastrophique dès qu'une question est nouvelle.",
+      "example": "Un backtest magnifique suivi de prédictions réelles décevantes ? TradeLab te montre les deux, et c'est le signe classique du surapprentissage."
+    },
+    {
+      "term": "Biais des données",
+      "chapter": "Les pièges qui coûtent cher",
+      "definition": "La maladie n°2 : apprendre sur des exemples qui ne ressemblent pas à la réalité. Un modèle qui n'a vu que des années de hausse croira que le marché monte toujours ; il ne « sait » que ce qu'on lui a montré. Il n'est pas bête : il est mal nourri.",
+      "analogy": "Apprendre à conduire uniquement par grand soleil : le premier jour de pluie, tout te surprend — pas parce que tu conduis mal, mais parce que tu n'en as jamais vu.",
+      "example": "C'est pourquoi les modèles de TradeLab sont entraînés sur des périodes variées, krachs compris : pour qu'ils connaissent aussi les mauvais jours."
+    },
+    {
+      "term": "Backtest",
+      "chapter": "Les pièges qui coûtent cher",
+      "definition": "Rejouer le passé avec une stratégie pour voir comment elle aurait tourné : « si j'avais fait ça sur les 3 dernières années, qu'est-ce que ça donne ? » C'est un contrôle de santé, pas une promesse : le passé ne se reproduit jamais à l'identique, et une stratégie trop ajustée sur l'historique (surapprentissage) brille au backtest puis déçoit en vrai.",
+      "analogy": "Rejouer un match enregistré avec ta nouvelle tactique : si elle perd même en replay, elle est mauvaise. Si elle gagne, elle est prometteuse — pas garantie.",
+      "example": "La page Backtest du module IA simule ta stratégie sur l'historique et t'affiche ce qu'elle aurait gagné ou perdu."
+    },
+    {
+      "term": "Agent de trading",
+      "chapter": "L'IA qui agit : l'agent",
+      "definition": "Un programme qui ne se contente pas de prédire : il observe, décide (acheter, vendre, attendre), subit les conséquences et s'améliore à chaque essai. C'est un apprenti qui apprend par l'expérience, essai après essai, récompense après récompense.",
+      "analogy": "Un apprenti cuisinier qui goûte chaque plat, note ce qui marche et ajuste la recette suivante : personne ne lui a donné de recette parfaite, il la construit.",
+      "example": "La page Agent du module IA : tu regardes un agent prendre ses décisions et apprendre de ses gains et de ses pertes."
+    },
+    {
+      "term": "Récompense (reward)",
+      "chapter": "L'IA qui agit : l'agent",
+      "definition": "Le signal qui dit à l'agent « bravo » ou « rejoue ». L'agent optimise exactement ce que tu récompenses — pas ce que tu espères en silence. Récompenser les gains sans pénaliser les risques fabrique un parieur délirant ; récompenser le gain ajusté du risque fabrique un trader prudent.",
+      "analogy": "Les points d'un jeu vidéo orientent ta façon de jouer : récompense les pièces et tu exploreras ; récompense la vitesse et tu fonceras dans les murs.",
+      "example": "Dans TradeLab, un agent bien réglé est récompensé sur le gain MOINS le risque pris : sinon il miserait tout, tout le temps."
+    },
+    {
+      "term": "Réseau de neurones",
+      "chapter": "L'IA qui agit : l'agent",
+      "definition": "La brique la plus utilisée de l'IA moderne : un empilement de petites étapes de calcul très simples, chacune transformant un peu mieux l'information reçue. Le nom vient d'une vague inspiration du cerveau, mais ce n'est pas un « cerveau » : juste une chaîne de filtres mathématiques appris.",
+      "analogy": "Une chaîne de montage : chaque poste affine un peu le produit. Aucun poste ne comprend la voiture entière ; ensemble, ils transforment des tôles en automobile.",
+      "example": "Sous le capot des pages Prédiction et Agent de TradeLab : des couches de neurones qui affinent l'information à chaque étape."
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "points": 1,
+      "prompt": "Ta petite sœur te demande ce que fait vraiment l'IA de TradeLab. La réponse la plus juste ?",
+      "options": [
+        "Elle suit des règles écrites à la main par des programmeurs qui ont tout prévu",
+        "Elle apprend à partir de milliers d'exemples passés, comme toi en regardant plein de parties d'échecs",
+        "Elle lit l'avenir dans une boule de cristal numérique",
+        "Elle copie en direct les décisions des meilleurs traders de la planète"
+      ],
+      "answer": 1,
+      "hint": "Repense à comment tu as appris à reconnaître un chat : est-ce qu'on t'a donné une définition, ou est-ce qu'on t'en a montré ?",
+      "explanation": "L'IA apprend à partir d'exemples : personne n'a écrit « si le cours monte 3 jours, achète » ; le modèle a repéré des régularités dans l'historique. La boule de cristal promet un futur exact — impossible, et aucun modèle sérieux ne le prétend. Copier les meilleurs traders en direct serait une autre technique (et exigerait de savoir qui sont « les meilleurs » avant de les copier). Retiens : l'IA de TradeLab généralise des exemples passés, elle ne lit pas l'avenir."
+    },
+    {
+      "id": 2,
+      "points": 1,
+      "prompt": "Un modèle donne soudain de mauvaises prédictions. La première chose à vérifier, c'est…",
+      "options": [
+        "La couleur de l'interface du module",
+        "Le nombre d'utilisateurs connectés",
+        "Les données sur lesquelles il a appris : exemples pourris, conclusions pourries",
+        "Le processeur de la machine qui fait tourner le modèle"
+      ],
+      "answer": 2,
+      "hint": "« Dis-moi ce que tu manges, je te dirai qui tu es » — qu'est-ce que le modèle « mange » ?",
+      "explanation": "Règle d'or : garbage in, garbage out. La qualité des données d'apprentissage prime sur tout le reste — algorithme brillant ou médiocre, il ne connaîtra jamais mieux que ses exemples. Avant d'accuser le modèle, on regarde ce qu'on lui a donné à manger : période tronquée ? Données erronées ? Actifs mal étiquetés ? La couleur de l'UI et le processeur n'ont rien à voir là-dedans."
+    },
+    {
+      "id": 3,
+      "points": 1,
+      "prompt": "Quand on dit « modèle », en IA, on parle concrètement de…",
+      "options": [
+        "Un ordinateur très puissant et très cher",
+        "La recette apprise à partir des données, qui transforme ce qu'elle voit en une estimation",
+        "Le graphique affiché à l'écran",
+        "Une application mobile téléchargeable"
+      ],
+      "answer": 1,
+      "hint": "En cuisine, qu'est-ce qui transforme des ingrédients bruts en gâteau ?",
+      "explanation": "Le modèle, c'est la recette : des ingrédients (les données) entrent — cours passés, actualités — et une estimation sort. Ce n'est ni la machine (l'ordinateur est juste la cuisine), ni le graphique (lui, il présente le résultat). La nuance compte : changer d'ordinateur ne change pas le savoir-faire ; changer de modèle, si. Le mot paraît abstrait ? Remplace-le mentalement par « recette apprise », et tout s'éclaire."
+    },
+    {
+      "id": 4,
+      "points": 1,
+      "prompt": "La page Prédiction affiche : « +1,8 % ± 2,5 % (IC 95 %) ». La bonne lecture ?",
+      "options": [
+        "Le cours montera de 1,8 %, garanti par écrit",
+        "L'estimation centrale est +1,8 %, et le vrai résultat a environ 95 % de chances de rester dans la fourchette ± 2,5 %",
+        "L'IA se trompe dans 95 % des cas",
+        "Le cours oscillera entre −2,5 % et +1,8 %, et rien d'autre"
+      ],
+      "answer": 1,
+      "hint": "Comme la météo « demain 21 °C, ressenti entre 18 et 24 » : que prends-tu comme chiffre central, et que signifie la fourchette ?",
+      "explanation": "Lecture en deux temps : le centre (+1,8 %) est la meilleure estimation ; la fourchette (± 2,5 %) dit « le vrai résultat devrait rester ici dans ~95 % des cas ». L'option D mélange centre et marge (−2,5 % n'est pas une borne : le centre est +1,8 %). L'option A transforme une estimation en garantie — le piège classique. Et un intervalle large n'est pas un aveu de faute : c'est de l'honnêteté sur l'incertitude du moment."
+    },
+    {
+      "id": 5,
+      "points": 2,
+      "prompt": "Le titre suivant arrive : « La banque X accusée de fraude, son action plonge ». L'analyse de sentiment va…",
+      "options": [
+        "Le classer négatif pour la banque X, en tenant compte du contexte du titre",
+        "Le classer positif parce que le mot « action » y apparaît",
+        "L'ignorer : les modèles ne lisent pas les actualités",
+        "Acheter immédiatement la banque X en espérant un rebond"
+      ],
+      "answer": 0,
+      "hint": "Si tu lisais uniquement ce titre : serais-tu rassuré ou inquiet pour cette banque ? Le modèle apprend à faire ce réflexe, à grande échelle.",
+      "explanation": "L'analyse de sentiment classifie le TON d'une actualité. Les modèles modernes pèsent le contexte, pas les mots isolés : « plonge », « accusée », « fraude » dans la même phrase font un ton très négatif — même si le mot « action » traîne dedans (le piège B). Et classer n'est pas décider : l'analyse ne prend position sur rien, elle éclaire. C'est au trader — toi — de décider quoi en faire."
+    },
+    {
+      "id": 6,
+      "points": 2,
+      "prompt": "Un modèle récite parfaitement tout le passé (backtest 10/10) mais se plante sur le futur. C'est le signe typique…",
+      "options": [
+        "D'un modèle sous-entraîné qui manque de données",
+        "Du surapprentissage : il a appris le passé par cœur, bruit compris, sans comprendre les régularités",
+        "D'un problème de processeur",
+        "D'un modèle parfait qu'il ne faut surtout pas toucher"
+      ],
+      "answer": 1,
+      "hint": "Étudiant qui récite les annales par cœur sans comprendre : que se passe-t-il face à un exercice jamais tombé ?",
+      "explanation": "C'est LE piège : un modèle trop ajusté sur l'historique apprend jusqu'aux accidents du passé, puis déçoit dès que le futur diffère. Le backtest parfait est justement suspect — la vie est moins docile que les archives. Remèdes : modèle plus simple, données plus variées, et toujours se demander « a-t-il compris, ou a-t-il récité ? ». Retiens le réflexe : trop beau sur le passé = louche."
+    },
+    {
+      "id": 7,
+      "points": 2,
+      "prompt": "Un modèle n'a été entraîné que sur des années de marché haussier. Quand arrive une crise, il va probablement…",
+      "options": [
+        "Généraliser à merveille : une hausse ressemble à une autre",
+        "Prédire trop optimiste, car il ne connaît que la hausse : c'est le biais des données",
+        "S'arrêter net et refuser de répondre",
+        "Inverser toutes ses prédictions par prudence"
+      ],
+      "answer": 1,
+      "hint": "Un conducteur qui n'a conduit que par grand soleil : que se passe-t-il à la première averse ?",
+      "explanation": "Un modèle ne sait que ce qu'on lui a montré : nourri uniquement de hausse, il « croit » que le marché monte toujours — il n'est pas bête, il est mal nourri. C'est le biais des données, la maladie n°2 après le surapprentissage. D'où l'importance d'entraîner sur des périodes variées, krachs inclus (TradeLab le fait). Le réflexe du pro : toujours demander « sur quoi ce modèle a-t-il appris ? » avant de croire une prédiction."
+    },
+    {
+      "id": 8,
+      "points": 2,
+      "prompt": "Le backtest, ça sert concrètement à…",
+      "options": [
+        "Prouver que la stratégie marchera demain",
+        "Tester la stratégie sur le passé pour voir comment elle aurait tourné — un contrôle de santé, pas une promesse",
+        "Rejouer les cours en direct mais à l'envers",
+        "Effacer automatiquement les pertes passées du portefeuille"
+      ],
+      "answer": 1,
+      "hint": "« Voici ce que tu aurais gagné si tu avais joué cette stratégie hier » — qu'est-ce que ça prouve, et qu'est-ce que ça ne prouve PAS ?",
+      "explanation": "Le backtest rejoue l'histoire avec ta stratégie : si elle perd même en replay, elle est mauvaise — c'est déjà utile ! Si elle gagne, elle est prometteuse, pas garantie : le passé ne se répète jamais à l'identique, et une stratégie trop ajustée sur l'historique (surapprentissage) brille en replay puis déçoit en vrai. Donc : backtest bon = feu vert prudent ; backtest parfait = louche. Le devis « performance passée ne préjuge pas de la performance future » vaut aussi pour l'IA."
+    },
+    {
+      "id": 9,
+      "points": 3,
+      "prompt": "On programme un agent de trading récompensé UNIQUEMENT quand il gagne de l'argent, sans pénalité pour les pertes. Le risque le plus probable ?",
+      "options": [
+        "Il devient très prudent et ne trade presque plus",
+        "Il se met à prendre des paris énormes : quand il perd, ça ne lui coûte rien",
+        "Il refusera les ordres venant de son programmeur",
+        "Il deviendra honnête et transparent"
+      ],
+      "answer": 1,
+      "hint": "Jeu de pile ou face : face, tu gagnes 10 € ; pile, il ne se passe rien. Combien de fois mises-tu ? Maintenant, remplace « rien » par « tu perds 10 € ».",
+      "explanation": "Un agent optimise EXACTEMENT ce que tu récompenses, pas ce que tu espères en silence. Gains récompensés, pertes gratuites ? La stratégie optimale devient : parier toujours plus gros, toujours plus souvent — il ne « comprend » pas le risque, il n'a juste aucune raison de l'éviter. C'est le problème du design de récompense : bien récompenser (gain ajusté du risque, par exemple) est LE métier difficile de l'IA. Retiens : une IA ne devient jamais prudente par magie ; elle devient ce que tu récompenses."
+    },
+    {
+      "id": 10,
+      "points": 3,
+      "prompt": "Ta page affiche : prédiction +2 % (intervalle large), sentiment négatif, backtest moyen. La lecture la plus raisonnable ?",
+      "options": [
+        "La prédiction dit +2 % : j'achète tout, les autres outils dérangent",
+        "Les signaux se contredisent : prudence — petite position, ou on attend que la brume se lève",
+        "Le sentiment est le seul outil fiable : je vends tout",
+        "Le backtest garantit le résultat quelle que soit la conjoncture"
+      ],
+      "answer": 1,
+      "hint": "Trois amis te donnent des avis contradictoires sur le même film : fonce-tu acheter la place de cinéma, ou attends-tu d'y voir plus clair ?",
+      "explanation": "Les outils de l'IA sont des indicateurs, pas des oracles. Quand ils se contredisent, c'est l'information la plus précieuse : le marché est brouillon, l'incertitude est élevée — l'intervalle large le dit déjà. Le pro réagit en réduisant la taille de sa position ou en attendant, pas en choisissant arbitrairement l'outil qui lui plaît (A et C font ça, chacun à l'envers). D confond backtest et garantie. La règle : l'IA éclaire la décision, elle ne la remplace pas — le risque reste le tien."
+    },
+    {
+      "id": 11,
+      "points": 3,
+      "prompt": "Un « réseau de neurones profond », c'est en réalité…",
+      "options": [
+        "Un cerveau biologique miniature cultivé en laboratoire",
+        "Une chaîne de petites étapes de calcul très simples, empilées en couches, dont chacune apprend à transformer un peu mieux l'information",
+        "Plusieurs ordinateurs branchés en parallèle qui votent entre eux",
+        "Un programme de 3 règles écrit à la main par un expert"
+      ],
+      "answer": 1,
+      "hint": "Pense « chaîne de montage » : que fait chaque poste, et que produit la chaîne entière ?",
+      "explanation": "Chaque couche applique une transformation simple ; c'est l'EMPILEMENT qui devient puissant, comme une chaîne de montage où aucun poste ne comprend la voiture entière mais où l'ensemble transforme des tôles en automobile. Le mot « neurones » vient d'une vague inspiration du cerveau — ce n'est PAS un cerveau, juste des maths apprises (A tombe dans le panneau du marketing). Et plus profond n'est pas toujours meilleur : trop de couches pour trop peu de données, et bonjour le surapprentissage."
+    },
+    {
+      "id": 12,
+      "points": 3,
+      "prompt": "Avant d'utiliser le module IA comme un pro, la chose à retenir au-dessus de tout ?",
+      "options": [
+        "L'IA remplace le jugement humain : son verdict est le nôtre",
+        "Il suffit de suivre les flèches vertes et d'ignorer le reste",
+        "L'IA fournit des probabilités et des tendances ; la décision, la gestion du risque et la responsabilité restent les tiennes",
+        "Un bon backtest suffit à garantir la réussite d'une stratégie"
+      ],
+      "answer": 2,
+      "hint": "Quand le marché tourne mal et que tu dois t'expliquer, qui répond devant l'écran ?",
+      "explanation": "Toute la formation tient dans cette phrase : l'IA estime des probabilités — honnêtement, vite, sur de la masse — mais elle ne promet rien et n'assume rien. Suivre aveuglément les flèches vertes, c'est déléguer son jugement à un météorologue : la météo te dit s'il pleut, c'est toi qui choisis de sortir ou non, et c'est toi qui prends froid. A, B et D sont les trois pièges rencontrés en chemin (oracle, pilote automatique, garantie). Le pro écoute l'IA… et décide lui-même."
+    }
+  ]
+}

@@ -1,6 +1,5 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { guideEnabled, setGuideEnabled, subscribe } from "../../components/ai/coachStore.js";
 import "./ia.css";
 import "../../components/ai/ai-coach.css";
 
@@ -13,11 +12,9 @@ const TABS = [
 ];
 
 export default function IaLayout() {
-  // Guide débutant : coupe ou active les cartes d'aide et les pastilles « ? »
-  // du module IA (état mémorisé dans localStorage, partagé avec AiCoach).
-  const [guideOn, setGuideOn] = useState(guideEnabled());
-  useEffect(() => subscribe(() => setGuideOn(guideEnabled())), []);
-
+  // Le bouton « Guide » de la barre supérieure (AppShell) pilote désormais
+  // aussi le module IA : même préférence partagée (coachStore), un seul
+  // bouton pour toute la plateforme — plus de toggle spécifique ici.
   return (
     <section className="page ia-page">
       <div className="page-head">
@@ -29,15 +26,6 @@ export default function IaLayout() {
             trading automatisé — entraînés sur l'historique local du simulateur.
           </p>
         </div>
-        <button
-          type="button"
-          className="ia-guide-toggle"
-          aria-pressed={guideOn}
-          onClick={() => setGuideEnabled(!guideOn)}
-          title="Affiche ou masque les cartes d'aide et les pastilles « ? » du module IA"
-        >
-          Guide débutant : {guideOn ? "activé" : "désactivé"}
-        </button>
       </div>
       <nav className="ia-tabs" aria-label="Sections du module IA">
         {TABS.map((tab) => (

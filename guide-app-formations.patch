@@ -1,0 +1,1829 @@
+diff --git a/backend/alembic/versions/a1b2c3d4e5f6_add_formation_scores.py b/backend/alembic/versions/a1b2c3d4e5f6_add_formation_scores.py
+new file mode 100644
+index 0000000..041f8f8
+--- /dev/null
++++ b/backend/alembic/versions/a1b2c3d4e5f6_add_formation_scores.py
+@@ -0,0 +1,38 @@
++"""formations thematiques : table formation_scores (ia, actuariat)
++
++Revision ID: a1b2c3d4e5f6
++Revises: f5a6b7c8d9e0
++Create Date: 2026-12-21 10:00:00.000000
++
++"""
++from typing import Sequence, Union
++
++from alembic import op
++import sqlalchemy as sa
++
++
++# revision identifiers, used by Alembic.
++revision: str = 'a1b2c3d4e5f6'
++down_revision: Union[str, Sequence[str], None] = 'f5a6b7c8d9e0'
++branch_labels: Union[str, Sequence[str], None] = None
++depends_on: Union[str, Sequence[str], None] = None
++
++
++def upgrade() -> None:
++    """Meilleur score par utilisateur et par thème de formation (répétable)."""
++    op.create_table(
++        'formation_scores',
++        sa.Column('id', sa.Integer(), primary_key=True),
++        sa.Column('user_id', sa.Integer(), sa.ForeignKey('users.id'), nullable=False, index=True),
++        sa.Column('theme', sa.String(length=30), nullable=False),
++        sa.Column('best_score', sa.Integer(), nullable=False),
++        sa.Column('max_score', sa.Integer(), nullable=False),
++        sa.Column('attempts', sa.Integer(), nullable=False, server_default='1'),
++        sa.Column('last_done_at', sa.DateTime(), nullable=False, server_default=sa.func.now()),
++        sa.UniqueConstraint('user_id', 'theme', name='uq_formation_score_user_theme'),
++    )
++
++
++def downgrade() -> None:
++    """Drop thema scores table."""
++    op.drop_table('formation_scores')
+diff --git a/backend/app/api/formation.py b/backend/app/api/formation.py
+index af482f8..ef52aec 100644
+--- a/backend/app/api/formation.py
++++ b/backend/app/api/formation.py
+@@ -9,13 +9,85 @@ from sqlalchemy.orm import Session
+ 
+ from app.api.deps import get_current_user
+ from app.core.database import get_db
+-from app.models.models import Asset, CrisisRun, User, UserRole
++from app.models.models import Asset, CrisisRun, FormationScore, User, UserRole
+ from app.services import crisis as rooms
+-from app.services import placement, progression
++from app.services import formation_thematic, placement, progression
+ 
+ router = APIRouter(prefix="/formation", tags=["formation"])
+ 
+ 
++class ThematicSubmission(BaseModel):
++    # {id_question: index de l'option choisie}
++    answers: dict[int, int]
++
++
++@router.get("/themes")
++def list_thematic_formations(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
++    """Formations thématiques (IA, Actuariat) : métadonnées + progression de l'utilisateur."""
++    scores = {
++        s.theme: s
++        for s in db.scalars(
++            select(FormationScore).where(FormationScore.user_id == user.id)
++        ).all()
++    }
++    return [
++        {**t, "best_score": scores[t["theme"]].best_score if t["theme"] in scores else None,
++         "attempts": scores[t["theme"]].attempts if t["theme"] in scores else 0}
++        for t in formation_thematic.list_themes()
++    ]
++
++
++@router.get("/themes/{theme}/quiz")
++def get_thematic_quiz(theme: str, user: User = Depends(get_current_user)):
++    """Glossaire et questions d'une formation thématique (sans les réponses)."""
++    try:
++        return formation_thematic.public_quiz(theme)
++    except formation_thematic.ThemeError as exc:
++        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
++
++
++@router.post("/themes/{theme}/submit")
++def submit_thematic_formation(
++    theme: str,
++    body: ThematicSubmission,
++    user: User = Depends(get_current_user),
++    db: Session = Depends(get_db),
++):
++    """Note une tentative de formation thématique et enregistre le meilleur score.
++
++    Répétable : une nouvelle tentative met à jour best_score (si meilleur)
++    et attempts. Aucun impact sur le niveau du joueur.
++    """
++    try:
++        result = formation_thematic.grade(theme, body.answers)
++    except formation_thematic.ThemeError as exc:
++        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
++
++    score = db.scalars(
++        select(FormationScore).where(
++            FormationScore.user_id == user.id, FormationScore.theme == theme
++        )
++    ).first()
++    if score is None:
++        db.add(
++            FormationScore(
++                user_id=user.id,
++                theme=theme,
++                best_score=result["score"],
++                max_score=result["max_score"],
++                attempts=1,
++                last_done_at=datetime.utcnow(),
++            )
++        )
++    else:
++        score.attempts += 1
++        score.best_score = max(score.best_score, result["score"])
++        score.max_score = result["max_score"]
++        score.last_done_at = datetime.utcnow()
++    db.commit()
++    return result
++
++
+ class PlacementSubmission(BaseModel):
+     # {id_question: index de l'option choisie}
+     answers: dict[int, int]
+diff --git a/backend/app/data/formation_actuariat.json b/backend/app/data/formation_actuariat.json
+new file mode 100644
+index 0000000..1b4d2ac
+--- /dev/null
++++ b/backend/app/data/formation_actuariat.json
+@@ -0,0 +1,212 @@
++{
++  "story": "Comprendre l'actuariat tel qu'il est implémenté dans TradeLab : VaR et Expected Shortfall, simulations Monte Carlo, modèles stochastiques, obligations et optimisation de portefeuille.",
++  "minutes": 12,
++  "glossary": [
++    {
++      "term": "Actuariat",
++      "definition": "La discipline qui mesure et gère le risque financier avec des modèles mathématiques : probabilité de perte, capital de sécurité, prix d'un contrat, rendement d'un portefeuille."
++    },
++    {
++      "term": "VaR (Value at Risk)",
++      "definition": "La perte maximale attendue dans un scénario normal, avec une probabilité donnée : « la VaR 95 % sur 1 jour » est la perte dépassée seulement 5 jours sur 100. C'est un seuil, pas un plafond."
++    },
++    {
++      "term": "Expected Shortfall (ES)",
++      "definition": "La moyenne des pertes quand la VaR est dépassée, c'est-à-dire dans les 5 % pires jours. Elle complète la VaR en répondant à « à quel point c'est mauvais, quand c'est mauvais ? »"
++    },
++    {
++      "term": "Volatilité",
++      "definition": "L'amplitude des variations d'un actif, mesurée par l'écart-type des rendements. Annualisée (× √252 pour 252 jours de bourse), elle permet de comparer des actifs sur la même échelle de temps."
++    },
++    {
++      "term": "Simulation Monte Carlo",
++      "definition": "Tirer des milliers de futurs possibles au hasard (selon un modèle de hasard choisi) et résumer l'ensemble des scénarios : moyenne, quantiles, probabilité de perte. Utilisée pour la VaR et les trajectoires stochastiques."
++    },
++    {
++      "term": "Mouvement brownien géométrique (GBM)",
++      "definition": "Le modèle de base des cours de bourse : le rendement suit une tendance μ (dérive) avec un bruit σ (volatilité), et le prix ne peut pas devenir négatif. C'est le moteur du modèle « lognormal » de TradeLab."
++    },
++    {
++      "term": "Retour à la moyenne (mean reversion)",
++      "definition": "Propriété des modèles de taux (Vasicek, CIR) : le taux est attiré vers un niveau long terme b, avec une force a. Plus il s'en écarte, plus il est ramené — comme un ressort."
++    },
++    {
++      "term": "Duration et convexité",
++      "definition": "Deux mesures de sensibilité d'une obligation : la duration donne la variation de prix pour 1 % de variation de rendement ; la convexité corrige l'approximation pour les grands mouvements. La DV01 exprime la sensibilité par point de base."
++    },
++    {
++      "term": "Frontière efficiente (Markowitz)",
++      "definition": "L'ensemble des portefeuilles offrant le meilleur rendement espéré pour chaque niveau de risque. Choisir un portefeuille « Sharpe maximal » maximise le rendement par unité de risque."
++    },
++    {
++      "term": "Capital économique",
++      "definition": "La somme à détenir pour absorber les pertes extrêmes. Sur TradeLab : Capital = VaR 99,5 % à un an − perte moyenne attendue, dans l'esprit de la réglementation Solvabilité II."
++    },
++    {
++      "term": "Modèle collectif de pertes",
++      "definition": "S = X₁ + … + X_N où N est le nombre de sinistres (fréquence : Poisson…) et X leur coût (sévérité : lognormale, Pareto…). C'est le cœur du module « Modèles de pertes »."
++    },
++    {
++      "term": "Test de Kupiec",
++      "definition": "Un test statistique qui vérifie si une VaR est bien calibrée : compare le nombre d'exceptions observées (jours où la perte a dépassé la VaR) au nombre attendu. Si la p-valeur < 5 %, le modèle est rejeté."
++    }
++  ],
++  "questions": [
++    {
++      "id": 1,
++      "points": 1,
++      "prompt": "« VaR 95 %, 1 jour » signifie que…",
++      "options": [
++        "La perte ne peut jamais dépasser ce montant",
++        "Sur 100 jours, environ 95 auront une perte inférieure à ce seuil ; 5 jours peuvent faire pire",
++        "Le portefeuille gagne 95 % du temps",
++        "La banque conserve 95 % du capital"
++      ],
++      "answer": 1,
++      "explanation": "La VaR est un quantile de la distribution des pertes : elle borne la perte dans 95 % des cas — mais dit justement que 5 jours sur 100, on peut dépasser. Ce n'est pas un plafond."
++    },
++    {
++      "id": 2,
++      "points": 2,
++      "prompt": "Pourquoi compléter la VaR avec l'Expected Shortfall ?",
++      "options": [
++        "Parce que la VaR ne dit rien de l'ampleur des pertes au-delà d'elle",
++        "Pour calculer plus vite",
++        "Parce que l'ES est toujours plus petit que la VaR",
++        "Pour remplacer la volatilité"
++      ],
++      "answer": 0,
++      "explanation": "La VaR répond « jusqu'où ? » ; l'ES répond « en moyenne, combien quand ça dépasse ? ». Les deux ensemble décrivent le risque de queue : fréquence et sévérité des extrêmes."
++    },
++    {
++      "id": 3,
++      "points": 1,
++      "prompt": "Les trois méthodes de VaR proposées dans Risk Analytics sont…",
++      "options": [
++        "Historique, paramétrique (loi normale), Monte Carlo",
++        "Matricielle, linéaire, quadratique",
++        "Daily, weekly, monthly",
++        "Française, anglaise, américaine"
++      ],
++      "answer": 0,
++      "explanation": "Historique = on réutilise les rendements passés ; paramétrique = on suppose une loi normale ; Monte Carlo = on simule des scénarios aléatoires. Les comparer (backtesting de Kupiec) montre laquelle colle le mieux à la réalité."
++    },
++    {
++      "id": 4,
++      "points": 2,
++      "prompt": "Que fait une simulation Monte Carlo ?",
++      "options": [
++        "Elle rejoue exactement l'historique passé",
++        "Elle tire au hasard des milliers de scénarios futurs selon un modèle de hasard, puis résume les résultats",
++        "Elle calcule la moyenne des cours de clôture",
++        "Elle prédit le cours de demain avec certitude"
++      ],
++      "answer": 1,
++      "explanation": "Monte Carlo ne prédit pas UN futur : il en génère des milliers de plausibles (trajectoires), puis on lit la distribution finale — moyenne, quantiles 5/50/95, probabilité de perte."
++    },
++    {
++      "id": 5,
++      "points": 2,
++      "prompt": "Dans le modèle de Vasicek, dr = a(b − r)dt + σdW, le paramètre « a » contrôle…",
++      "options": [
++        "La volatilité du taux",
++        "La force du retour à la moyenne : plus a est grand, plus le taux est vite ramené vers b",
++        "Le niveau long terme du taux",
++        "La durée de l'obligation"
++      ],
++      "answer": 1,
++      "explanation": "b est le niveau d'ancrage long terme, σ la volatilité, et a la vitesse du « ressort » : à chaque pas, le taux est tiré vers b avec une force proportionnelle à l'écart (b − r)."
++    },
++    {
++      "id": 6,
++      "points": 2,
++      "prompt": "Un modèle de taux peut-il produire des taux négatifs ?",
++      "options": [
++        "Jamais, c'est interdit",
++        "Vasicek oui (le bruit σdW peut franchir 0) ; CIR non, si la condition de Feller 2ab ≥ σ² est respectée",
++        "Seulement le GBM",
++        "Aucun modèle de TradeLab ne le permet"
++      ],
++      "answer": 1,
++      "explanation": "Vasicek est gaussien : ses trajectoires peuvent passer sous 0. CIR corrige ce défaut (racine carrée) sous condition de Feller. La page Stochastique affiche d'ailleurs la probabilité P(r < 0)."
++    },
++    {
++      "id": 7,
++      "points": 1,
++      "prompt": "La duration d'une obligation mesure…",
++      "options": [
++        "Sa maturité en années",
++        "Sa sensibilité : la variation de prix (en %) pour 1 % de variation de rendement",
++        "Son coupon annuel",
++        "Sa probabilité de défaut"
++      ],
++      "answer": 1,
++      "explanation": "La duration (de Macaulay, ou modifiée pour la sensibilité) résume le délai moyen pondéré des flux — et donc le risque de taux : plus elle est longue, plus le prix bouge quand le rendement change."
++    },
++    {
++      "id": 8,
++      "points": 2,
++      "prompt": "Les taux montent de 1 %. Quelle obligation perd le plus ?",
++      "options": [
++        "Celle avec la duration la plus longue",
++        "Celle avec le coupon le plus élevé",
++        "Celle avec la duration la plus courte",
++        "Aucune : les obligations sont sans risque"
++      ],
++      "answer": 0,
++      "explanation": "ΔP/P ≈ −D × Δy : la perte est proportionnelle à la duration. Une obligation longue (duration élevée) souffre plus qu'une courte quand les taux montent — et réciproquement quand ils baissent."
++    },
++    {
++      "id": 9,
++      "points": 1,
++      "prompt": "Sur la frontière efficiente de Markowitz, le portefeuille « Sharpe maximal » est celui qui…",
++      "options": [
++        "A le plus haut rendement espéré, quel que soit le risque",
++        "Maximise le rendement par unité de risque (rendement excédentaire / volatilité)",
++        "Ne contient qu'un seul actif",
++        "A la plus petite corrélation"
++      ],
++      "answer": 1,
++      "explanation": "Le ratio de Sharpe = (rendement − taux sans risque) / volatilité. Le portefeuille qui le maximise offre la meilleure compensation du risque pris ; TradeLab propose même un rééquilibrage indicatif vers ce point."
++    },
++    {
++      "id": 10,
++      "points": 2,
++      "prompt": "Modèle collectif de pertes : S = X₁ + … + X_N. Que représentent N et X ?",
++      "options": [
++        "N = nombre d'actifs, X = leurs cours",
++        "N = nombre de sinistres (fréquence), X = coût de chaque sinistre (sévérité)",
++        "N = nombre de jours, X = rendements quotidiens",
++        "N = les taux, X = les durations"
++      ],
++      "answer": 1,
++      "explanation": "La perte agrégée est la somme d'un nombre aléatoire de sinistres : on ajuste une loi de fréquence (Poisson, binomiale négative) et une loi de sévérité (lognormale, Pareto…) sur les données."
++    },
++    {
++      "id": 11,
++      "points": 2,
++      "prompt": "« Capital économique = VaR 99,5 % − E[S] » : à quoi sert ce calcul ?",
++      "options": [
++        "À connaître le gain espéré",
++        "À dimensionner la réserve qui absorbe les pertes extrêmes au-delà de la perte moyenne, dans l'esprit Solvabilité II",
++        "À calculer l'impôt",
++        "À compter les sinistres"
++      ],
++      "answer": 1,
++      "explanation": "La perte moyenne E[S] est un coût d'exploitation ; le capital économique couvre l'ÉCART jusqu'à la perte extrême (VaR 99,5 % à un an). C'est le coussin réglementaire de solvabilité."
++    },
++    {
++      "id": 12,
++      "points": 1,
++      "prompt": "Le backtesting de la VaR (test de Kupiec) sur TradeLab conclut « modèle rejeté au seuil de 5 % ». Cela signifie…",
++      "options": [
++        "La VaR est excellente",
++        "Le nombre de dépassements observés est trop différent de ce que la VaR annonce : elle est mal calibrée",
++        "Il faut supprimer le portefeuille",
++        "Le test a planté"
++      ],
++      "answer": 1,
++      "explanation": "On compte les jours où la perte a dépassé la VaR (« exceptions ») et on teste si ce compte est compatible avec la probabilité annoncée. Trop d'exceptions = la VaR sous-estime le risque."
++    }
++  ]
++}
+diff --git a/backend/app/data/formation_ia.json b/backend/app/data/formation_ia.json
+new file mode 100644
+index 0000000..d60d223
+--- /dev/null
++++ b/backend/app/data/formation_ia.json
+@@ -0,0 +1,204 @@
++{
++  "story": "Comprendre et utiliser le module IA & Prédictions de TradeLab : prédiction de cours, analyse de sentiment, agent de trading et backtest — sans mathématiques lourdes.",
++  "minutes": 10,
++  "glossary": [
++    {
++      "term": "Machine Learning (apprentissage automatique)",
++      "definition": "Une méthode où le programme apprend des régularités à partir d'exemples (des données historiques) au lieu de suivre des règles écrites à la main. Sur TradeLab, le modèle apprend sur l'historique des cours de la plateforme."
++    },
++    {
++      "term": "RandomForest (forêt aléatoire)",
++      "definition": "Un modèle qui combine des centaines d'« arbres de décision » entraînés chacun sur un échantillon des données, puis fait la moyenne de leurs avis. C'est le modèle utilisé par la prédiction de cours de TradeLab."
++    },
++    {
++      "term": "Feature (variable explicative)",
++      "definition": "Une information donnée en entrée au modèle : rendement des 5 derniers jours, RSI, distance au prix moyen… La page « Prédiction de cours » montre l'importance de chaque feature."
++    },
++    {
++      "term": "Horizon J+5",
++      "definition": "La fenêtre de temps que le modèle prédit : ici, le rendement attendu sur les 5 prochains jours de bourse. Un horizon court est plus fiable qu'un horizon long, mais reste incertain."
++    },
++    {
++      "term": "Intervalle de confiance (10-90 %)",
++      "definition": "La fourchette dans laquelle le modèle situe sa prédiction : 80 % de ses arbres estiment un rendement entre la borne basse et la borne haute. Plus l'intervalle est large, plus le modèle est incertain."
++    },
++    {
++      "term": "Analyse de sentiment",
++      "definition": "Mesurer si des textes (titres d'actualité, commentaires) sont positifs ou négatifs pour un actif. TradeLab donne un score entre -1 (très négatif) et +1 (très positif) par titre, puis une moyenne par actif."
++    },
++    {
++      "term": "VADER",
++      "definition": "Le moteur de sentiment utilisé pour l'anglais : un dictionnaire de mots notés positifs/négatifs, rapide et sans téléchargement. Pour le français, TradeLab utilise un lexique financier maison qui gère négations et intensifiants."
++    },
++    {
++      "term": "Agent de trading",
++      "definition": "Le programme qui combine trois signaux — prédiction IA (50 %), indicateurs techniques (30 %), sentiment (20 %) — en un score composite, puis décide BUY, SELL ou HOLD selon un seuil (±0,15)."
++    },
++    {
++      "term": "Backtest",
++      "definition": "Rejouer une stratégie sur le passé pour mesurer ce qu'elle aurait donné. ATTENTION : un backtest où le modèle a déjà « vu » les jours testés est optimiste — TradeLab utilise un découpage train/test pour rester honnête."
++    },
++    {
++      "term": "Overfitting (surapprentissage)",
++      "definition": "Quand un modèle apprend « par cœur » le bruit du passé : excellent sur ses données d'entraînement, mauvais en prédiction réelle. C'est pourquoi un score de backtest trop beau doit te rendre méfiant."
++    }
++  ],
++  "questions": [
++    {
++      "id": 1,
++      "points": 1,
++      "prompt": "Que fait le module « Prédiction de cours » de TradeLab ?",
++      "options": [
++        "Il garantit le cours exact d'un actif dans 5 jours",
++        "Il estime un rendement probable à J+5 avec un intervalle de confiance, à partir de l'historique des cours",
++        "Il calcule le bilan comptable des entreprises",
++        "Il achète et vend automatiquement sans prévenir"
++      ],
++      "answer": 1,
++      "explanation": "Le RandomForest apprend sur l'historique et renvoie un rendement prédit pour les 5 prochains jours, avec des bornes de confiance. Rien n'est garanti — c'est une estimation probabiliste."
++    },
++    {
++      "id": 2,
++      "points": 1,
++      "prompt": "À quoi sert le graphique « Importance des features » ?",
++      "options": [
++        "À classer les actifs les plus rentables du marché",
++        "À montrer quelles variables (RSI, volatilité, rendements passés…) pèsent le plus dans la décision du modèle",
++        "À compter le nombre d'arbres de la forêt",
++        "À suivre l'évolution du portefeuille"
++      ],
++      "answer": 1,
++      "explanation": "Chaque barre mesure la contribution d'une feature à la réduction d'impureté des arbres (somme = 100 %). C'est la « transparence » du modèle : on voit ce qui influence ses prédictions."
++    },
++    {
++      "id": 3,
++      "points": 1,
++      "prompt": "Sur la page Prédiction, la « confiance du modèle » (ex. 65 %) reflète…",
++      "options": [
++        "La probabilité que le cours monte",
++        "La taille de l'échantillon d'entraînement",
++        "L'accord entre les arbres de la forêt : 100 % = tous les arbres donnent la même direction",
++        "Le niveau du trader"
++      ],
++      "answer": 2,
++      "explanation": "La confiance est la proportion d'arbres qui prédisent la même direction (hausse ou baisse). 65 % signifie que 65 % des 200 arbres votent dans le même sens — un consensus, pas une certitude."
++    },
++    {
++      "id": 4,
++      "points": 2,
++      "prompt": "Le score de sentiment d'un titre vaut +0,72. Comment l'interpréter ?",
++      "options": [
++        "Le cours va monter de 72 %",
++        "Le titre est très négatif",
++        "Le texte du titre est très positif pour l'actif (proche du maximum +1)",
++        "72 % des traders achètent cet actif"
++      ],
++      "answer": 2,
++      "explanation": "Le score va de -1 à +1 et mesure le ton du TEXTE, pas le cours. +0,72 = vocabulaire très positif. Le sentiment peut informer une décision, mais ne garantit aucun mouvement de prix."
++    },
++    {
++      "id": 5,
++      "points": 2,
++      "prompt": "Pourquoi TradeLab filtre les titres d'actualité avant d'agréger le sentiment ?",
++      "options": [
++        "Pour accélérer l'affichage",
++        "Parce qu'un flux RSS contient des news sans rapport avec l'entreprise, qui pollueraient le score",
++        "Parce que les titres négatifs sont interdits",
++        "Pour économiser la mémoire"
++      ],
++      "answer": 1,
++      "explanation": "Un flux RSS de finance contient des actualités génériques. Sans filtre par alias (ticker + nom de l'entreprise), une news hors sujet ferait bouger le score d'un actif qui n'en parle même pas."
++    },
++    {
++      "id": 6,
++      "points": 1,
++      "prompt": "Quel moteur de sentiment TradeLab utilise-t-il pour un titre en français ?",
++      "options": [
++        "VADER, le même qu'en anglais",
++        "Un lexique financier français maison, avec gestion de la négation et des accents",
++        "Aucun : le français n'est pas analysé",
++        "Un modèle de 420 Mo téléchargé au premier usage"
++      ],
++      "answer": 1,
++      "explanation": "VADER ne connaît que l'anglais. Pour le français, un lexique financier maison gère « ne…pas », « très », « bénéfices »/« benefices »… L'évolution prévue (FinBERT) reste optionnelle."
++    },
++    {
++      "id": 7,
++      "points": 2,
++      "prompt": "L'agent de trading affiche « HOLD » avec un score composite de 0,05. Que s'est-il passé ?",
++      "options": [
++        "L'agent est en panne",
++        "Le score est sous le seuil de décision (±0,15) : les signaux ne sont pas assez nets pour acheter ou vendre",
++        "Le portefeuille est vide",
++        "Le modèle doit être réentraîné"
++      ],
++      "answer": 1,
++      "explanation": "Le score composite agrège prédiction (50 %), technique (30 %) et sentiment (20 %). Entre -0,15 et +0,15, la meilleure action est souvent de ne rien faire : HOLD."
++    },
++    {
++      "id": 8,
++      "points": 1,
++      "prompt": "Dans les « Signaux combinés » de l'agent, le sentiment pèse…",
++      "options": [
++        "50 % du score composite",
++        "30 % du score composite",
++        "20 % du score composite",
++        "100 % de la décision"
++      ],
++      "answer": 2,
++      "explanation": "La pondération est : prédiction IA 50 %, technique 30 %, sentiment 20 %. Le tableau « Signaux combinés » détaille la contribution de chaque ligne au total."
++    },
++    {
++      "id": 9,
++      "points": 2,
++      "prompt": "Un camarade montre un backtest avec 95 % de réussite et +400 % de rendement cumulé. Quelle est la réaction la plus avisée ?",
++      "options": [
++        "« Incroyable, utilisons cette stratégie en vrai ! »",
++        "« Les chiffres sont probablement biaisés : vérifie que le modèle n'a pas été entraîné sur les jours testés »",
++        "« Il faut ajouter plus d'arbres au modèle »",
++        "« Le marché était probablement très haussier, rien à vérifier »"
++      ],
++      "answer": 1,
++      "explanation": "Des résultats parfaits en backtest cachent presque toujours une fuite de données (le modèle a « vu » le futur testé). TradeLab sépare entraînement et test, ce qui donne des chiffres plus modestes mais honnêtes."
++    },
++    {
++      "id": 10,
++      "points": 2,
++      "prompt": "Qu'est-ce que l'overfitting (surapprentissage) ?",
++      "options": [
++        "Le modèle apprend le bruit du passé « par cœur » : très bon en backtest, mauvais en réel",
++        "Le modèle plante sur les nouveaux actifs",
++        "Le modèle est trop lent pour être utilisable",
++        "Le modèle oublie ses données d'entraînement"
++      ],
++      "answer": 0,
++      "explanation": "Un modèle surajusté reproduit le passé (y compris ses accidents uniques) au lieu d'en extraire des régularités. Une performance d'entraînement très supérieure à la performance en test est le signal classique."
++    },
++    {
++      "id": 11,
++      "points": 1,
++      "prompt": "Sur la page Backtest, à quoi sert la ligne jaune du graphique « Rendement prédit vs réel » ?",
++      "options": [
++        "Elle montre le rendement réel du marché",
++        "Elle montre le rendement PRÉDIT par le modèle, à comparer aux barres vertes/rouges du réel",
++        "Elle trace la moyenne du portefeuille",
++        "Elle indique le seuil BUY/SELL"
++      ],
++      "answer": 1,
++      "explanation": "Le graphique superpose les barres du réel (vert = hausse, rouge = baisse) et la ligne du prédit. Un bon modèle suit la DIRECTION des barres. Le taux de réussite compte les signaux directionnels corrects."
++    },
++    {
++      "id": 12,
++      "points": 1,
++      "prompt": "Que signifie « la corrélation entre le sentiment et le marché » sur la page Sentiment ?",
++      "options": [
++        "Que le sentiment cause les mouvements de prix",
++        "Que le modèle de sentiment est parfait",
++        "Que le sentiment et les cours ont bougé ensemble sur quelques jours observés — pas une preuve de cause à effet",
++        "Que les actualités sont fausses"
++      ],
++      "answer": 2,
++      "explanation": "La corrélation concomitante dit que deux séries bougent ensemble, sans indiquer qui cause quoi. TradeLab l'affiche à titre indicatif, avec prudence volontaire."
++    }
++  ]
++}
+diff --git a/backend/app/models/models.py b/backend/app/models/models.py
+index c577119..c7a8645 100644
+--- a/backend/app/models/models.py
++++ b/backend/app/models/models.py
+@@ -477,4 +477,28 @@ class FinancialStatement(Base):
+     shares_outstanding: Mapped[int] = mapped_column(BigInteger)          # nombre d'actions
+     dividend_per_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
+ 
+-    asset: Mapped["Asset"] = relationship()
+\ No newline at end of file
++    asset: Mapped["Asset"] = relationship()
++
++
++# ---------- Formation : scores des formations thématiques (IA, Actuariat) ----------
++class FormationScore(Base):
++    """Meilleure tentative d'un utilisateur à une formation thématique.
++
++    Contrairement au QCM de placement (une seule passation, fixe le niveau),
++    les formations thématiques sont répétables : on ne conserve que le
++    meilleur score et le nombre de tentatives, pour l'affichage dans la
++    liste des formations.
++    """
++
++    __tablename__ = "formation_scores"
++    __table_args__ = (UniqueConstraint("user_id", "theme", name="uq_formation_score_user_theme"),)
++
++    id: Mapped[int] = mapped_column(primary_key=True)
++    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
++    theme: Mapped[str] = mapped_column(String(30))          # "ia" | "actuariat"
++    best_score: Mapped[int] = mapped_column(Integer)        # meilleure note obtenue
++    max_score: Mapped[int] = mapped_column(Integer)         # note maximale possible du thème
++    attempts: Mapped[int] = mapped_column(Integer, default=1)  # nombre de tentatives
++    last_done_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
++
++    user: Mapped["User"] = relationship()
+\ No newline at end of file
+diff --git a/backend/app/services/formation_thematic.py b/backend/app/services/formation_thematic.py
+new file mode 100644
+index 0000000..3e15657
+--- /dev/null
++++ b/backend/app/services/formation_thematic.py
+@@ -0,0 +1,99 @@
++"""Formations thématiques : IA et Actuariat.
++
++Même esprit que le QCM de placement (`services/placement.py`) mais :
++- répétables : on peut repasser une formation autant de fois qu'on veut ;
++- purement pédagogiques : aucun impact sur le niveau du joueur ;
++- chaque thème (ia, actuariat) a son propre fichier JSON : glossaire de
++  définitions + questions à choix multiples avec explications ;
++- les bonnes réponses ne quittent jamais le serveur (public_quiz les retire).
++
++Les scores sont enregistrés dans `formation_scores` pour afficher la
++meilleure tentative dans la liste des formations.
++"""
++import json
++from pathlib import Path
++
++DATA_DIR = Path(__file__).resolve().parent.parent / "data"
++THEMES: dict[str, str] = {"ia": "Formation IA", "actuariat": "Formation Actuariat"}
++
++
++class ThemeError(Exception):
++    """Thème inconnu (message affichable)."""
++
++
++def _quiz_path(theme: str) -> Path:
++    if theme not in THEMES:
++        raise ThemeError("Thème de formation inconnu")
++    return DATA_DIR / f"formation_{theme}.json"
++
++
++def load_quiz(theme: str) -> dict:
++    with open(_quiz_path(theme), encoding="utf-8") as f:
++        return json.load(f)
++
++
++def public_quiz(theme: str) -> dict:
++    """Glossaire + questions du thème, sans les réponses ni les explications."""
++    quiz = load_quiz(theme)
++    questions = [
++        {"id": q["id"], "points": q["points"], "prompt": q["prompt"], "options": q["options"]}
++        for q in quiz["questions"]
++    ]
++    return {
++        "theme": theme,
++        "title": THEMES[theme],
++        "glossary": quiz["glossary"],
++        "questions": questions,
++        "max_score": sum(q["points"] for q in quiz["questions"]),
++    }
++
++
++def list_themes() -> list[dict]:
++    """Métadonnées des formations thématiques, pour la liste sur /formation."""
++    out = []
++    for theme in THEMES:
++        quiz = load_quiz(theme)
++        out.append(
++            {
++                "theme": theme,
++                "title": THEMES[theme],
++                "story": quiz["story"],
++                "terms": len(quiz["glossary"]),
++                "questions": len(quiz["questions"]),
++                "max_score": sum(q["points"] for q in quiz["questions"]),
++                "minutes": quiz["minutes"],
++            }
++        )
++    return out
++
++
++def grade(theme: str, answers: dict[int, int]) -> dict:
++    """Note les réponses {id_question: index_choisi}. Question sans réponse = 0 point."""
++    quiz = load_quiz(theme)
++    score = 0
++    correct = 0
++    details = []
++    for q in quiz["questions"]:
++        chosen = answers.get(q["id"])
++        ok = chosen == q["answer"]
++        if ok:
++            score += q["points"]
++            correct += 1
++        details.append(
++            {
++                "id": q["id"],
++                "correct": ok,
++                "chosen": chosen,
++                "answer": q["answer"],
++                "explanation": q["explanation"],
++            }
++        )
++    max_score = sum(q["points"] for q in quiz["questions"])
++    return {
++        "theme": theme,
++        "score": score,
++        "max_score": max_score,
++        "correct": correct,
++        "total": len(quiz["questions"]),
++        "details": details,
++    }
+diff --git a/backend/tests/test_formation_thematic.py b/backend/tests/test_formation_thematic.py
+new file mode 100644
+index 0000000..e73adf6
+--- /dev/null
++++ b/backend/tests/test_formation_thematic.py
+@@ -0,0 +1,83 @@
++"""Formations thématiques (IA / Actuariat) : contenus, notation et persistance des scores."""
++from datetime import datetime
++
++import pytest
++
++from app.models.models import FormationScore, User
++from app.services import formation_thematic
++
++
++def test_deux_themes_disponibles():
++    themes = formation_thematic.list_themes()
++    assert [t["theme"] for t in themes] == ["ia", "actuariat"]
++    assert all(t["questions"] == 12 and t["terms"] >= 10 for t in themes)
++
++
++def test_le_client_ne_recoit_pas_les_reponses():
++    for theme in formation_thematic.THEMES:
++        pub = formation_thematic.public_quiz(theme)
++        assert "answer" not in str(pub)
++        for q in pub["questions"]:
++            assert "answer" not in q and "explanation" not in q
++
++
++def test_theme_inconnu_leve_erreur():
++    with pytest.raises(formation_thematic.ThemeError):
++        formation_thematic.load_quiz("astronomie")
++
++
++def test_notation_tout_juste():
++    for theme in formation_thematic.THEMES:
++        quiz = formation_thematic.load_quiz(theme)
++        answers = {q["id"]: q["answer"] for q in quiz["questions"]}
++        r = formation_thematic.grade(theme, answers)
++        assert r["score"] == r["max_score"] > 0
++        assert r["correct"] == r["total"] == 12
++        assert all(d["correct"] for d in r["details"])
++
++
++def test_notation_aucune_reponse():
++    r = formation_thematic.grade("ia", {})
++    assert r["score"] == 0 and r["correct"] == 0
++    assert all(not d["correct"] and d["chosen"] is None for d in r["details"])
++
++
++def test_notation_mauvaise_reponse():
++    quiz = formation_thematic.load_quiz("ia")
++    q0 = quiz["questions"][0]
++    wrong = (q0["answer"] + 1) % len(q0["options"])
++    r = formation_thematic.grade("ia", {q0["id"]: wrong})
++    assert r["score"] == 0 and r["correct"] == 0
++    assert r["details"][0]["explanation"]  # l'explication pédagogique est renvoyée
++
++
++def test_persistance_meilleur_score(db):
++    """Deux tentatives : on garde le meilleur score, on incrémente les essais."""
++    user = User(email="a@b.co", username="a", hashed_password="x")
++    db.add(user)
++    db.commit()
++
++    quiz = formation_thematic.load_quiz("ia")
++    all_right = {q["id"]: q["answer"] for q in quiz["questions"]}
++    half = {q["id"]: q["answer"] for q in quiz["questions"][:6]}
++
++    # 1re tentative : 6 bonnes réponses
++    r1 = formation_thematic.grade("ia", half)
++    db.add(
++        FormationScore(
++            user_id=user.id, theme="ia",
++            best_score=r1["score"], max_score=r1["max_score"],
++            attempts=1, last_done_at=datetime.utcnow(),
++        )
++    )
++    db.commit()
++
++    # 2e tentative (meilleure) : simule la logique de l'endpoint
++    r2 = formation_thematic.grade("ia", all_right)
++    score = db.query(FormationScore).filter_by(user_id=user.id, theme="ia").one()
++    score.attempts += 1
++    score.best_score = max(score.best_score, r2["score"])
++    db.commit()
++
++    assert score.attempts == 2
++    assert score.best_score == r2["score"] == r2["max_score"]
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index 65c29df..e597b83 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -29,6 +29,7 @@ import MultiplayerRoomPage from "./pages/MultiplayerRoomPage.jsx";
+ import StrategyRoomsPage from "./pages/StrategyRoomsPage.jsx";
+ import StrategyRunPage from "./pages/StrategyRunPage.jsx";
+ import RoomsPage from "./pages/RoomsPage.jsx";
++import ThematicFormationPage from "./pages/ThematicFormationPage.jsx";
+ import PlacementPage from "./pages/PlacementPage.jsx";
+ import DashboardPage from "./pages/DashboardPage.jsx";
+ import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
+@@ -127,6 +128,7 @@ export default function App() {
+         </Route>
+         <Route path="/formation" element={<RoomsPage />} />
+         <Route path="/formation/salle/:runId" element={<RoomPage />} />
++        <Route path="/formation/theme/:theme" element={<ThematicFormationPage />} />
+         <Route path="/salles-de-jeu" element={<ArcadePage />} />
+         <Route path="/salles-de-jeu/strategie" element={<StrategyRoomsPage />} />
+         <Route path="/salles-de-jeu/strategie/:runId" element={<StrategyRunPage />} />
+diff --git a/frontend/src/components/AppShell.jsx b/frontend/src/components/AppShell.jsx
+index 9fc0690..0aaad7f 100644
+--- a/frontend/src/components/AppShell.jsx
++++ b/frontend/src/components/AppShell.jsx
+@@ -1,9 +1,13 @@
+ import { useEffect, useState } from "react";
+-import { NavLink, Outlet, useNavigate, useSearchParams } from "react-router-dom";
++import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+ import { useAuth } from "../context/AuthContext.jsx";
+ import GuideTour from "./GuideTour.jsx";
+ import NewsFeed from "./NewsFeed.jsx";
+ import useTheme from "../hooks/useTheme.js";
++import AppCoach from "./ai/AppCoach.jsx";
++import { coachContentFor } from "./ai/appCoachContent.js";
++import { guideEnabled, setGuideEnabled, subscribe } from "./ai/coachStore.js";
++import "./ai/ai-coach.css";
+ 
+ const NAV = [
+   {
+@@ -190,11 +194,20 @@ function useMarketStatus() {
+ export default function AppShell() {
+   const { user, logout } = useAuth();
+   const navigate = useNavigate();
++  const location = useLocation();
+   const [params] = useSearchParams();
+   const [query, setQuery] = useState(params.get("q") || "");
+   const [menu, setMenu] = useState(null);
+   const { theme, basculer } = useTheme();
+   const market = useMarketStatus();
++  // Guide débutant : même préférence que le module IA (localStorage partagé),
++  // donc un seul réglage pour toute la plateforme.
++  const [guideOn, setGuideOn] = useState(guideEnabled());
++  useEffect(() => subscribe(() => setGuideOn(guideEnabled())), []);
++  // Le module IA a déjà son propre toggle dans son en-tête : on masque le nôtre
++  // sur /ia/** pour éviter deux boutons identiques à l'écran.
++  const onIaModule = location.pathname === "/ia" || location.pathname.startsWith("/ia/");
++  const coach = onIaModule ? null : coachContentFor(location.pathname);
+ 
+   useEffect(() => {
+     setQuery(params.get("q") || "");
+@@ -285,6 +298,17 @@ export default function AppShell() {
+ 
+           <div className="top-actions">
+             <span className="index-pill">TUNINDEX +0,82 %</span>
++            {!onIaModule && (
++              <button
++                type="button"
++                className="ia-guide-toggle app-guide-toggle"
++                aria-pressed={guideOn}
++                onClick={() => setGuideEnabled(!guideOn)}
++                title="Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme"
++              >
++                Guide : {guideOn ? "on" : "off"}
++              </button>
++            )}
+             <button
+               type="button"
+               className="icon-btn"
+@@ -349,6 +373,18 @@ export default function AppShell() {
+       </div>
+       {/* Fil d'actualités en direct : pop-ups + panneau, visible sur toutes les pages. */}
+       <NewsFeed />
++      {/* Guide débutant : carte d'aide contextuelle, pilotée par la page courante
++          (contenu, définitions et accent changent automatiquement). */}
++      {coach && guideOn && (
++        <AppCoach
++          page={coach.page}
++          title={coach.title}
++          accent={coach.accent}
++          points={coach.points}
++          defs={coach.defs}
++          fact={coach.fact}
++        />
++      )}
+     </div>
+   );
+ }
+diff --git a/frontend/src/components/ai/AiCoach.jsx b/frontend/src/components/ai/AiCoach.jsx
+index 3893e4c..c185d50 100644
+--- a/frontend/src/components/ai/AiCoach.jsx
++++ b/frontend/src/components/ai/AiCoach.jsx
+@@ -12,7 +12,9 @@ import "./ai-coach.css";
+    - se déplace par sa barre de titre, se redimensionne par le coin bas-droit ;
+    - fermée, elle devient une pastille « ? » cliquable (rien ne disparaît) ;
+    - position, taille et état ouverts/fermé sont mémorisés par page ;
+-   - le toggle « Guide débutant » de l'en-tête du module coupe tout.
++   - le toggle « Guide débutant » de l'en-tête du module IA coupe tout.
++   - `defs` (optionnel) : cartes de définitions de mots, pour le guide de
++     toute l'application (mêmes cartes que la Formation).
+    Aide autonome : aucune dépendance hors du module IA. */
+ 
+ const MIN_W = 260;
+@@ -28,7 +30,7 @@ const BULB = (
+   </svg>
+ );
+ 
+-export default function AiCoach({ page, title, accent = "cyan", points, fact }) {
++export default function AiCoach({ page, title, accent = "cyan", points, defs, fact }) {
+   const [enabled, setEnabled] = useState(guideEnabled());
+   const [state, setState] = useState(() => ({
+     open: true,
+@@ -171,6 +173,17 @@ export default function AiCoach({ page, title, accent = "cyan", points, fact })
+             </li>
+           ))}
+         </ul>
++        {defs && defs.length > 0 && (
++          <div className="ai-coach-defs">
++            <p className="ai-coach-defs-title">Les mots de la page</p>
++            {defs.map((d, i) => (
++              <article key={i} className="ai-coach-def">
++                <h4>{d[0]}</h4>
++                <p>{d[1]}</p>
++              </article>
++            ))}
++          </div>
++        )}
+         {fact && (
+           <p className="ai-coach-fact">
+             <span>Le savais-tu ?</span> {fact}
+diff --git a/frontend/src/components/ai/AppCoach.jsx b/frontend/src/components/ai/AppCoach.jsx
+new file mode 100644
+index 0000000..9e408ec
+--- /dev/null
++++ b/frontend/src/components/ai/AppCoach.jsx
+@@ -0,0 +1,26 @@
++import AiCoach from "./AiCoach.jsx";
++
++/* Guide débutant pour TOUTE l'application : la même carte que le module IA
++   (déplaçable par la barre de titre, redimensionnable par le coin bas-droit,
++   repliable en pastille « ? », état mémorisé par page).
++
++   Deux différences avec AiCoach :
++   - les clés de mémorisation sont préfixées « app- » : la position choisie
++     sur la page Trading n'écrase pas celle d'une page du module IA ;
++   - le prop `defs` alimente les cartes « Les mots de la page » — les
++     définitions des termes techniques affichés sur la page courante.
++
++   Le toggle « Guide débutant » est partagé avec le module IA (une seule
++   préférence, mémorisée dans localStorage : iaGuide.enabled). */
++export default function AppCoach({ page, title, accent = "cyan", points = [], defs, fact }) {
++  return (
++    <AiCoach
++      page={`app-${page}`}
++      title={title}
++      accent={accent}
++      points={points}
++      defs={defs}
++      fact={fact}
++    />
++  );
++}
+diff --git a/frontend/src/components/ai/ai-coach.css b/frontend/src/components/ai/ai-coach.css
+index 9cf51dc..b889df1 100644
+--- a/frontend/src/components/ai/ai-coach.css
++++ b/frontend/src/components/ai/ai-coach.css
+@@ -197,6 +197,40 @@
+   z-index: 90;
+ }
+ 
++/* ---- Cartes de définitions (guide de toute l'application) ---- */
++.ai-coach-defs {
++  margin: 0.7rem -0.15rem 0.2rem;
++  display: flex;
++  flex-direction: column;
++  gap: 0.45rem;
++}
++.ai-coach-defs-title {
++  margin: 0 0 0.1rem;
++  font-size: 0.66rem;
++  font-weight: 700;
++  text-transform: uppercase;
++  letter-spacing: 0.07em;
++  color: var(--ia-guide-accent, #22d3ee);
++}
++.ai-coach-def {
++  padding: 0.5rem 0.6rem;
++  background: rgba(255, 255, 255, 0.035);
++  border: 1px solid var(--ia-border, rgba(255, 255, 255, 0.08));
++  border-radius: 10px;
++}
++.ai-coach-def h4 {
++  margin: 0 0 0.15rem;
++  font-size: 0.8rem;
++  font-weight: 700;
++  color: var(--ia-text, #e8eef8);
++}
++.ai-coach-def p {
++  margin: 0;
++  font-size: 0.76rem;
++  line-height: 1.45;
++  color: var(--ia-muted-2, #b7c3d4);
++}
++
+ /* ---- Toggle « Guide débutant » (en-tête du module IA) ---- */
+ .ia-guide-toggle {
+   padding: 0.45rem 0.9rem;
+@@ -217,6 +251,13 @@
+ }
+ .ia-guide-toggle[aria-pressed="false"]:hover { background: rgba(147, 160, 181, 0.12); }
+ 
++/* Variante « barre du haut » de la coque principale : plus compacte, la
++   même préférence que le module IA. */
++.app-guide-toggle { padding: 0.35rem 0.7rem; font-size: 0.74rem; }
++@media (max-width: 760px) {
++  .app-guide-toggle { display: none; } /* la carte reste pilotable par la pastille */
++}
++
+ /* ---- Mobile : la carte devient un panneau bas plein-largeur ---- */
+ @media (max-width: 640px) {
+   .ai-coach {
+diff --git a/frontend/src/components/ai/appCoachContent.js b/frontend/src/components/ai/appCoachContent.js
+new file mode 100644
+index 0000000..e251c13
+--- /dev/null
++++ b/frontend/src/components/ai/appCoachContent.js
+@@ -0,0 +1,340 @@
++/* Contenus du « Guide débutant » pour toute l'application (hors module IA,
++   qui a ses propres cartes). Chaque entrée alimente la carte AppCoach :
++   - points : comment utiliser la page (paires [terme, explication]) ;
++   - defs   : définitions des mots techniques affichés sur la page ;
++   - fact   : une anecdote pédagogique (facultative).
++
++   Les chemins sont testés par préfixe, du plus précis au plus général. */
++
++const CONTENT = [
++  {
++    match: "/actuariat/risque",
++    page: "actu-risque",
++    title: "Comprendre Risk Analytics",
++    accent: "cyan",
++    points: [
++      ["Trois méthodes de VaR", "historique, paramétrique (loi normale) et Monte Carlo : trois façons de calculer le même risque — la grille « toutes les combinaisons » les compare."],
++      ["Le panier libre", "sans toucher à ton portefeuille, construis un panier avec des poids pour tester des allocations hypothétiques."],
++      ["Le backtesting", "on compte les jours où la perte a dépassé la VaR (les « exceptions ») : le test de Kupiec dit si ton VaR est honnête ou trop optimiste."],
++      ["La matrice de corrélation", "des actifs peu corrélés se lissent mutuellement : c'est toute la base de la diversification."],
++    ],
++    defs: [
++      ["VaR paramétrique", "on suppose les rendements normaux (courbe en cloche) et on calcule la VaR par formule : rapide, mais la vraie vie a des queues plus épaisses."],
++      ["Monte Carlo", "des milliers de scénarios aléatoires sont simulés selon les corrélations observées, puis on lit la distribution des pertes obtenues."],
++      ["Test de Kupiec", "il compare le nombre d'exceptions observées au nombre attendu : si la p-valeur < 5 %, la VaR est mal calibrée."],
++    ],
++    fact: "Les banques doivent backtester leurs VaR depuis l'accord de Bâle de 1996 : trop d'exceptions observées = plus de capital réglementaire exigé.",
++  },
++  {
++    match: "/actuariat/stochastique",
++    page: "actu-stochastique",
++    title: "Comprendre les modèles stochastiques",
++    accent: "cyan",
++    points: [
++      ["Quatre modèles", "GBM pour les actions, Vasicek / CIR / Hull-White pour les taux : chacun a son caractère (positivité, retour à la moyenne)."],
++      ["La calibration", "« Calibrer sur une série historique » estime automatiquement les paramètres (dérive, volatilité…) par maximum de vraisemblance."],
++      ["Les trajectoires", "le graphe en éventail montre des milliers de futurs possibles ; les quantiles p05 / p50 / p95 résument la distribution à l'horizon."],
++      ["La sensibilité", "la dernière carte fait varier la volatilité : regarde comment la dispersion des scénarios explose."],
++    ],
++    defs: [
++      ["GBM", "mouvement brownien géométrique : le modèle de base des cours de bourse — une tendance μ, un bruit σ, et un prix toujours positif."],
++      ["Retour à la moyenne", "le taux est attiré vers un niveau long terme b avec une force a : plus il s'en écarte, plus il est ramené, comme un ressort (Vasicek, CIR)."],
++      ["Condition de Feller", "2ab ≥ σ² : si elle est respectée, le modèle CIR ne produit jamais de taux négatifs."],
++      ["P(r < 0)", "la probabilité que le taux devienne négatif : nulle pour CIR sous Feller, mais positive pour Vasicek — sa limite la plus connue."],
++    ],
++    fact: "Le modèle de Vasicek (1977) permettait des taux négatifs, considéré alors comme un défaut théorique… jusqu'à ce que l'Europe en connaisse réellement en 2014.",
++  },
++  {
++    match: "/actuariat/obligations",
++    page: "actu-obligations",
++    title: "Comprendre les obligations",
++    accent: "cyan",
++    points: [
++      ["Le prix d'une obligation", "c'est la somme de ses flux futurs actualisés : chaque coupon et le remboursement, ramenés à leur valeur d'aujourd'hui."],
++      ["YTM ou prix", "tu entres le rendement, la page calcule le prix — ou l'inverse. La courbe « relation prix-rendement » montre qu'ils évoluent en sens inverse."],
++      ["Duration et convexité", "la duration mesure la sensibilité aux taux ; la convexité corrige l'approximation pour les grands mouvements. La DV01 l'exprime par point de base."],
++      ["Les scénarios de courbe", "hausse/baisse parallèle, pentification, aplatissement, papillon : dans la réalité, la courbe des taux ne bouge jamais d'un seul bloc."],
++    ],
++    defs: [
++      ["YTM", "rendement actuariel : le taux unique qui égalise le prix payé et l'ensemble des flux futurs — le « rendement » de l'obligation."],
++      ["Duration de Macaulay", "le délai moyen pondéré où l'argent revient : elle résume le risque de taux de l'obligation."],
++      ["Coupon couru", "la part du prochain coupon déjà « gagnée » par le vendeur : prix plein = prix pied de coupon + coupon couru."],
++      ["Point de base (pb)", "0,01 % — l'unité des professionnels pour les taux (« la courbe a monté de 25 pb »)."],
++    ],
++    fact: "La « convexité » porte bien son nom : la relation prix-rendement est une courbe, pas une droite — les hausses de taux font un peu moins mal que la duration ne le prédit.",
++  },
++  {
++    match: "/actuariat/optimisation",
++    page: "actu-optimisation",
++    title: "Comprendre l'optimisation",
++    accent: "cyan",
++    points: [
++      ["L'idée de Markowitz", "ne pas chercher l'actif le plus rentable, mais la COMBINAISON d'actifs qui donne le meilleur rendement pour un niveau de risque donné."],
++      ["La frontière efficiente", "la courbe montre tous les portefeuilles « efficients » ; le point Sharpe maximal est le mieux payé par unité de risque."],
++      ["Les contraintes", "poids maximal par actif, vente à découvert permise ou non, rendement cible : le monde réel encadre la théorie."],
++      ["Le rééquilibrage", "le tableau compare ton allocation actuelle à l'allocation optimale — indicatif : aucun ordre n'est passé."],
++    ],
++    defs: [
++      ["Frontière efficiente", "l'ensemble des portefeuilles offrant le rendement espéré maximal pour chaque niveau de risque."],
++      ["Ratio de Sharpe", "(rendement − taux sans risque) / volatilité : le « salaire » du risque pris. Le portefeuille optimal le maximise."],
++      ["Variance minimale", "le portefeuille le moins secoué possible : il vise le risque le plus bas, rendement mis de côté."],
++      ["Vente à découvert", "vendre un actif qu'on ne détient pas, en pariant sur sa baisse : autorisée ici en simulation, risquée en réel."],
++    ],
++    fact: "Harry Markowitz a publié la théorie moderne du portefeuille en 1952, à 25 ans — l'un des articles les plus cités de la finance, prix Nobel en 1990.",
++  },
++  {
++    match: "/actuariat/pertes",
++    page: "actu-pertes",
++    title: "Comprendre les modèles de pertes",
++    accent: "cyan",
++    points: [
++      ["Le modèle collectif", "la perte annuelle S = X₁ + … + X_N : un nombre aléatoire de sinistres (la fréquence) et des coûts aléatoires (la sévérité)."],
++      ["Trois sources de données", "tes pertes de marché réelles, des données saisies à la main, ou des données synthétiques : de quoi explorer les concepts."],
++      ["L'ajustement", "« Ajuster les lois » essaie Poisson / binomiale négative (fréquence) et Gamma / lognormale / Pareto (sévérité), puis classe les candidats par AIC et test de Kolmogorov-Smirnov."],
++      ["Le capital économique", "Capital = VaR 99,5 % à un an − perte moyenne : le coussin qu'une compagnie d'assurance doit détenir pour absorber une « année noire » (esprit Solvabilité II)."],
++    ],
++    defs: [
++      ["Queue épaisse", "une loi qui produit plus d'événements extrêmes que la cloche normale : le propre des catastrophes."],
++      ["Franchise / plafond", "la franchise d reste à la charge de l'assuré ; le plafond L borne l'indemnisation : entre les deux, l'assureur paie."],
++      ["AIC", "Akaike Information Criterion : un score équilibrant qualité d'ajustement et simplicité — plus bas = meilleur."],
++    ],
++    fact: "Solvabilité II impose aux assureurs européens un capital pour tenir une perte de niveau 99,5 % à un an : au plus une chance sur 200 de faillite par an.",
++  },
++  {
++    match: "/actuariat/laboratoire",
++    page: "actu-laboratoire",
++    title: "Comprendre le laboratoire",
++    accent: "cyan",
++    points: [
++      ["Comparer", "empile jusqu'à 6 configurations (VaR historique, Monte Carlo, lognormale…) et « Lancer et comparer » : les résultats arrivent côte à côte."],
++      ["La graine", "le même calcul avec la même graine donne exactement le même résultat : c'est la reproductibilité scientifique."],
++      ["L'historique", "tes 20 derniers calculs, toutes pages du module confondues : recharge-les ou exporte-les en CSV / JSON."],
++      ["Les hypothèses", "chaque résultat affiche sa provenance : un chiffre sans ses hypothèses n'est pas un résultat scientifique."],
++    ],
++    defs: [
++      ["Graine (seed)", "le point de départ du générateur pseudo-aléatoire : figée, elle rend les simulations reproductibles à l'identique."],
++      ["Exposition", "sur quoi porte le calcul : ton portefeuille réel, ou un panier d'actifs à poids égaux."],
++    ],
++    fact: "Le nom « Monte Carlo » vient du casino de la principauté : Ulam et von Neumann (années 1940) ont baptisé la méthode en hommage à la roulette.",
++  },
++  {
++    match: "/actuariat",
++    page: "actu-dashboard",
++    title: "Comprendre l'actuariat",
++    accent: "cyan",
++    points: [
++      ["Le hub", "ce tableau de bord résume les mesures de risque calculées sur TES portefeuilles : VaR, Expected Shortfall, Sharpe, Sortino, drawdown…"],
++      ["Les filtres", "portefeuille, période, niveau de confiance, horizon, taux sans risque : chaque mesure est recalculée selon tes choix."],
++      ["La distribution", "l'histogramme des rendements quotidiens : la queue de gauche (les grosses pertes) est exactement ce que la VaR résume en un seul nombre."],
++      ["Les facteurs de risque", "le tableau décompose le risque par actif : qui contribue le plus à ton exposition ?"],
++    ],
++    defs: [
++      ["VaR historique", "la perte dépassée 5 jours sur 100 (à 95 %), lue directement sur tes rendements passés — aucune loi statistique supposée."],
++      ["Expected Shortfall", "la perte moyenne des pires jours (ceux qui dépassent la VaR) : elle répond « combien, quand ça va vraiment mal ? »."],
++      ["Sharpe / Sortino", "rendement excédentaire par unité de risque ; le Sortino ne compte que la volatilité « mauvaise » — les baisses."],
++    ],
++    fact: "Le ratio de Sharpe et la théorie de Markowitz ont tous deux valu le prix Nobel d'économie 1990 : ce module te fait manipuler des outils primés Nobel.",
++  },
++  {
++    match: "/analyse-fondamentale",
++    page: "analyse-fondamentale",
++    title: "Comprendre l'analyse fondamentale",
++    accent: "violet",
++    points: [
++      ["Les ratios", "P/E, ROE, rendement du dividende… : ils comparent le cours d'une action à ce que l'entreprise gagne réellement."],
++      ["La médiane du secteur", "un ratio ne vaut rien seul : la plateforme le confronte à la médiane des entreprises du même secteur."],
++      ["L'historique des revenus", "l'évolution du chiffre d'affaires et du résultat net sur les derniers exercices — la santé de l'entreprise dans la durée."],
++      ["Le duel de stratégies", "la carte du bas compare ce qu'auraient donné plusieurs règles d'achat/vente simples sur l'historique du titre."],
++    ],
++    defs: [
++      ["P/E", "cours / bénéfice par action : combien d'années de bénéfices tu paies pour l'action. Bas = plutôt bon marché."],
++      ["ROE", "Return On Equity : le bénéfice généré pour 100 dinars de capitaux propres — l'efficacité de la machine à gagner de l'argent."],
++      ["Rendement du dividende", "le dividende annuel divisé par le cours : ce que l'action rapporte chaque année, juste pour la détenir."],
++      ["Dette / capitaux propres", "le levier : plus il est élevé, plus les gains — et les pertes — sont amplifiés."],
++    ],
++    fact: "Warren Buffett, figure de l'analyse fondamentale, dit chercher des entreprises « merveilleuses à un prix sensé » — le P/E est sa première loupe.",
++  },
++  {
++    match: "/analyse",
++    page: "analyse",
++    title: "Comprendre l'analyse technique",
++    accent: "violet",
++    points: [
++      ["Le graphique", "les chandeliers (bougies) comparent l'ouverture, la clôture, le plus haut et le plus bas de chaque séance."],
++      ["La tendance", "les deux moyennes mobiles se croisent : quand la courte passe au-dessus de la longue, la tendance devient haussière."],
++      ["Le RSI", "un indicateur entre 0 et 100 : au-dessus de 70 le titre est suracheté, en dessous de 30 survendu — le marché peut corriger."],
++      ["La période", "3 mois, 6 mois ou 1 an : plus la période est courte, plus les signaux sont nerveux."],
++    ],
++    defs: [
++      ["Moyenne mobile", "le cours moyen sur les n derniers jours : elle lisse le bruit et révèle la direction de fond."],
++      ["RSI", "Relative Strength Index : force du titre entre 0 et 100. ≥ 70 = suracheté, ≤ 30 = survendu, entre les deux = neutre."],
++      ["Chandelier", "une barre résumant la séance : le corps relie l'ouverture à la clôture, les mèches montrent les extrêmes atteints."],
++    ],
++    fact: "Moyennes mobiles et RSI sont les indicateurs les plus utilisés au monde — mais aucun n'est magique : ils décrivent le passé, ils ne garantissent pas le futur.",
++  },
++  {
++    match: "/portefeuille",
++    page: "portefeuille",
++    title: "Comprendre ton portefeuille",
++    accent: "green",
++    points: [
++      ["Les 3 cartes", "cash disponible, valeur des positions et valeur totale — tout est valorisé au dernier cours connu."],
++      ["Performance et risque", "volatilité annualisée, VaR 95 %, drawdown maximal : trois mesures complémentaires du risque de TES choix d'investissement."],
++      ["Les positions ouvertes", "chaque ligne montre le prix moyen d'achat, le cours actuel et le gain latent (+/-) qui bouge avec le marché."],
++      ["L'historique", "tes 50 dernières transactions avec leur gain réalisé — le bénéfice réellement encaissé."],
++    ],
++    defs: [
++      ["Gain latent", "le bénéfice « sur le papier » si tu vendais maintenant : il n'est pas encore définitif."],
++      ["Volatilité annualisée", "l'amplitude des variations ramenée à une année : plus elle est haute, plus le voyage est secoué."],
++      ["Drawdown maximal", "ta pire chute depuis un sommet : elle mesure le pire moment où acheter haut puis devoir tenir."],
++    ],
++    fact: "La différence entre gain latent et gain réalisé compte sur les vrais marchés : on n'est imposé que sur ce qui a été effectivement vendu.",
++  },
++  {
++    match: "/trading",
++    page: "trading",
++    title: "Passer un ordre sereinement",
++    accent: "amber",
++    points: [
++      ["Passer un ordre", "choisis l'actif, le sens (Acheter / Vendre) et la quantité — l'aperçu se met à jour en direct avant validation."],
++      ["L'aperçu de l'ordre", "avant de valider, la plateforme calcule le coût, le cash restant et le poids de l'actif dans ton portefeuille."],
++      ["Stop loss / Take profit", "deux prix de sécurité : le premier coupe automatiquement la perte au-delà d'un seuil, le second encaisse le gain à ton objectif."],
++      ["L'ordre à cours limité", "au lieu d'acheter au prix du marché, tu fixes un prix déclencheur : l'ordre attend que le cours l'atteigne."],
++    ],
++    defs: [
++      ["Ordre au marché", "exécution immédiate au dernier cours connu — simple, mais tu ne choisis pas le prix."],
++      ["Stop loss", "vendre automatiquement si le cours tombe sous ton seuil : il limite la perte sans demander de surveillance."],
++      ["Take profit", "vendre automatiquement quand le cours atteint ton objectif : il verrouille le gain."],
++      ["Prix déclencheur", "le seuil à partir duquel un ordre en attente s'exécute (limite, stop loss ou take profit)."],
++    ],
++    fact: "Sur les vrais marchés, un ordre au marché peut s'exécuter à un prix légèrement différent de celui affiché (le « slippage ») ; ici, l'exécution se fait au dernier cours connu, sans frais.",
++  },
++  {
++    match: "/marches",
++    page: "marches",
++    title: "Lire les cotations",
++    accent: "cyan",
++    points: [
++      ["Les tuiles vedettes", "les actifs phares avec leur dernier cours et leur variation ; clique pour ouvrir la fiche complète."],
++      ["Le tableau", "toutes les cotations en direct : dernier cours, variation du jour, plus haut / plus bas, volume. Filtre par classe d'actif."],
++      ["La recherche", "la barre « Rechercher un actif… » en haut filtre ce tableau : tape un nom ou un symbole (AAPL, BIAT…)."],
++    ],
++    defs: [
++      ["Action", "une part du capital d'une entreprise : son détenteur, l'actionnaire, possède une fraction de l'entreprise."],
++      ["Variation", "l'évolution du cours en % depuis la clôture précédente. Verte = hausse, rouge = baisse."],
++      ["Volume", "le nombre de titres échangés dans la séance : un fort volume confirme le mouvement du cours."],
++    ],
++    fact: "Les cours des actifs internationaux viennent d'une source de données externe ; les actions tunisiennes (BVMT) sont importées par lots.",
++  },
++  {
++    match: "/stress-testing",
++    page: "stress-testing",
++    title: "Comprendre le stress testing",
++    accent: "amber",
++    points: [
++      ["Le principe", "choisis une banque, un scénario de crise (récession, retrait massif de dépôts…) et une sévérité : la plateforme recalcule la santé de la banque après le choc."],
++      ["Le verdict", "la banque « tient » si son ratio fonds propres / prêts reste au-dessus du seuil réglementaire de 8 % ; sinon, elle doit se recapitaliser."],
++      ["La prévision IA", "un modèle entraîné sur d'autres banques estime le ratio après choc, et SHAP montre quelles hypothèses pèsent le plus dans la prévision."],
++      ["Les trois canaux", "les pertes viennent des crédits non remboursés, de l'immobilier et des retraits de dépôts — chacun paramétrable en %."],
++    ],
++    defs: [
++      ["Fonds propres", "le capital « dur » engagé dans la banque : il absorbe les pertes avant que les déposants ne soient inquiétés."],
++      ["Ratio réglementaire", "fonds propres / prêts : les régulateurs exigent au moins 8 % — c'est le coussin de sécurité."],
++      ["Recapitalisation", "injecter de l'argent frais pour reconstituer les fonds propres après une perte."],
++      ["SHAP", "une méthode d'explication : elle attribue à chaque donnée d'entrée sa part dans la prévision du modèle."],
++    ],
++    fact: "Le stress test n'est pas théorique : depuis la crise de 2008, les grandes banques européennes y sont soumises chaque année par leurs régulateurs.",
++  },
++  {
++    match: "/formation/salle/",
++    page: "formation-run",
++    title: "Jouer la salle de crise",
++    accent: "green",
++    points: [
++      ["Le déroulé", "chaque « jour » qui passe révèle les nouveaux cours ; tes ordres s'exécutent à la clôture du jour courant, sans frais et sans vente à découvert."],
++      ["Le portefeuille virtuel", "100 000 $ fictifs : ce que tu fais ici n'affecte pas ton vrai portefeuille."],
++      ["Le chrono", "la salle expire si le temps imparti est écoulé ; termine la partie à temps pour figer un score."],
++      ["Le score", "rendement (%) − pire chute (%) / 2 : gagner haut est bien, gagner sans creuser est mieux."],
++    ],
++    defs: [
++      ["Validée", "partie terminée avant la fin du chrono avec au moins 3 points : elle compte pour progresser de niveau."],
++      ["Pire chute (drawdown)", "la baisse maximale constatée depuis le plus haut de ta courbe : la profondeur de ta pire blessure pendant la partie."],
++    ],
++    fact: "Le serveur ne révèle jamais les cours des jours à venir : personne ne peut tricher, même en ouvrant les outils de développement.",
++  },
++  {
++    match: "/formation",
++    page: "formation",
++    title: "Comprendre la Formation",
++    accent: "green",
++    points: [
++      ["Le but", "rejouer de vraies crises (Covid, Brexit, 2008…) avec 100 000 $ virtuels et un chronomètre : la manière la plus rapide d'apprendre la gestion du risque."],
++      ["Les niveaux", "Débutant, Intermédiaire, Pro : les salles plus difficiles se débloquent en validant des salles de ton niveau (au moins 3 points, avant la fin du chrono)."],
++      ["Le score", "rendement (%) − pire chute (%) / 2 : il récompense le rendement corrigé du risque pris."],
++      ["Les formations thématiques", "deux QCM en bas de page — IA et Actuariat : glossaire, questions, explications détaillées, repassables autant de fois que tu veux."],
++    ],
++    defs: [
++      ["Validée", "salle terminée dans le temps imparti avec au moins le score de validation : elle compte pour passer au niveau suivant."],
++      ["Chronomètre", "60 s de préparation + 12 à 20 s par jour de bourse selon le niveau : le temps réel du passage de la crise."],
++    ],
++    fact: "La crise de 2008 a fait perdre aux actions mondiales près de la moitié de leur valeur — la salle « Crise financière de 2008 » te la fait rejouer jour après jour.",
++  },
++  {
++    match: "/salles-de-jeu",
++    page: "salles-de-jeu",
++    title: "Choisir ta salle de jeu",
++    accent: "amber",
++    points: [
++      ["Quatre modes", "Crise surprise (une vraie crise tirée au hasard), Test de stratégie (day trading, swing… sur des actions BVMT), Avec l'IA (un choc brutal généré par un modèle stochastique) et Même salle en temps réel (contre les autres joueurs)."],
++      ["L'entraînement libre", "aucun score enregistré : la salle parfaite pour essayer sans pression."],
++      ["Reprendre", "une partie commencée se reprend là où tu l'avais laissée — mais le chrono, lui, n'a pas fait de pause."],
++    ],
++    defs: [
++      ["Day trading", "acheter et vendre dans la même séance, sur de petits mouvements amplifiés par la répétition."],
++      ["Swing", "garder une position quelques jours pour attraper une vague complète du marché."],
++      ["BVMT", "Bourse des Valeurs Mobilières de Tunis : les actions tunisiennes cotées (SFBT, BIAT…)."],
++    ],
++    fact: "Le TUNINDEX affiché en haut de l'application est l'indice phare de la BVMT — il regroupe les principales valeurs tunisiennes.",
++  },
++  {
++    match: "/classement",
++    page: "classement",
++    title: "Lire le classement",
++    accent: "amber",
++    points: [
++      ["Les onglets", "le classement général agrège tout ; les autres onglets détaillent par type de salle : événement, stratégie, IA/choc, temps réel."],
++      ["Ton score", "calculé sur tes parties terminées : rendement, pire chute (perte max) et points. Seules les parties finies comptent."],
++      ["Ta ligne", "elle est mise en évidence avec « (toi) » ; regarde aussi les « types de salles joués » — ne pratiquer qu'un mode, c'est se couper des autres."],
++    ],
++    defs: [
++      ["Perte max", "ta pire chute (drawdown) en % dans la partie : elle mesure le risque pris, pas seulement le gain."],
++      ["Score", "la note synthétique de la partie : le rendement, corrigé par la profondeur de ta pire chute."],
++    ],
++    fact: "Deux joueurs au même rendement peuvent avoir des scores très différents : celui qui a encaissé des à-coups violents a pris bien plus de risque pour le même résultat.",
++  },
++  {
++    match: "/accueil",
++    page: "accueil",
++    title: "Bien démarrer sur TradeLab",
++    accent: "cyan",
++    points: [
++      ["Tes indicateurs", "valeur du portefeuille, capital de départ, rendement total et gain réalisé : tout est calculé à partir de tes vraies transactions."],
++      ["La courbe", "l'évolution de ta valeur totale (cash + positions) sur la plage choisie : 1 jour, 1 semaine, 1 mois ou 1 an."],
++      ["Positions principales", "tes plus grosses lignes avec leur variation — « Voir tout » ouvre le portefeuille complet, « Passer un ordre » ouvre le trading."],
++    ],
++    defs: [
++      ["Rendement total", "le gain (ou la perte) en % depuis le capital de départ."],
++      ["Gain réalisé", "le bénéfice déjà encaissé sur les positions vendues — par opposition au gain latent, qui bouge encore avec le marché."],
++      ["VaR 95 %", "Value at Risk : la perte dépassée seulement 5 jours sur 100. Un seuil de vigilance, pas une limite dure."],
++    ],
++    fact: "La Value at Risk est née dans les années 1980 chez JP Morgan : le PDG Dennis Weatherstone voulait chaque jour à 16 h 15 une seule page résumant le risque de toute la banque — le fameux « 4:15 report ».",
++  },
++];
++
++/* Renvoie le contenu du guide pour un chemin donné (premier préfixe trouvé),
++   ou null si la page n'a pas de guide (module IA : cartes dédiées ;
++   administration : réservée aux admins). */
++export function coachContentFor(pathname) {
++  const p = (pathname || "").replace(/\/+$/, "") || "/";
++  return CONTENT.find((c) => p === c.match || p.startsWith(`${c.match}/`)) || null;
++}
+diff --git a/frontend/src/pages/RoomsPage.jsx b/frontend/src/pages/RoomsPage.jsx
+index d652ee2..b781550 100644
+--- a/frontend/src/pages/RoomsPage.jsx
++++ b/frontend/src/pages/RoomsPage.jsx
+@@ -16,6 +16,7 @@ const frDate = (iso) => new Date(iso).toLocaleDateString("fr-FR", { month: "shor
+ export default function RoomsPage() {
+   const navigate = useNavigate();
+   const [rooms, setRooms] = useState(null);
++  const [themes, setThemes] = useState(null);
+   const [progress, setProgress] = useState(null);
+   const [error, setError] = useState("");
+   const [busy, setBusy] = useState("");
+@@ -27,6 +28,9 @@ export default function RoomsPage() {
+     api("/formation/progress")
+       .then(setProgress)
+       .catch(() => {});
++    api("/formation/themes")
++      .then(setThemes)
++      .catch(() => {});
+   }, []);
+ 
+   async function enter(room) {
+@@ -83,6 +87,62 @@ export default function RoomsPage() {
+         </div>
+       )}
+ 
++      {themes && (
++        <div className="rm-group rm-themes">
++          <h2>
++            <span className="rm-dot" style={{ background: "#22d3ee" }} />
++            Formations thématiques
++          </h2>
++          <p className="rm-story" style={{ marginBottom: "0.9rem" }}>
++            Deux questionnaires pour comprendre les modules avancés de la plateforme : lis le
++            glossaire, réponds, et repasse autant de fois que tu veux — seul ton meilleur score
++            est conservé.
++          </p>
++          <div className="rm-grid">
++            {themes.map((t) => (
++              <article key={t.theme} className="rm-card rm-theme-card">
++                <div className="rm-card-top">
++                  <h3>{t.title}</h3>
++                  {t.best_score !== null && (
++                    <span className="rm-valid">
++                      ✓ {t.best_score} / {t.max_score} pts
++                    </span>
++                  )}
++                </div>
++                <p className="rm-story">{t.story}</p>
++                <ul className="rm-meta">
++                  <li>
++                    <strong>{t.terms}</strong>
++                    <span>définitions</span>
++                  </li>
++                  <li>
++                    <strong>{t.questions}</strong>
++                    <span>questions</span>
++                  </li>
++                  <li>
++                    <strong>≈ {t.minutes} min</strong>
++                    <span>durée libre</span>
++                  </li>
++                </ul>
++                <div className="rm-card-foot">
++                  <span className="rm-best">
++                    {t.best_score === null
++                      ? "Jamais tentée"
++                      : `Meilleur score : ${t.best_score} / ${t.max_score} pts · ${t.attempts} essai${t.attempts > 1 ? "s" : ""}`}
++                  </span>
++                  <button
++                    className="rm-btn"
++                    onClick={() => navigate(`/formation/theme/${t.theme}`)}
++                  >
++                    {t.best_score === null ? "Découvrir" : "Repasser"}
++                  </button>
++                </div>
++              </article>
++            ))}
++          </div>
++        </div>
++      )}
++
+       {ORDER.map((level) => {
+         const group = rooms.filter((r) => r.level === level);
+         if (!group.length) return null;
+diff --git a/frontend/src/pages/ThematicFormationPage.jsx b/frontend/src/pages/ThematicFormationPage.jsx
+new file mode 100644
+index 0000000..1be5ca7
+--- /dev/null
++++ b/frontend/src/pages/ThematicFormationPage.jsx
+@@ -0,0 +1,316 @@
++import { useEffect, useState } from "react";
++import { useNavigate, useParams } from "react-router-dom";
++import { api } from "../services/api.js";
++import "./formation.css";
++
++/* Formation thématique (IA / Actuariat) : glossaire → QCM → correction.
++   Même parcours que le test de niveau, mais :
++   - répérable autant de fois qu'on veut (aucun impact sur le niveau) ;
++   - les explications détaillées sont montrées à la fin ;
++   - la page vit DANS la coque principale (pas un écran à part).
++
++   Thème accepté : "ia" | "actuariat". */
++
++const DIFFICULTY = { 1: "Facile", 2: "Moyen" };
++const LETTERS = ["A", "B", "C", "D"];
++
++const TITLES = {
++  ia: {
++    label: "Formation IA",
++    lead: "Comprendre et utiliser le module IA & Prédictions de TradeLab : prédiction de cours, sentiment des actualités, agent de trading et backtest.",
++  },
++  actuariat: {
++    label: "Formation Actuariat",
++    lead: "Comprendre l'actuariat tel qu'il est implémenté dans TradeLab : VaR, simulations Monte Carlo, modèles stochastiques, obligations et optimisation.",
++  },
++};
++
++export default function ThematicFormationPage() {
++  const { theme } = useParams();
++  const navigate = useNavigate();
++  const [quiz, setQuiz] = useState(null);
++  const [meta, setMeta] = useState(null); // meilleure tentative (score, essais)
++  const [step, setStep] = useState("intro"); // intro -> glossary -> quiz -> result
++  const [index, setIndex] = useState(0);
++  const [answers, setAnswers] = useState({});
++  const [result, setResult] = useState(null);
++  const [error, setError] = useState("");
++  const [busy, setBusy] = useState(false);
++
++  const meta0 = TITLES[theme];
++
++  useEffect(() => {
++    if (!meta0) {
++      navigate("/formation", { replace: true });
++      return;
++    }
++    api(`/formation/themes/${theme}/quiz`)
++      .then(setQuiz)
++      .catch((err) => setError(err.message));
++    api("/formation/themes")
++      .then((all) => setMeta(all.find((t) => t.theme === theme) || null))
++      .catch(() => {});
++  }, [theme, meta0, navigate]);
++
++  // Raccourcis clavier : 1-4 pour répondre, flèches pour naviguer (comme le test de niveau)
++  useEffect(() => {
++    if (step !== "quiz" || !quiz) return undefined;
++    const q = quiz.questions[index];
++    const onKey = (e) => {
++      const n = Number(e.key);
++      if (n >= 1 && n <= q.options.length) setAnswers((a) => ({ ...a, [q.id]: n - 1 }));
++      if (e.key === "ArrowRight" && index < quiz.questions.length - 1) setIndex(index + 1);
++      if (e.key === "ArrowLeft" && index > 0) setIndex(index - 1);
++    };
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  }, [step, index, quiz]);
++
++  async function submit() {
++    setBusy(true);
++    setError("");
++    try {
++      const res = await api(`/formation/themes/${theme}/submit`, {
++        method: "POST",
++        body: JSON.stringify({ answers }),
++      });
++      setResult(res);
++      setStep("result");
++    } catch (err) {
++      setError(err.message);
++    } finally {
++      setBusy(false);
++    }
++  }
++
++  function restart() {
++    setAnswers({});
++    setIndex(0);
++    setResult(null);
++    setStep("glossary");
++  }
++
++  if (!meta0) return null;
++  if (error && !quiz) {
++    return (
++      <section className="page">
++        <p className="status error">{error}</p>
++        <button className="pl-btn" onClick={() => navigate("/formation")}>
++          ← Retour aux formations
++        </button>
++      </section>
++    );
++  }
++  if (!quiz) return <p className="status">Chargement…</p>;
++
++  const questions = quiz.questions;
++  const q = questions[index];
++  const isLast = index === questions.length - 1;
++  const answered = Object.keys(answers).length;
++
++  return (
++    <section className="page">
++      <div className="page-head">
++        <div>
++          <p className="page-kicker">TradeLab / Formation</p>
++          <h1>{meta0.label}</h1>
++          <p className="page-lead">{meta0.lead}</p>
++        </div>
++        <button className="pl-btn" onClick={() => navigate("/formation")}>
++          ← Retour aux formations
++        </button>
++      </div>
++
++      {meta && meta.best_score !== null && (
++        <p className="pl-pill" style={{ marginBottom: "1rem" }}>
++          Ta meilleure tentative : {meta.best_score} / {meta.max_score} pts ·{" "}
++          {meta.attempts} essai{meta.attempts > 1 ? "s" : ""}
++        </p>
++      )}
++
++      {step === "intro" && (
++        <section className="pl-hero">
++          <span className="pl-pill">Formation thématique · répétable</span>
++          <h1 style={{ marginTop: "0.8rem" }}>{meta0.label}</h1>
++          <p>{meta0.lead} Aucune note : le but est de comprendre, l'explication de chaque réponse est donnée à la fin.</p>
++          <ul className="pl-facts">
++            <li>
++              <strong>{quiz.glossary.length}</strong>
++              <span>définitions à lire</span>
++            </li>
++            <li>
++              <strong>{questions.length}</strong>
++              <span>questions</span>
++            </li>
++            <li>
++              <strong>≈ {Math.max(5, Math.round(questions.length * 0.8))}</strong>
++              <span>minutes</span>
++            </li>
++            <li>
++              <strong>∞</strong>
++              <span>tentatives</span>
++            </li>
++          </ul>
++          <p className="pl-note">
++            Tu peux repasser cette formation autant de fois que tu veux : seul ton meilleur
++            score est conservé, et il ne change pas ton niveau de joueur.
++          </p>
++          <button className="pl-btn primary big" onClick={() => setStep("glossary")}>
++            C'est parti
++          </button>
++        </section>
++      )}
++
++      {step === "glossary" && (
++        <section className="pl-panel">
++          <h1>Les mots à connaître</h1>
++          <p className="pl-sub">
++            Parcours ces {quiz.glossary.length} définitions : elles reviennent dans les questions —
++            et sur les pages du module.
++          </p>
++          <div className="pl-glossary">
++            {quiz.glossary.map((g, i) => (
++              <article key={g.term} className="pl-term">
++                <span className="pl-term-num">{String(i + 1).padStart(2, "0")}</span>
++                <h3>{g.term}</h3>
++                <p>{g.definition}</p>
++              </article>
++            ))}
++          </div>
++          <div className="pl-actions end">
++            <button className="pl-btn primary big" onClick={() => setStep("quiz")}>
++              Commencer le questionnaire
++            </button>
++          </div>
++        </section>
++      )}
++
++      {step === "quiz" && (
++        <section className="pl-panel">
++          <div className="pl-top">
++            <span>
++              Question <strong>{index + 1}</strong> / {questions.length}
++            </span>
++            <span className={`pl-diff d${q.points}`}>
++              {DIFFICULTY[q.points] || `+${q.points} pts`} · {q.points} pt{q.points > 1 ? "s" : ""}
++            </span>
++          </div>
++          <div className="pl-steps">
++            {questions.map((x, i) => (
++              <button
++                key={x.id}
++                aria-label={`Question ${i + 1}`}
++                className={`pl-dot${i === index ? " current" : ""}${answers[x.id] !== undefined ? " done" : ""}`}
++                onClick={() => setIndex(i)}
++              />
++            ))}
++          </div>
++
++          <div key={q.id} className="pl-question">
++            <h2>{q.prompt}</h2>
++            <div className="pl-options">
++              {q.options.map((opt, i) => (
++                <button
++                  key={i}
++                  className={`pl-option${answers[q.id] === i ? " selected" : ""}`}
++                  onClick={() => setAnswers({ ...answers, [q.id]: i })}
++                >
++                  <span className="pl-letter">{LETTERS[i]}</span>
++                  <span>{opt}</span>
++                </button>
++              ))}
++            </div>
++          </div>
++
++          {error && <p className="status error">{error}</p>}
++          <div className="pl-actions">
++            <button className="pl-btn" onClick={() => setIndex(index - 1)} disabled={index === 0}>
++              ← Précédent
++            </button>
++            <span className="pl-hint">Astuce : touches 1 à 4 et flèches</span>
++            {isLast ? (
++              <button className="pl-btn primary" onClick={submit} disabled={busy}>
++                {busy ? "Calcul…" : `Terminer (${answered}/${questions.length})`}
++              </button>
++            ) : (
++              <button className="pl-btn primary" onClick={() => setIndex(index + 1)}>
++                Suivant →
++              </button>
++            )}
++          </div>
++        </section>
++      )}
++
++      {step === "result" && result && (
++        <section className="pl-panel">
++          <div className="pl-result">
++            <div className="pl-gauge pl-gauge-sm" aria-hidden="true">
++              <svg viewBox="0 0 120 120">
++                <circle cx="60" cy="60" r="54" className="pl-gauge-bg" />
++                <circle
++                  cx="60"
++                  cy="60"
++                  r="54"
++                  className="pl-gauge-fg"
++                  style={{
++                    stroke: result.score / result.max_score >= 0.6 ? "#3dd68c" : "#f5b94a",
++                    strokeDasharray: 2 * Math.PI * 54,
++                    strokeDashoffset: 2 * Math.PI * 54 * (1 - result.score / result.max_score),
++                  }}
++                />
++              </svg>
++              <div className="pl-gauge-text">
++                <strong>{result.score}</strong>
++                <span>/ {result.max_score}</span>
++              </div>
++            </div>
++            <div>
++              <span className="pl-pill">
++                {result.correct} bonne{result.correct > 1 ? "s" : ""} réponse{result.correct > 1 ? "s" : ""} sur{" "}
++                {result.total}
++              </span>
++              <h1 style={{ marginTop: "0.6rem" }}>
++                {result.score === result.max_score
++                  ? "Sans faute — le module n'a plus de secret pour toi !"
++                  : result.score / result.max_score >= 0.6
++                  ? "Bien joué — relis les explications pour viser le sans-faute."
++                  : "Les explications ci-dessous valent tous les cours : chaque erreur est démontée."}
++              </h1>
++              <p className="pl-sub">
++                Ta meilleure note pour cette formation est conservée ({meta0.label}) —
++                tu peux repasser le questionnaire autant de fois que tu veux.
++              </p>
++            </div>
++          </div>
++
++          <details className="pl-review" open>
++            <summary>Correction détaillée</summary>
++            <ol>
++              {questions.map((qq, i) => {
++                const d = result.details[i];
++                return (
++                  <li key={qq.id} className={d.correct ? "ok" : "ko"}>
++                    <strong>{qq.prompt}</strong>
++                    <p>
++                      {d.correct ? "✓ Correct" : "✗ Bonne réponse"} : {qq.options[d.answer]}
++                    </p>
++                    <p className="pl-expl">{d.explanation}</p>
++                  </li>
++                );
++              })}
++            </ol>
++          </details>
++
++          <div className="pl-actions end">
++            <button className="pl-btn" onClick={restart}>
++              Repasser le questionnaire
++            </button>
++            <button className="pl-btn primary big" onClick={() => navigate("/formation")}>
++              Retour aux formations
++            </button>
++          </div>
++        </section>
++      )}
++    </section>
++  );
++}
+diff --git a/frontend/src/pages/formation.css b/frontend/src/pages/formation.css
+index b3bb725..39d3da2 100644
+--- a/frontend/src/pages/formation.css
++++ b/frontend/src/pages/formation.css
+@@ -83,3 +83,8 @@
+ 
+ @keyframes pl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+ @media (max-width: 640px) { .pl-hero, .pl-panel { padding: 1.2rem; } .pl-scale { grid-template-columns: 1fr; } }
++
++/* ---- Page formation thématique (dans la coque principale) ---- */
++.pl-result { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
++.pl-gauge-sm { width: 128px; height: 128px; }
++.pl-gauge-sm .pl-gauge-text strong { font-size: 1.9rem; }
+diff --git a/frontend/src/pages/rooms.css b/frontend/src/pages/rooms.css
+index 72ff18c..7c21761 100644
+--- a/frontend/src/pages/rooms.css
++++ b/frontend/src/pages/rooms.css
+@@ -117,3 +117,8 @@
+ .rm-board td, .rm-board th { padding: .7rem .6rem; }
+ .rm-board tr.me td { background: rgba(34, 211, 238,.15); font-weight: 600; }
+ .rm-board em { font-style: normal; color: #67e8f9; font-size: .8rem; }
++
++/* ---- Formations thématiques (IA / Actuariat) ---- */
++.rm-themes h2 { margin-top: 0; }
++.rm-theme-card { border-left: 3px solid #22d3ee; }
++.rm-theme-card .rm-card-top h3::before { content: "🎓 "; }
+diff --git a/frontend/vite.config.js b/frontend/vite.config.js
+index b21eb78..6a8f99a 100644
+--- a/frontend/vite.config.js
++++ b/frontend/vite.config.js
+@@ -1,7 +1,8 @@
+ import { defineConfig } from "vite";
+ import react from "@vitejs/plugin-react";
+ 
+-const backend = "http://backend:8000";
++// Cible du proxy : conteneur Docker par défaut, URL locale pour développer hors Docker.
++const backend = process.env.BACKEND_URL || "http://backend:8000";
+ 
+ export default defineConfig({
+   plugins: [react()],
+@@ -20,8 +21,9 @@ export default defineConfig({
+       "^/admin/": { target: backend, changeOrigin: true },
+       "^/analysis/": { target: backend, changeOrigin: true },
+       "^/stress/": { target: backend, changeOrigin: true },
+-      // Seulement les routes d'API : /formation/niveau et /formation/salle/... sont des pages React.
+-      "^/formation/(placement|rooms|runs|guide|progress|leaderboard)": { target: backend, changeOrigin: true },
++      // Seulement les routes d'API : /formation/niveau, /formation/salle/... et
++      // /formation/theme/... sont des pages React.
++      "^/formation/(placement|rooms|runs|guide|progress|leaderboard|themes)": { target: backend, changeOrigin: true },
+       "^/salles-de-jeu/(events|event-runs|strategies|strategy-runs|active|ai|ai-runs|classement)": { target: backend, changeOrigin: true },
+       "^/salles-de-jeu/multijoueur/rooms/[0-9]+/ws": { target: backend.replace("http://", "ws://"), ws: true, changeOrigin: true },
+       "^/salles-de-jeu/multijoueur": { target: backend, changeOrigin: true },

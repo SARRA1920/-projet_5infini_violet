@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate, useSearchParams } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import GuideTour from "./GuideTour.jsx";
 import NewsFeed from "./NewsFeed.jsx";
 import useTheme from "../hooks/useTheme.js";
+import AppCoach from "./ai/AppCoach.jsx";
+import { coachContentFor } from "./ai/appCoachContent.js";
+import { guideEnabled, setGuideEnabled, subscribe } from "./ai/coachStore.js";
+import "./ai/ai-coach.css";
 
 const NAV = [
   {
@@ -190,11 +194,20 @@ function useMarketStatus() {
 export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || "");
   const [menu, setMenu] = useState(null);
   const { theme, basculer } = useTheme();
   const market = useMarketStatus();
+  // Guide débutant : même préférence que le module IA (localStorage partagé),
+  // donc un seul réglage pour toute la plateforme.
+  const [guideOn, setGuideOn] = useState(guideEnabled());
+  useEffect(() => subscribe(() => setGuideOn(guideEnabled())), []);
+  // Un seul bouton « Guide » pour toute la plateforme, y compris le module IA :
+  // il pilote la même préférence partagée (coachStore) que les pastilles « ? ».
+  const onIaModule = location.pathname === "/ia" || location.pathname.startsWith("/ia/");
+  const coach = onIaModule ? null : coachContentFor(location.pathname);
 
   useEffect(() => {
     setQuery(params.get("q") || "");
@@ -287,6 +300,15 @@ export default function AppShell() {
             <span className="index-pill">TUNINDEX +0,82 %</span>
             <button
               type="button"
+              className="ia-guide-toggle app-guide-toggle"
+              aria-pressed={guideOn}
+              onClick={() => setGuideEnabled(!guideOn)}
+              title="Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme"
+            >
+              Guide : {guideOn ? "on" : "off"}
+            </button>
+            <button
+              type="button"
               className="icon-btn"
               aria-label={theme === "light" ? "Passer en mode sombre" : "Passer en mode clair"}
               title={theme === "light" ? "Mode sombre" : "Mode clair"}
@@ -349,6 +371,18 @@ export default function AppShell() {
       </div>
       {/* Fil d'actualités en direct : pop-ups + panneau, visible sur toutes les pages. */}
       <NewsFeed />
+      {/* Guide débutant : carte d'aide contextuelle, pilotée par la page courante
+          (contenu, définitions et accent changent automatiquement). */}
+      {coach && guideOn && (
+        <AppCoach
+          page={coach.page}
+          title={coach.title}
+          accent={coach.accent}
+          points={coach.points}
+          defs={coach.defs}
+          fact={coach.fact}
+        />
+      )}
     </div>
   );
 }
