@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
 
 export default function ForgotPasswordPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -36,11 +38,11 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     setError("");
     if (password.length < 8) {
-      setError("Le mot de passe doit contenir au moins 8 caractères.");
+      setError(t("Le mot de passe doit contenir au moins 8 caractères."));
       return;
     }
     if (password !== confirm) {
-      setError("Les deux mots de passe ne correspondent pas.");
+      setError(t("Les deux mots de passe ne correspondent pas."));
       return;
     }
     setPending(true);
@@ -49,7 +51,7 @@ export default function ForgotPasswordPage() {
         method: "POST",
         body: JSON.stringify({ reset_token: token, password }),
       });
-      navigate("/login", { replace: true, state: { info: "Mot de passe mis à jour. Connectez-vous." } });
+      navigate("/login", { replace: true, state: { info: t("Mot de passe mis à jour. Connectez-vous.") } });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -60,19 +62,19 @@ export default function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <form className="auth-form" onSubmit={token ? changePassword : requestLink}>
-        <p className="auth-kicker">Compte</p>
-        <h2>Mot de passe oublié</h2>
+        <p className="auth-kicker">{t("Compte")}</p>
+        <h2>{t("Mot de passe oublié")}</h2>
         <p className="auth-lead">
           {token
-            ? "Choisissez un nouveau mot de passe. Ce lien ne sert qu'une fois."
+            ? t("Choisissez un nouveau mot de passe. Ce lien ne sert qu'une fois.")
             : sent
-              ? "Un e-mail vient d'être envoyé. Ouvrez le lien qu'il contient. Il est valable 30 minutes."
-              : "Indiquez l'e-mail du compte. Un lien pour choisir un nouveau mot de passe vous sera envoyé."}
+              ? t("Un e-mail vient d'être envoyé. Ouvrez le lien qu'il contient. Il est valable 30 minutes.")
+              : t("Indiquez l'e-mail du compte. Un lien pour choisir un nouveau mot de passe vous sera envoyé.")}
         </p>
 
         {!token && !sent && (
           <label className="field">
-            Adresse e-mail
+            {t("Adresse e-mail")}
             <span className="field-box">
               <input
                 type="email"
@@ -89,7 +91,7 @@ export default function ForgotPasswordPage() {
         {token && (
           <>
             <label className="field">
-              Nouveau mot de passe
+              {t("Nouveau mot de passe")}
               <span className="field-box">
                 <input
                   type="password"
@@ -102,7 +104,7 @@ export default function ForgotPasswordPage() {
               </span>
             </label>
             <label className="field">
-              Confirmation
+              {t("Confirmation")}
               <span className="field-box">
                 <input
                   type="password"
@@ -121,12 +123,12 @@ export default function ForgotPasswordPage() {
 
         {!sent && (
           <button className="auth-submit" type="submit" disabled={pending}>
-            {pending ? "Envoi…" : token ? "Enregistrer le mot de passe" : "Envoyer le lien"}
+            {pending ? t("Envoi…") : token ? t("Enregistrer le mot de passe") : t("Envoyer le lien")}
           </button>
         )}
 
         <p className="auth-switch">
-          <Link to="/login">Retour à la connexion</Link>
+          <Link to="/login">{t("Retour à la connexion")}</Link>
         </p>
       </form>
     </AuthLayout>

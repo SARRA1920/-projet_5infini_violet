@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { filters, quotes as maquetteQuotes } from "../data/maquette.js";
+import { useI18n } from "../context/I18nContext.jsx";
 
 function Sparkline({ points, up, id }) {
   const line = points.map((y, index) => `${index ? "L" : "M"}${index * 16},${y}`).join(" ");
@@ -41,6 +42,7 @@ function initials(name) {
 }
 
 export default function MarketsPage() {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [group, setGroup] = useState("tous");
   const [notice, setNotice] = useState("");
@@ -88,16 +90,16 @@ export default function MarketsPage() {
     <section className="page">
       <div className="page-head">
         <div>
-          <p className="page-kicker">TradeLab / Marchés</p>
-          <h1>Marchés</h1>
+          <p className="page-kicker">{t("TradeLab / Marchés")}</p>
+          <h1>{t("Marchés")}</h1>
           <p className="page-lead">
             {live
-              ? "Cours importés par Twelve Data. Les titres absents de cet import restent la maquette."
-              : "Cours de la maquette : l'historique Twelve Data n'est pas encore importé."}
+              ? t("Cours importés par Twelve Data. Les titres absents de cet import restent la maquette.")
+              : t("Cours de la maquette : l'historique Twelve Data n'est pas encore importé.")}
           </p>
         </div>
-        <button type="button" className="primary-btn" onClick={() => setNotice("Les alertes seront branchées avec les données de marché.")}>
-          Créer une alerte
+        <button type="button" className="primary-btn" onClick={() => setNotice(t("Les alertes seront branchées avec les données de marché."))}>
+          {t("Créer une alerte")}
         </button>
       </div>
       {notice && <p className="banner">{notice}</p>}
@@ -115,8 +117,8 @@ export default function MarketsPage() {
       <article className="panel">
         <div className="panel-head">
           <div>
-            <h2>Cotations en direct</h2>
-            <p>{live ? "Dernier cours enregistré dans l'historique Twelve Data." : "Chiffres de la maquette."}</p>
+            <h2>{t("Cotations en direct")}</h2>
+            <p>{live ? t("Dernier cours enregistré dans l'historique Twelve Data.") : t("Chiffres de la maquette.")}</p>
           </div>
           <div className="ranges">
             {filters.map((item) => (
@@ -126,7 +128,7 @@ export default function MarketsPage() {
                 className={item.id === group ? "range active" : "range"}
                 onClick={() => setGroup(item.id)}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -134,19 +136,19 @@ export default function MarketsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Instrument</th>
-              <th>Dernier</th>
-              <th>Variation</th>
-              <th>Plus haut</th>
-              <th>Plus bas</th>
-              <th>Volume</th>
-              <th>Tendance</th>
+              <th>{t("Instrument")}</th>
+              <th>{t("Dernier")}</th>
+              <th>{t("Variation")}</th>
+              <th>{t("Plus haut")}</th>
+              <th>{t("Plus bas")}</th>
+              <th>{t("Volume")}</th>
+              <th>{t("Tendance")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan="7">Aucun actif ne correspond à cette recherche.</td>
+                <td colSpan="7">{t("Aucun actif ne correspond à cette recherche.")}</td>
               </tr>
             )}
             {rows.map((row) => (

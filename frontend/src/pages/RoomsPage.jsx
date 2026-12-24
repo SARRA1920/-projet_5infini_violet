@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
+import { getLocale, t as traduire } from "../services/i18nStore.js";
 import "./rooms.css";
 
 const LEVEL = {
@@ -10,10 +12,11 @@ const LEVEL = {
 };
 const ORDER = ["debutant", "intermediaire", "pro"];
 
-const minutes = (s) => `${Math.round(s / 60)} min`;
-const frDate = (iso) => new Date(iso).toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
+const minutes = (s) => `${Math.round(s / 60)} ${traduire("min")}`;
+const frDate = (iso) => new Date(iso).toLocaleDateString(getLocale(), { month: "short", year: "numeric" });
 
 export default function RoomsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [rooms, setRooms] = useState(null);
   const [themes, setThemes] = useState(null);
@@ -56,11 +59,10 @@ export default function RoomsPage() {
     <section className="page rm">
       <div className="page-head">
         <div>
-          <p className="page-kicker">TradeLab / Communauté</p>
-          <h1>Formation : salles de marché</h1>
+          <p className="page-kicker">{t("TradeLab / Communauté")}</p>
+          <h1>{t("Formation : salles de marché")}</h1>
           <p className="page-lead">
-            Rejoue de vraies crises financières, jour après jour, avec un portefeuille virtuel de 100 000 $
-            et un temps limité. Les salles plus difficiles se débloquent avec ton niveau.
+            {t("Rejoue de vraies crises financières, jour après jour, avec un portefeuille virtuel de 100 000 $ et un temps limité. Les salles plus difficiles se débloquent avec ton niveau.")}
           </p>
         </div>
       </div>
@@ -71,21 +73,20 @@ export default function RoomsPage() {
           {progress.next_level ? (
             <>
               <p>
-                <strong>Ton niveau : {LEVEL[progress.level].label}.</strong> Valide{" "}
-                {progress.required === 1 ? "la salle" : `les ${progress.required} salles`} de ton niveau pour passer{" "}
-                <strong>{progress.next_label}</strong> : termine-les avant la fin du chronomètre avec au moins{" "}
-                {progress.validation_score} points.
+                <strong>{t("Ton niveau :")} {t(LEVEL[progress.level].label)}.</strong> {t("Valide")}{" "}
+                {progress.required === 1 ? t("la salle") : t("les {n} salles", { n: progress.required })} {t("de ton niveau pour passer")}{" "}
+                <strong>{t(progress.next_label)}</strong> {t("termine-les avant la fin du chronomètre avec au moins {score} points.", { score: progress.validation_score })}
               </p>
               <div className="rm-progress-bar">
                 <div style={{ width: `${(progress.done / progress.required) * 100}%` }} />
               </div>
               <span className="rm-muted">
-                {progress.done} / {progress.required} salles validées
+                {progress.done} / {progress.required} {t("salles validées")}
               </span>
             </>
           ) : (
             <p>
-              <strong>Niveau Pro : le plus haut niveau.</strong> Améliore tes scores pour grimper dans le classement.
+              <strong>{t("Niveau Pro : le plus haut niveau.")}</strong> {t("Améliore tes scores pour grimper dans le classement.")}
             </p>
           )}
         </div>
@@ -95,56 +96,54 @@ export default function RoomsPage() {
         <div className="rm-group rm-themes">
           <h2>
             <span className="rm-dot" style={{ background: "#22d3ee" }} />
-            Formations thématiques
+            {t("Formations thématiques")}
           </h2>
           <p className="rm-story" style={{ marginBottom: "0.9rem" }}>
-            Deux questionnaires pour comprendre les modules avancés de la plateforme : lis le
-            glossaire, réponds, et repasse autant de fois que tu veux — seul ton meilleur score
-            est conservé.
+            {t("Deux questionnaires pour comprendre les modules avancés de la plateforme : lis le glossaire, réponds, et repasse autant de fois que tu veux — seul ton meilleur score est conservé.")}
           </p>
           {themesError && (
             <p className="status error" role="alert">
-              Formations IA et Actuariat indisponibles : {themesError}
+              {t("Formations IA et Actuariat indisponibles :")} {themesError}
             </p>
           )}
           {themes && (
           <div className="rm-grid">
-            {themes.map((t) => (
-              <article key={t.theme} className="rm-card rm-theme-card">
+            {themes.map((th) => (
+              <article key={th.theme} className="rm-card rm-theme-card">
                 <div className="rm-card-top">
-                  <h3>{t.title}</h3>
-                  {t.best_score !== null && (
+                  <h3>{t(th.title)}</h3>
+                  {th.best_score !== null && (
                     <span className="rm-valid">
-                      ✓ {t.best_score} / {t.max_score} pts
+                      ✓ {th.best_score} / {th.max_score} pts
                     </span>
                   )}
                 </div>
-                <p className="rm-story">{t.story}</p>
+                <p className="rm-story">{t(th.story)}</p>
                 <ul className="rm-meta">
                   <li>
-                    <strong>{t.terms}</strong>
-                    <span>définitions</span>
+                    <strong>{th.terms}</strong>
+                    <span>{t("définitions")}</span>
                   </li>
                   <li>
-                    <strong>{t.questions}</strong>
-                    <span>questions</span>
+                    <strong>{th.questions}</strong>
+                    <span>{t("questions")}</span>
                   </li>
                   <li>
-                    <strong>≈ {t.minutes} min</strong>
-                    <span>durée libre</span>
+                    <strong>≈ {th.minutes} min</strong>
+                    <span>{t("durée libre")}</span>
                   </li>
                 </ul>
                 <div className="rm-card-foot">
                   <span className="rm-best">
-                    {t.best_score === null
-                      ? "Jamais tentée"
-                      : `Meilleur score : ${t.best_score} / ${t.max_score} pts · ${t.attempts} essai${t.attempts > 1 ? "s" : ""}`}
+                    {th.best_score === null
+                      ? t("Jamais tentée")
+                      : t("Meilleur score : {score} / {max} pts · {essais} essai{s}", { score: th.best_score, max: th.max_score, essais: th.attempts, s: th.attempts > 1 ? "s" : "" })}
                   </span>
                   <button
                     className="rm-btn"
-                    onClick={() => navigate(`/formation/theme/${t.theme}`)}
+                    onClick={() => navigate(`/formation/theme/${th.theme}`)}
                   >
-                    {t.best_score === null ? "Découvrir" : "Repasser"}
+                    {th.best_score === null ? t("Découvrir") : t("Repasser")}
                   </button>
                 </div>
               </article>
@@ -161,43 +160,43 @@ export default function RoomsPage() {
           <div key={level} className="rm-group">
             <h2>
               <span className="rm-dot" style={{ background: LEVEL[level].color }} />
-              Niveau {LEVEL[level].label}
+              {t("Niveau {niveau}", { niveau: t(LEVEL[level].label) })}
             </h2>
             <div className="rm-grid">
               {group.map((room) => (
                 <article key={room.key} className={`rm-card${room.locked ? " locked" : ""}`}>
                   <div className="rm-card-top">
                     <h3>{room.name}</h3>
-                    {room.locked && <span className="rm-lock">🔒 Verrouillée</span>}
-                    {room.validated && <span className="rm-valid">✓ Validée</span>}
+                    {room.locked && <span className="rm-lock">🔒 {t("Verrouillée")}</span>}
+                    {room.validated && <span className="rm-valid">✓ {t("Validée")}</span>}
                   </div>
                   <p className="rm-story">{room.story}</p>
                   <ul className="rm-meta">
                     <li>
                       <strong>{frDate(room.start)} → {frDate(room.end)}</strong>
-                      <span>période rejouée</span>
+                      <span>{t("période rejouée")}</span>
                     </li>
                     <li>
-                      <strong>{room.total_days} jours</strong>
-                      <span>de bourse</span>
+                      <strong>{room.total_days} {t("jours")}</strong>
+                      <span>{t("de bourse")}</span>
                     </li>
                     <li>
                       <strong>{minutes(room.time_limit_seconds)}</strong>
-                      <span>chronomètre</span>
+                      <span>{t("chronomètre")}</span>
                     </li>
                   </ul>
                   <div className="rm-card-foot">
                     <span className="rm-best">
                       {room.best_score === null
-                        ? "Jamais jouée"
-                        : `Meilleur score : ${room.best_score.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} pts · ${room.attempts} essai${room.attempts > 1 ? "s" : ""}`}
+                        ? t("Jamais jouée")
+                        : t("Meilleur score : {score} / {max} pts · {essais} essai{s}", { score: room.best_score.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }), max: "", essais: room.attempts, s: room.attempts > 1 ? "s" : "" })}
                     </span>
                     <button
                       className="rm-btn"
                       disabled={room.locked || busy === room.key}
                       onClick={() => enter(room)}
                     >
-                      {room.active_run_id ? "Reprendre" : "Entrer"}
+                      {room.active_run_id ? t("Reprendre") : t("Entrer")}
                     </button>
                   </div>
                 </article>

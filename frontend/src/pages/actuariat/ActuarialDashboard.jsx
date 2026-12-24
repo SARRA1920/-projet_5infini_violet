@@ -7,6 +7,7 @@ import {
   ValueCurveChart,
 } from "../../components/actuarial/ActuarialCharts.jsx";
 import { actuarialApi, fmtAmount, fmtPct, fmtRatio, toneOf } from "../../services/actuarial.js";
+import { useI18n } from "../../context/I18nContext.jsx";
 
 const PERIODS = [
   { value: 63, label: "3 mois" },
@@ -27,6 +28,7 @@ function Kpi({ label, value, note, tone = "" }) {
 }
 
 export default function ActuarialDashboard() {
+  const { t } = useI18n();
   const [portfolios, setPortfolios] = useState([]);
   const [filters, setFilters] = useState({ portfolio_id: "", lookback: 252, confidence: 0.95, horizon: 1 });
   const [riskFree, setRiskFree] = useState("0");
@@ -173,7 +175,7 @@ export default function ActuarialDashboard() {
             <article className="panel">
               <div className="panel-head">
                 <div>
-                  <h2>Valeur simulée du portefeuille</h2>
+                  {t("Valeur simulée du portefeuille")}
                   <p>Composition actuelle appliquée à l'historique des cours.</p>
                 </div>
               </div>
@@ -186,7 +188,7 @@ export default function ActuarialDashboard() {
             <article className="panel">
               <div className="panel-head">
                 <div>
-                  <h2>Exposition par classe d'actifs</h2>
+                  {t("Exposition par classe d'actifs")}
                   <p>
                     {data.transactions_count} transaction(s) · gains réalisés{" "}
                     <span className={toneOf(data.realized_pnl_total)}>{fmtAmount(data.realized_pnl_total)}</span>
@@ -205,7 +207,7 @@ export default function ActuarialDashboard() {
             <article className="panel">
               <div className="panel-head">
                 <div>
-                  <h2>Distribution des rendements quotidiens</h2>
+                  {t("Distribution des rendements quotidiens")}
                   <p>En rouge : jours au-delà de la VaR {conf} à 1 jour ({fmtPct(var1d)}).</p>
                 </div>
               </div>
@@ -218,7 +220,7 @@ export default function ActuarialDashboard() {
             <article className="panel">
               <div className="panel-head">
                 <div>
-                  <h2>Principaux facteurs de risque</h2>
+                  {t("Principaux facteurs de risque")}
                   <p>Poids (gris) et part de la volatilité (bleu), décomposition d'Euler.</p>
                 </div>
               </div>
