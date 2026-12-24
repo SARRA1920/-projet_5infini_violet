@@ -370,3 +370,25 @@ body {
     display: none;
   }
 }
+
+/* ===== Sélecteur de langue (topbar + pages d'authentification) ===== */
+.lang-switch { position: relative; }
+.lang-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #e8eef8; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
+.lang-btn:hover { background: rgba(255,255,255,.1); border-color: rgba(34,211,238,.4); }
+.lang-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; min-width: 150px; padding: 0.4rem; border-radius: 10px; background: #101726; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 14px 40px rgba(0,0,0,.45); animation: pl-in .18s ease; }
+.lang-option { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; border: none; border-radius: 7px; background: none; color: #c7d3e4; font-size: 0.88rem; cursor: pointer; text-align: start; }
+.lang-option:hover { background: rgba(255,255,255,.07); color: #fff; }
+.lang-option.active { color: #67e8f9; font-weight: 700; }
+.auth-lang { position: absolute; top: 1rem; right: 1rem; z-index: 30; }
+
+/* ===== RTL (arabe) : la coque et les tableaux suivent dir=rtl.
+   Les valeurs physiques (left/right) des éléments absolus critiques
+   sont inversées manuellement ci-dessous. ===== */
+[dir="rtl"] .side-nav, [dir="rtl"] .nav-section, [dir="rtl"] .data-table,
+[dir="rtl"] .rm-table, [dir="rtl"] .rm-card, [dir="rtl"] .pl-term, [dir="rtl"] .pl-options,
+[dir="rtl"] .auth-form, [dir="rtl"] .trade-form { text-align: right; }
+[dir="rtl"] .pl-letter { margin-left: 0.6rem; margin-right: 0; }
+[dir="rtl"] .pl-analogy, [dir="rtl"] .pl-example, [dir="rtl"] .pl-hint-text { border-left: none; border-right: 3px solid rgba(251,191,36,.55); }
+[dir="rtl"] .pl-example { border-right-color: rgba(34,211,238,.55); }
+[dir="rtl"] .pop-user { right: auto; left: 0; }
+[dir="rtl"] .lang-menu { right: auto; left: 0; }

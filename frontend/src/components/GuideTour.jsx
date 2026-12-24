@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useI18n } from "../context/I18nContext.jsx";
 import { api } from "../services/api.js";
 import "./guide.css";
 
@@ -27,6 +28,7 @@ const TIP_W = 320;
 
 export default function GuideTour() {
   const { user, refreshUser } = useAuth();
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState(null);
   const step = STEPS[index];
@@ -95,20 +97,20 @@ export default function GuideTour() {
         <p className="tour-count">
           {index + 1} / {STEPS.length}
         </p>
-        <h3>{step.title}</h3>
-        <p>{text}</p>
+        <h3>{t(step.title)}</h3>
+        <p>{index === 0 ? t(text) : t(text)}</p>
         <div className="tour-actions">
           <button className="tour-skip" onClick={finish}>
-            Passer
+            {t("Passer")}
           </button>
           <span>
             {index > 0 && (
               <button className="tour-btn" onClick={() => setIndex(index - 1)}>
-                Précédent
+                {t("Précédent")}
               </button>
             )}
             <button className="tour-btn primary" onClick={() => (last ? finish() : setIndex(index + 1))}>
-              {last ? "Terminer" : index === 0 ? "Commencer le tour" : "Suivant"}
+              {last ? t("Terminer") : index === 0 ? t("Commencer le tour") : t("Suivant")}
             </button>
           </span>
         </div>

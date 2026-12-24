@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
 import "./formation.css";
 
 /* Formation thématique (IA / Actuariat) : objectifs → glossaire par chapitres
@@ -110,6 +111,7 @@ function coachBand(score, max) {
 
 export default function ThematicFormationPage() {
   const { theme } = useParams();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [quiz, setQuiz] = useState(null);
   const [meta, setMeta] = useState(null); // meilleure tentative (score, essais)
@@ -197,7 +199,7 @@ export default function ThematicFormationPage() {
       <section className="page">
         <p className="status error">{error}</p>
         <button className="pl-btn" onClick={() => navigate("/formation")}>
-          ← Retour aux formations
+          {t("← Retour aux formations")}
         </button>
       </section>
     );
@@ -215,48 +217,47 @@ export default function ThematicFormationPage() {
     <section className="page">
       <div className="page-head">
         <div>
-          <p className="page-kicker">TradeLab / Formation</p>
-          <h1>{meta0.label}</h1>
-          <p className="page-lead">{meta0.lead}</p>
+          <p className="page-kicker">{t("TradeLab / Formation")}</p>
+          <h1>{t(meta0.label)}</h1>
+          <p className="page-lead">{t(meta0.lead)}</p>
         </div>
         <button className="pl-btn" onClick={() => navigate("/formation")}>
-          ← Retour aux formations
+          {t("← Retour aux formations")}
         </button>
       </div>
 
       {meta && meta.best_score !== null && (
         <p className="pl-pill" style={{ marginBottom: "1rem" }}>
-          Ta meilleure tentative : {meta.best_score} / {meta.max_score} pts ·{" "}
-          {meta.attempts} essai{meta.attempts > 1 ? "s" : ""}
+          {t("Ta meilleure tentative : {score} / {max} pts · {essais} essai{s}", { score: meta.best_score, max: meta.max_score, essais: meta.attempts, s: meta.attempts > 1 ? "s" : "" })}
         </p>
       )}
 
       {step === "intro" && (
         <section className="pl-hero">
-          <span className="pl-pill">Formation thématique · répétable</span>
-          <h1 style={{ marginTop: "0.8rem" }}>{meta0.label}</h1>
-          <p>{meta0.lead} Aucune note : le but est de comprendre, l'explication de chaque réponse est donnée à la fin.</p>
+          <span className="pl-pill">{t("Formation thématique · répétable")}</span>
+          <h1 style={{ marginTop: "0.8rem" }}>{t(meta0.label)}</h1>
+          <p>{t(meta0.lead)} {t("Aucune note : le but est de comprendre, l'explication de chaque réponse est donnée à la fin.")}</p>
           <ul className="pl-facts">
             <li>
               <strong>{quiz.glossary.length}</strong>
-              <span>définitions à lire</span>
+              <span>{t("définitions à lire")}</span>
             </li>
             <li>
               <strong>{questions.length}</strong>
-              <span>questions</span>
+              <span>{t("questions")}</span>
             </li>
             <li>
               <strong>≈ {quiz.minutes || Math.max(5, Math.round(questions.length * 0.8))}</strong>
-              <span>minutes</span>
+              <span>{t("minutes")}</span>
             </li>
             <li>
               <strong>∞</strong>
-              <span>tentatives</span>
+              <span>{t("tentatives")}</span>
             </li>
           </ul>
           {quiz.objectives?.length > 0 && (
             <div className="pl-objectives">
-              <h3>Ce que tu sauras faire à la fin</h3>
+              <h3>{t("Ce que tu sauras faire à la fin")}</h3>
               <ul>
                 {quiz.objectives.map((o) => (
                   <li key={o}>
@@ -268,22 +269,21 @@ export default function ThematicFormationPage() {
             </div>
           )}
           <p className="pl-note">
-            Tu peux repasser cette formation autant de fois que tu veux : seul ton meilleur
-            score est conservé, et il ne change pas ton niveau de joueur.
+            {t("Tu peux repasser cette formation autant de fois que tu veux : seul ton meilleur score est conservé, et il ne change pas ton niveau de joueur.")}
           </p>
           <button className="pl-btn primary big" onClick={() => setStep("glossary")}>
-            C'est parti
+            {t("C'est parti")}
           </button>
         </section>
       )}
 
       {step === "glossary" && (
         <section className="pl-panel">
-          <h1>Les mots à connaître</h1>
+          <h1>{t("Les mots à connaître")}</h1>
           <p className="pl-sub">
             {chapters.length > 1
-              ? `${chapters.length} chapitres, ${quiz.glossary.length} notions : chaque mot passe par une image du quotidien (💡) puis par son usage réel dans TradeLab (🎯). Elles reviennent dans les questions.`
-              : `Parcours ces ${quiz.glossary.length} définitions : elles reviennent dans les questions — et sur les pages du module.`}
+              ? t("{n} chapitres, {m} notions : chaque mot passe par une image du quotidien (💡) puis par son usage réel dans TradeLab (🎯). Elles reviennent dans les questions.", { n: chapters.length, m: quiz.glossary.length })
+              : t("Parcours ces {n} définitions : elles reviennent dans les questions — et sur les pages du module.", { n: quiz.glossary.length })}
           </p>
           {chapters.map((ch, ci) => (
             <div key={ch.key || ci} className="pl-chapter">
@@ -315,7 +315,7 @@ export default function ThematicFormationPage() {
           ))}
           <div className="pl-actions end">
             <button className="pl-btn primary big" onClick={() => setStep("quiz")}>
-              Commencer le questionnaire
+              {t("Commencer le questionnaire")}
             </button>
           </div>
         </section>
@@ -325,10 +325,10 @@ export default function ThematicFormationPage() {
         <section className="pl-panel">
           <div className="pl-top">
             <span>
-              Question <strong>{index + 1}</strong> / {questions.length}
+              {t("Question")} <strong>{index + 1}</strong> / {questions.length}
             </span>
             <span className={`pl-diff d${q.points}`}>
-              {DIFFICULTY[q.points] || `+${q.points} pts`} · {q.points} pt{q.points > 1 ? "s" : ""}
+              {t(DIFFICULTY[q.points]) || `+${q.points} pts`} · {q.points} {t("pt")}{q.points > 1 ? "s" : ""}
             </span>
           </div>
           <div className="pl-steps">
@@ -363,7 +363,7 @@ export default function ThematicFormationPage() {
                   className={`pl-hint-toggle${hintOpen[q.id] ? " open" : ""}`}
                   onClick={() => setHintOpen((h) => ({ ...h, [q.id]: !h[q.id] }))}
                 >
-                  💡 Un coup de main ?
+                  💡 {t("Un coup de main ?")}
                 </button>
                 {hintOpen[q.id] && <p className="pl-hint-text">{q.hint}</p>}
               </div>
@@ -373,16 +373,16 @@ export default function ThematicFormationPage() {
           {error && <p className="status error">{error}</p>}
           <div className="pl-actions">
             <button className="pl-btn" onClick={() => setIndex(index - 1)} disabled={index === 0}>
-              ← Précédent
+              {t("← Précédent")}
             </button>
-            <span className="pl-hint">Astuce : touches 1 à 4 et flèches</span>
+            <span className="pl-hint">{t("Astuce : touches 1 à 4 et flèches")}</span>
             {isLast ? (
               <button className="pl-btn primary" onClick={submit} disabled={busy}>
-                {busy ? "Calcul…" : `Terminer (${answered}/${questions.length})`}
+                {busy ? t("Calcul…") : t("Terminer") + ` (${answered}/${questions.length})`}
               </button>
             ) : (
               <button className="pl-btn primary" onClick={() => setIndex(index + 1)}>
-                Suivant →
+                {t("Suivant →")}
               </button>
             )}
           </div>
@@ -414,18 +414,18 @@ export default function ThematicFormationPage() {
             </div>
             <div>
               <span className="pl-pill">
-                {result.correct} bonne{result.correct > 1 ? "s" : ""} réponse{result.correct > 1 ? "s" : ""} sur{" "}
+                {result.correct} {t("bonne{s} réponse{s} sur", { s: result.correct > 1 ? "s" : "" })}{" "}
                 {result.total}
               </span>
               <h1 style={{ marginTop: "0.6rem" }}>
-                <span className="pl-coach-emoji" aria-hidden="true">{band.emoji}</span> {band.title}
+                <span className="pl-coach-emoji" aria-hidden="true">{band.emoji}</span> {t(band.title)}
               </h1>
-              <p className="pl-sub">{band.text}</p>
+              <p className="pl-sub">{t(band.text)}</p>
             </div>
           </div>
 
           <details className="pl-review" open>
-            <summary>Correction détaillée — ta réponse face à la bonne</summary>
+            <summary>{t("Correction détaillée — ta réponse face à la bonne")}</summary>
             <ol>
               {questions.map((qq, i) => {
                 const d = result.details[i];
@@ -434,11 +434,11 @@ export default function ThematicFormationPage() {
                   <li key={qq.id} className={d.correct ? "ok" : "ko"}>
                     <strong>{qq.prompt}</strong>
                     {d.correct ? (
-                      <p>✓ Correct : {qq.options[d.answer]}</p>
+                      <p>✓ {t("Correct :")} {qq.options[d.answer]}</p>
                     ) : (
                       <p className="pl-review-vs">
-                        <span className="pl-review-you">Ta réponse : {chosen === null ? "pas de réponse" : `« ${chosen} »`}</span>
-                        <span className="pl-review-good">Bonne réponse : « {qq.options[d.answer]} »</span>
+                        <span className="pl-review-you">{t("Ta réponse :")} {chosen === null ? t("pas de réponse") : `« ${chosen} »`}</span>
+                        <span className="pl-review-good">{t("Bonne réponse :")} « {qq.options[d.answer]} »</span>
                       </p>
                     )}
                     <p className="pl-expl">{d.explanation}</p>
@@ -449,17 +449,16 @@ export default function ThematicFormationPage() {
           </details>
 
           <div className="pl-next">
-            <h2>Et maintenant ? Passe à la pratique</h2>
+            <h2>{t("Et maintenant ? Passe à la pratique")}</h2>
             <p className="pl-sub">
-              La théorie vient de faire son travail — place au concret : chaque carte t'emmène
-              sur une vraie page du module, avec une mission de 2 minutes.
+              {t("La théorie vient de faire son travail — place au concret : chaque carte t'emmène sur une vraie page du module, avec une mission de 2 minutes.")}
             </p>
             <div className="pl-next-grid">
               {steps.map((s) => (
                 <button key={s.to} className="pl-next-card" onClick={() => navigate(s.to)}>
-                  <strong>{s.title}</strong>
-                  <span>{s.text}</span>
-                  <em aria-hidden="true">Aller y →</em>
+                  <strong>{t(s.title)}</strong>
+                  <span>{t(s.text)}</span>
+                  <em aria-hidden="true">{t("Aller y →")}</em>
                 </button>
               ))}
             </div>
@@ -467,10 +466,10 @@ export default function ThematicFormationPage() {
 
           <div className="pl-actions end">
             <button className="pl-btn" onClick={restart}>
-              Repasser le questionnaire
+              {t("Repasser le questionnaire")}
             </button>
             <button className="pl-btn primary big" onClick={() => navigate("/formation")}>
-              Retour aux formations
+              {t("← Retour aux formations")}
             </button>
           </div>
         </section>

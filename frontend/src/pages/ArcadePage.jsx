@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
 import "./arcade.css";
 
 const TYPES = [
@@ -43,6 +44,7 @@ const TYPES = [
 ];
 
 export default function ArcadePage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,30 +112,29 @@ export default function ArcadePage() {
   return (
     <section className="page ag">
       <div className="ag-header">
-        <p className="ag-prompt">Entraînement libre</p>
-        <h1>Salles de jeu</h1>
+        <p className="ag-prompt">{t("Entraînement libre")}</p>
+        <h1>{t("Salles de jeu")}</h1>
         <p className="page-lead">
-          Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises,
-          stratégies de trading, assistance par IA et sessions en temps réel.
+          {t("Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises, stratégies de trading, assistance par IA et sessions en temps réel.")}
         </p>
       </div>
       {error && <p className="status error">{error}</p>}
 
       <div className="ag-grid">
-        {TYPES.map((t) => (
-          <article key={t.key} className={`ag-card${t.ready ? "" : " dim"}`}>
+        {TYPES.map((type) => (
+          <article key={type.key} className={`ag-card${type.ready ? "" : " dim"}`}>
             <div className="ag-card-bar">
-              <span className="ag-card-code">{t.code}</span>
-              <span className="ag-suit">{t.status}</span>
+              <span className="ag-card-code">{type.code}</span>
+              <span className="ag-suit">{type.status}</span>
             </div>
             <div className="ag-card-body">
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
+              <h3>{t(type.title)}</h3>
+              <p>{t(type.text)}</p>
             </div>
             <div className="ag-card-foot">
-              {!t.ready && <span className="ag-soon">en préparation</span>}
-              <button className="ag-btn" disabled={!t.ready || busy} onClick={() => onPlay(t)}>
-                {t.ready ? "▶" : "—"} {ctaFor(t)}
+              {!type.ready && <span className="ag-soon">{t("en préparation")}</span>}
+              <button className="ag-btn" disabled={!type.ready || busy} onClick={() => onPlay(type)}>
+                {type.ready ? "▶" : "—"} {t(ctaFor(type))}
               </button>
             </div>
           </article>

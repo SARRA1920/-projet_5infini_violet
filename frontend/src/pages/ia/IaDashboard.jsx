@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { iaApi } from "../../services/ia.js";
+import { useI18n } from "../../context/I18nContext.jsx";
 import AiCoach from "../../components/ai/AiCoach.jsx";
 import InfoTip from "../../components/ai/InfoTip.jsx";
 
@@ -64,6 +65,7 @@ const CARDS = [
 ];
 
 export default function IaDashboard() {
+  const { t } = useI18n();
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
 
@@ -76,25 +78,25 @@ export default function IaDashboard() {
   return (
     <div className="ia-dashboard">
       <div className="ia-status">
-        <h2>État du module</h2>
+        <h2>{t("État du module")}</h2>
         {error && <p className="banner error">Erreur : {error}</p>}
         {status && (
           <ul className="status-list">
             <li>
               <strong>scikit-learn</strong>
               <em className={status.scikit_learn_available ? "ok" : "ko"}>
-                {status.scikit_learn_available ? "Disponible" : "Non installé"}
+                {status.scikit_learn_available ? t("Disponible") : t("Non installé")}
               </em>
             </li>
             <li>
               <strong>VADER (sentiment)</strong>
               <em className={status.vader_available ? "ok" : "ko"}>
-                {status.vader_available ? "Disponible" : "Fallback lexique"}
+                {status.vader_available ? t("Disponible") : t("Fallback lexique")}
               </em>
             </li>
             <li>
               <strong>
-                Modèles en cache
+                {t("Modèles en cache")}
                 <InfoTip label="Modèles en cache">
                   Chaque actif déjà prédit a son modèle gardé en mémoire 10 minutes : la
                   prédiction suivante est instantanée.
@@ -104,17 +106,17 @@ export default function IaDashboard() {
             </li>
             <li>
               <strong>
-                Historique minimum
+                {t("Historique minimum")}
                 <InfoTip label="Historique minimum">
                   Sous ce nombre de jours d'historique, le modèle refuse de s'entraîner :
                   pas assez d'exemples = prédictions non fiables.
                 </InfoTip>
               </strong>
-              <em>{status.min_history} jours</em>
+              <em>{status.min_history} {t("jours")}</em>
             </li>
           </ul>
         )}
-        {!status && !error && <p className="banner">Chargement de l'état…</p>}
+        {!status && !error && <p className="banner">{t("Chargement de l'état…")}</p>}
       </div>
 
       <div className="ia-cards">
@@ -123,9 +125,9 @@ export default function IaDashboard() {
             <span className="ia-card-icon" aria-hidden="true">
               {ICONS[card.icon]}
             </span>
-            <h3>{card.title}</h3>
+            <h3>{t(card.title)}</h3>
             <p>{card.desc}</p>
-            <span className="ia-card-link">Ouvrir →</span>
+            <span className="ia-card-link">{t("Ouvrir →")}</span>
           </Link>
         ))}
       </div>

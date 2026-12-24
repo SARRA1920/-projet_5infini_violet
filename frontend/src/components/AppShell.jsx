@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useI18n } from "../context/I18nContext.jsx";
 import GuideTour from "./GuideTour.jsx";
+import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import NewsFeed from "./NewsFeed.jsx";
 import useTheme from "../hooks/useTheme.js";
 import AppCoach from "./ai/AppCoach.jsx";
@@ -179,7 +181,7 @@ function marketStatus() {
   const { weekdayIndex, minutes } = tunisNow();
   const isWeekday = weekdayIndex >= 1 && weekdayIndex <= 5; // lundi à vendredi
   const isOpen = isWeekday && minutes >= MARKET_OPEN_MINUTES && minutes < MARKET_CLOSE_MINUTES;
-  return { isOpen, label: isOpen ? "Fermeture 14h30" : "Ouverture 9h00 (lun.-ven.)" };
+  return { isOpen };
 }
 
 function useMarketStatus() {
@@ -193,6 +195,7 @@ function useMarketStatus() {
 
 export default function AppShell() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -226,8 +229,12 @@ export default function AppShell() {
   }
 
   const initials = (user?.username || "?").slice(0, 2).toUpperCase();
-  const LEVEL_LABELS = { debutant: "Trader Débutant", intermediaire: "Trader Intermédiaire", pro: "Trader Pro" };
-  const roleLabel = user?.role === "admin" ? "Admin" : LEVEL_LABELS[user?.level] || "Trader";
+  const LEVEL_LABELS = {
+    debutant: t("Trader Débutant"),
+    intermediaire: t("Trader Intermédiaire"),
+    pro: t("Trader Pro"),
+  };
+  const roleLabel = user?.role === "admin" ? t("Admin") : LEVEL_LABELS[user?.level] || t("Trader");
   const groups = NAV.map((group) => ({
     ...group,
     items: group.items.filter((item) => item.to !== "/administration" || user?.role === "admin"),
@@ -250,7 +257,7 @@ export default function AppShell() {
         <nav className="side-nav">
           {groups.map((group) => (
             <div key={group.section || "main"}>
-              {group.section && <p className="nav-section">{group.section}</p>}
+              {group.section && <p className="nav-section">{t(group.section)}</p>}
               {group.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -260,7 +267,7 @@ export default function AppShell() {
                   className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
                 >
                   <Icon name={item.icon} />
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                   {item.badge && <em className="nav-badge">{item.badge}</em>}
                 </NavLink>
               ))}
@@ -271,8 +278,8 @@ export default function AppShell() {
         <div className="market-status">
           <span className={market.isOpen ? "dot" : "dot dot-closed"} />
           <div>
-            <strong>{market.isOpen ? "Marché ouvert" : "Marché fermé"}</strong>
-            <p>{market.label}</p>
+            <strong>{market.isOpen ? t("Marché ouvert") : t("Marché fermé")}</strong>
+            <p>{market.isOpen ? t("Fermeture 14h30") : t("Ouverture 9h00 (lun.-ven.)")}</p>
           </div>
         </div>
       </aside>
@@ -287,7 +294,7 @@ export default function AppShell() {
             <input
               value={query}
               onChange={onSearch}
-              placeholder="Rechercher un actif, une actualité..."
+              placeholder={t("Rechercher un actif, une actualité...")}
             />
             {query && (
               <button type="button" className="search-clear" onClick={() => onSearch({ target: { value: "" } })}>
@@ -297,21 +304,22 @@ export default function AppShell() {
           </label>
 
           <div className="top-actions">
-            <span className="index-pill">TUNINDEX +0,82 %</span>
+            <span className="index-pill">{t("TUNINDEX +0,82 %")}</span>
+            <LanguageSwitcher />
             <button
               type="button"
               className="ia-guide-toggle app-guide-toggle"
               aria-pressed={guideOn}
               onClick={() => setGuideEnabled(!guideOn)}
-              title="Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme"
+              title={t("Affiche ou masque les cartes d'aide et les pastilles « ? » sur toute la plateforme")}
             >
-              Guide : {guideOn ? "on" : "off"}
+              {t("Guide")} : {guideOn ? "on" : "off"}
             </button>
             <button
               type="button"
               className="icon-btn"
-              aria-label={theme === "light" ? "Passer en mode sombre" : "Passer en mode clair"}
-              title={theme === "light" ? "Mode sombre" : "Mode clair"}
+              aria-label={theme === "light" ? t("Passer en mode sombre") : t("Passer en mode clair")}
+              title={theme === "light" ? t("Mode sombre") : t("Mode clair")}
               onClick={basculer}
             >
               {theme === "light" ? (
@@ -333,7 +341,7 @@ export default function AppShell() {
             <button
               type="button"
               className="icon-btn"
-              aria-label="Notifications"
+              aria-label={t("Notifications")}
               onClick={() => setMenu(menu === "bell" ? null : "bell")}
             >
               <svg viewBox="0 0 24 24" width="18" height="18">
@@ -353,12 +361,12 @@ export default function AppShell() {
                 <em>{roleLabel}</em>
               </span>
             </button>
-            {menu === "bell" && <p className="pop pop-bell">Aucune notification pour le moment.</p>}
+            {menu === "bell" && <p className="pop pop-bell">{t("Aucune notification pour le moment.")}</p>}
             {menu === "user" && (
               <div className="pop pop-user">
                 <p>{user.email}</p>
                 <button type="button" onClick={onLogout}>
-                  Se déconnecter
+                  {t("Se déconnecter")}
                 </button>
               </div>
             )}
@@ -376,7 +384,7 @@ export default function AppShell() {
       {coach && guideOn && (
         <AppCoach
           page={coach.page}
-          title={coach.title}
+          title={t(coach.title)}
           accent={coach.accent}
           points={coach.points}
           defs={coach.defs}

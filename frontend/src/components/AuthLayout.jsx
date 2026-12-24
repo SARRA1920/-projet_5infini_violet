@@ -1,6 +1,13 @@
+import { useI18n } from "../context/I18nContext.jsx";
+import LanguageSwitcher from "./LanguageSwitcher.jsx";
+
 export default function AuthLayout({ children }) {
+  const { t } = useI18n();
   return (
     <div className="auth">
+      <div className="auth-lang">
+        <LanguageSwitcher />
+      </div>
       <section className="auth-hero">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
@@ -14,15 +21,14 @@ export default function AuthLayout({ children }) {
         </div>
 
         <div className="hero-copy">
-          <p className="hero-kicker">Simulateur de salle de marché</p>
+          <p className="hero-kicker">{t("Simulateur de salle de marché")}</p>
           <h1>
-            Apprenez. Simulez.
+            {t("Apprenez. Simulez.")}
             <br />
-            <span>Progressez.</span>
+            <span>{t("Progressez.")}</span>
           </h1>
           <p className="hero-lead">
-            Pratiquez le trading en toute sécurité avec des données réalistes, des analyses
-            professionnelles et un capital 100 % virtuel.
+            {t("Pratiquez le trading en toute sécurité avec des données réalistes, des analyses professionnelles et un capital 100 % virtuel.")}
           </p>
         </div>
 
@@ -87,14 +93,14 @@ export default function AuthLayout({ children }) {
             />
           </svg>
           <p className="profit">
-            Profit virtuel
+            {t("Profit virtuel")}
             <strong>+ 2 840,50 TND</strong>
           </p>
         </div>
 
         <div className="hero-foot">
-          <span>Environnement sécurisé</span>
-          <span>Données en temps réel</span>
+          <span>{t("Environnement sécurisé")}</span>
+          <span>{t("Données en temps réel")}</span>
         </div>
       </section>
       <section className="auth-panel">{children}</section>
