@@ -285,7 +285,7 @@ const CONTENT = [
     title: "Choisir ta salle de jeu",
     accent: "amber",
     points: [
-      ["Quatre modes", "Crise surprise (une vraie crise tirée au hasard), Test de stratégie (day trading, swing… sur des actions BVMT), Avec l'IA (un choc brutal généré par un modèle stochastique) et Même salle en temps réel (contre les autres joueurs)."],
+      ["Quatre modes", "Trader en crise (une vraie crise tirée au hasard), Stratège du marché (day trading, swing… sur des actions BVMT), Duel contre l'IA (un choc brutal généré par un modèle stochastique) et Traders en direct (contre les autres joueurs)."],
       ["L'entraînement libre", "aucun score enregistré : la salle parfaite pour essayer sans pression."],
       ["Reprendre", "une partie commencée se reprend là où tu l'avais laissée — mais le chrono, lui, n'a pas fait de pause."],
     ],

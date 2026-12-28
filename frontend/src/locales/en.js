@@ -254,18 +254,18 @@ export const en = {
   "Entraînement libre": "Free training",
   "Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises, stratégies de trading, assistance par IA et sessions en temps réel.":
     "Four ways to train, outside the Training track: surprise crises, trading strategies, AI assistance and real-time sessions.",
-  "Crise surprise": "Surprise crisis",
+  "Trader en crise": "Crisis trader",
   "Rejoue une vraie crise financière tunisienne ou mondiale. À chaque partie, une crise différente est tirée au hasard dans nos données réelles.":
     "Replay a real Tunisian or global financial crisis. Each game draws a different crisis at random from our real data.",
   "Jouer": "Play",
-  "Test de stratégie": "Strategy test",
+  "Stratège du marché": "Market strategist",
   "Choisis une stratégie de trading (day trading, position, swing, trend, scalping) et applique-la sur une vraie action BVMT.":
     "Pick a trading strategy (day trading, position, swing, trend, scalping) and apply it to a real BVMT stock.",
   "Choisir une stratégie": "Choose a strategy",
-  "Avec intelligence artificielle": "With artificial intelligence",
+  "Duel contre l'IA": "Duel against AI",
   "Un choc brutal frappe une vraie action. Plus aucune vraie donnée ensuite : l'IA calcule la suite de la courbe (modèle stochastique calibré par l'IA) et tu joues sur cette suite.":
     "A sudden shock hits a real stock. No real data afterwards: the AI computes the rest of the curve (AI-calibrated stochastic model) and you trade on that continuation.",
-  "Même salle en temps réel": "Same room in real time",
+  "Traders en direct": "Live traders",
   "La même logique que la salle IA, mais partagée : tous les joueurs voient le même choc, au même jour, et peuvent voir les trades des autres en direct.":
     "The same logic as the AI room, but shared: every player sees the same shock, on the same day, and can watch others' trades live.",
   "Créer / rejoindre": "Create / join",

@@ -253,18 +253,18 @@ export const es = {
   "Entraînement libre": "Entrenamiento libre",
   "Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises, stratégies de trading, assistance par IA et sessions en temps réel.":
     "Cuatro formas de entrenar, fuera del itinerario de Formación: crisis sorpresa, estrategias de trading, asistencia con IA y sesiones en tiempo real.",
-  "Crise surprise": "Crisis sorpresa",
+  "Trader en crise": "Trader en crisis",
   "Rejoue une vraie crise financière tunisienne ou mondiale. À chaque partie, une crise différente est tirée au hasard dans nos données réelles.":
     "Revive una crisis financiera real tunecina o mundial. En cada partida se sortea una crisis distinta de nuestros datos reales.",
   "Jouer": "Jugar",
-  "Test de stratégie": "Test de estrategia",
+  "Stratège du marché": "Estratega del mercado",
   "Choisis une stratégie de trading (day trading, position, swing, trend, scalping) et applique-la sur une vraie action BVMT.":
     "Elige una estrategia de trading (day trading, posición, swing, tendencia, escalping) y aplícala en una acción real de la BVMT.",
   "Choisir une stratégie": "Elegir una estrategia",
-  "Avec intelligence artificielle": "Con inteligencia artificial",
+  "Duel contre l'IA": "Duelo contra la IA",
   "Un choc brutal frappe une vraie action. Plus aucune vraie donnée ensuite : l'IA calcule la suite de la courbe (modèle stochastique calibré par l'IA) et tu joues sur cette suite.":
     "Un choque brutal golpea una acción real. Después ya no hay datos reales: la IA calcula la continuación de la curva (modelo estocástico calibrado por la IA) y tú operas sobre esa continuación.",
-  "Même salle en temps réel": "La misma sala en tiempo real",
+  "Traders en direct": "Traders en directo",
   "La même logique que la salle IA, mais partagée : tous les joueurs voient le même choc, au même jour, et peuvent voir les trades des autres en direct.":
     "La misma lógica que la sala IA, pero compartida: todos los jugadores ven el mismo choque, el mismo día, y pueden ver las operaciones de los demás en directo.",
   "Créer / rejoindre": "Crear / unirse",

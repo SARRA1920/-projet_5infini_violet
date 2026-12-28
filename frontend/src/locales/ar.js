@@ -253,18 +253,18 @@ export const ar = {
   "Entraînement libre": "تدريب حر",
   "Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises, stratégies de trading, assistance par IA et sessions en temps réel.":
     "أربع طرق للتدرب خارج مسار التكوين: أزمات مفاجئة، استراتيجيات تداول، مساعدة بالذكاء الاصطناعي وجلسات في الوقت الحقيقي.",
-  "Crise surprise": "أزمة مفاجئة",
+  "Trader en crise": "متداول الأزمات",
   "Rejoue une vraie crise financière tunisienne ou mondiale. À chaque partie, une crise différente est tirée au hasard dans nos données réelles.":
     "أعد تمثيل أزمة مالية تونسية أو عالمية حقيقية. في كل دور تُسحب أزمة مختلفة عشوائيًا من بياناتنا الحقيقية.",
   "Jouer": "العب",
-  "Test de stratégie": "اختبار استراتيجية",
+  "Stratège du marché": "استراتيجي السوق",
   "Choisis une stratégie de trading (day trading, position, swing, trend, scalping) et applique-la sur une vraie action BVMT.":
     "اختر استراتيجية تداول (يومي، مراكز، متأرجح، اتجاهي، سكالبينغ) وطبّقها على سهم حقيقي في البورصة التونسية.",
   "Choisir une stratégie": "اختيار استراتيجية",
-  "Avec intelligence artificielle": "مع الذكاء الاصطناعي",
+  "Duel contre l'IA": "مبارزة ضد الذكاء الاصطناعي",
   "Un choc brutal frappe une vraie action. Plus aucune vraie donnée ensuite : l'IA calcule la suite de la courbe (modèle stochastique calibré par l'IA) et tu joues sur cette suite.":
     "صدمة عنيفة تصيب سهمًا حقيقيًا. لا بيانات حقيقية بعدها: الذكاء الاصطناعي يحسب بقيّة المنحنى (نموذج عشوائي معايَر بالذكاء الاصطناعي) وأنت تتداول على تلك البقيّة.",
-  "Même salle en temps réel": "نفس القاعة في الوقت الحقيقي",
+  "Traders en direct": "متداولون مباشرون",
   "La même logique que la salle IA, mais partagée : tous les joueurs voient le même choc, au même jour, et peuvent voir les trades des autres en direct.":
     "نفس منطق قاعة الذكاء الاصطناعي لكن بشكل مشترك: كل اللاعبين يرون نفس الصدمة في نفس اليوم ويمكنهم مشاهدة صفقات الآخرين مباشرة.",
   "Créer / rejoindre": "إنشاء / انضمام",
