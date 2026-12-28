@@ -13,6 +13,12 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      # Valeurs factices valables uniquement dans ce pipeline CI (tests sur SQLite en
+      # memoire) - aucun rapport avec les vrais secrets de production (.env, jamais commite).
+      JWT_SECRET: ci-test-secret-ne-pas-utiliser-en-production
+      ENCRYPTION_KEY: gVja75jmR7LCIwscSSujBbFXKAvCrUggJb_vS_kexcM=
+      RATE_LIMIT_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
 
