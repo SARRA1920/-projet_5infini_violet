@@ -20,7 +20,12 @@ import httpx
 logger = logging.getLogger("assistant")
 
 MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
-MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
+# "mistral-small-latest" (modele Premier) renvoie 402 Payment Required sur le
+# niveau gratuit. "open-mistral-nemo" est un modele open-weight accessible
+# gratuitement (12B parametres, 128k tokens de contexte, bon en multilingue -
+# convient pour un assistant francophone). Changez via MISTRAL_MODEL si vous
+# passez a un compte payant.
+MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "open-mistral-nemo")
 
 MAX_HISTORY_MESSAGES = 8  # derniers echanges gardes comme contexte (hors message systeme)
 MAX_MESSAGE_LENGTH = 1000
