@@ -1,5 +1,5 @@
 """Tests de l'agent conversationnel : la logique (perimetre, limites, erreurs),
-pas la qualite des reponses de Mistral (hors de portee de tests automatises).
+pas la qualite des reponses de Groq (hors de portee de tests automatises).
 L'appel HTTP reel est toujours simule - aucun test ne depend d'une vraie cle API.
 """
 import pytest
@@ -22,13 +22,13 @@ def test_ask_refuse_message_trop_long():
 
 
 def test_ask_signale_cle_api_manquante(monkeypatch):
-    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     with pytest.raises(assistant.AssistantUnavailable):
         assistant.ask("Comment fonctionne le stop-loss ?")
 
 
 def test_ask_appelle_mistral_et_renvoie_la_reponse(monkeypatch):
-    monkeypatch.setenv("MISTRAL_API_KEY", "cle-de-test")
+    monkeypatch.setenv("GROQ_API_KEY", "cle-de-test")
 
     captured = {}
 
@@ -60,7 +60,7 @@ def test_ask_appelle_mistral_et_renvoie_la_reponse(monkeypatch):
 
 
 def test_ask_erreur_401_renvoie_message_clair(monkeypatch):
-    monkeypatch.setenv("MISTRAL_API_KEY", "cle-invalide")
+    monkeypatch.setenv("GROQ_API_KEY", "cle-invalide")
 
     class FakeResponse:
         status_code = 401

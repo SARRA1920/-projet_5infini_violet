@@ -6,9 +6,15 @@ est un vrai LLM : le joueur peut poser n'importe quelle question en langage
 libre. Le perimetre est volontairement restreint a l'application et a la
 finance via le message systeme - le modele refuse poliment le reste.
 
-Fournisseur : Mistral AI (La Plateforme), compatible API OpenAI. Cle dans
-MISTRAL_API_KEY (.env, jamais commitee). Le niveau gratuit suffit largement
-pour un usage de demonstration etudiante.
+Fournisseur : Groq (GroqCloud), compatible API OpenAI. Cle dans GROQ_API_KEY
+(.env, jamais commitee). Niveau gratuit sans carte bancaire requise, limite
+par un nombre de requetes/jour (largement suffisant pour une demonstration
+etudiante) plutot que par un budget a configurer.
+
+Note historique : la premiere version utilisait Mistral AI, mais son niveau
+gratuit ("Experiment") ne couvre plus l'acces a l'API elle-meme (seulement
+Vibe/Studio) - l'appel renvoyait 402 "You need a subscription to access this
+API" sans carte bancaire enregistree. D'ou ce passage a Groq.
 """
 from __future__ import annotations
 
@@ -19,13 +25,8 @@ import httpx
 
 logger = logging.getLogger("assistant")
 
-MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
-# "mistral-small-latest" (modele Premier) renvoie 402 Payment Required sur le
-# niveau gratuit. "open-mistral-nemo" est un modele open-weight accessible
-# gratuitement (12B parametres, 128k tokens de contexte, bon en multilingue -
-# convient pour un assistant francophone). Changez via MISTRAL_MODEL si vous
-# passez a un compte payant.
-MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "open-mistral-nemo")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 MAX_HISTORY_MESSAGES = 8  # derniers echanges gardes comme contexte (hors message systeme)
 MAX_MESSAGE_LENGTH = 1000
@@ -55,20 +56,20 @@ class AssistantError(RuntimeError):
 
 
 class AssistantUnavailable(AssistantError):
-    """MISTRAL_API_KEY absent, ou le fournisseur est injoignable/en erreur."""
+    """GROQ_API_KEY absent, ou le fournisseur est injoignable/en erreur."""
 
 
 def _api_key() -> str:
-    key = os.getenv("MISTRAL_API_KEY", "").strip()
+    key = os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise AssistantUnavailable(
-            "Assistant non configure : ajoutez MISTRAL_API_KEY dans le fichier .env"
+            "Assistant non configure : ajoutez GROQ_API_KEY dans le fichier .env"
         )
     return key
 
 
 def ask(message: str, history: list[dict] | None = None) -> str:
-    """Envoie la question (+ historique recent) a Mistral, renvoie la reponse texte.
+    """Envoie la question (+ historique recent) a Groq, renvoie la reponse texte.
 
     `history` : liste de {"role": "user"|"assistant", "content": str}, la plus
     recente en dernier. Tronquee a MAX_HISTORY_MESSAGES pour limiter le cout
@@ -90,13 +91,13 @@ def ask(message: str, history: list[dict] | None = None) -> str:
 
     try:
         response = httpx.post(
-            MISTRAL_URL,
+            GROQ_URL,
             headers={
                 "Authorization": f"Bearer {_api_key()}",
                 "Content-Type": "application/json",
             },
             json={
-                "model": MISTRAL_MODEL,
+                "model": GROQ_MODEL,
                 "messages": messages,
                 "temperature": 0.3,
                 "max_tokens": 500,
@@ -107,15 +108,14 @@ def ask(message: str, history: list[dict] | None = None) -> str:
         raise AssistantUnavailable("Impossible de joindre l'assistant pour le moment")
 
     if response.status_code == 401:
-        raise AssistantUnavailable("Cle MISTRAL_API_KEY invalide")
+        raise AssistantUnavailable("Cle GROQ_API_KEY invalide")
     if response.status_code == 429:
         raise AssistantUnavailable("Trop de questions en ce moment, reessayez dans un instant")
     if response.status_code >= 400:
         # Journalise le detail cote serveur (status + corps de reponse) pour le
-        # diagnostic, sans l'exposer au joueur - le corps peut contenir des
-        # details techniques (nom de modele invalide, quota, etc.).
+        # diagnostic, sans l'exposer au joueur.
         logger.error(
-            "Erreur Mistral %s sur /chat/completions : %s",
+            "Erreur Groq %s sur /chat/completions : %s",
             response.status_code,
             response.text[:2000],
         )
