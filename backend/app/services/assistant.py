@@ -26,7 +26,10 @@ import httpx
 logger = logging.getLogger("assistant")
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+# "llama-3.3-70b-versatile" a ete retire par Groq le 16 aout 2026 pour les
+# comptes gratuits/developpeur (404 "model not found"). Remplacement
+# recommande par Groq lui-meme : "openai/gpt-oss-120b".
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 MAX_HISTORY_MESSAGES = 8  # derniers echanges gardes comme contexte (hors message systeme)
 MAX_MESSAGE_LENGTH = 1000
