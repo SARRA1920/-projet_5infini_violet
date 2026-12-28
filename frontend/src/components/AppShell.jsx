@@ -5,6 +5,7 @@ import { useI18n } from "../context/I18nContext.jsx";
 import GuideTour from "./GuideTour.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import NewsFeed from "./NewsFeed.jsx";
+import AssistantWidget from "./AssistantWidget.jsx";
 import useTheme from "../hooks/useTheme.js";
 import AppCoach from "./ai/AppCoach.jsx";
 import { coachContentFor } from "./ai/appCoachContent.js";
@@ -379,6 +380,9 @@ export default function AppShell() {
       </div>
       {/* Fil d'actualités en direct : pop-ups + panneau, visible sur toutes les pages. */}
       <NewsFeed />
+      {/* Assistant conversationnel : bulle flottante, perimetre app + finance,
+          distincte du guide AppCoach (astuces pre-ecrites). */}
+      <AssistantWidget />
       {/* Guide débutant : carte d'aide contextuelle, pilotée par la page courante
           (contenu, définitions et accent changent automatiquement). */}
       {coach && guideOn && (

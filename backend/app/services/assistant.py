@@ -1,0 +1,112 @@
+"""Agent conversationnel presente sur toute l'application.
+
+Contrairement a `app.ia.agent` (politique rule-based pour BUY/SELL/HOLD) ou au
+guide `AiCoach`/`AppCoach` cote frontend (astuces pre-ecrites, figees), celui-ci
+est un vrai LLM : le joueur peut poser n'importe quelle question en langage
+libre. Le perimetre est volontairement restreint a l'application et a la
+finance via le message systeme - le modele refuse poliment le reste.
+
+Fournisseur : Mistral AI (La Plateforme), compatible API OpenAI. Cle dans
+MISTRAL_API_KEY (.env, jamais commitee). Le niveau gratuit suffit largement
+pour un usage de demonstration etudiante.
+"""
+from __future__ import annotations
+
+import os
+
+import httpx
+
+MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
+MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
+
+MAX_HISTORY_MESSAGES = 8  # derniers echanges gardes comme contexte (hors message systeme)
+MAX_MESSAGE_LENGTH = 1000
+
+SYSTEM_PROMPT = (
+    "Tu es l'assistant integre au Simulateur de Salle de Marche, une application "
+    "pedagogique de trading, gestion du risque, analyse financiere, stress testing "
+    "bancaire et actuariat, utilisee par des etudiants.\n\n"
+    "Ton role : aider le joueur a (1) comprendre comment utiliser l'application "
+    "(ses pages, ses modules, ses fonctionnalites) et (2) comprendre des concepts "
+    "de finance, de trading, de gestion du risque ou d'actuariat, meme sans lien "
+    "direct avec l'app.\n\n"
+    "Regles :\n"
+    "- Si la question ne porte ni sur l'application ni sur la finance, refuse "
+    "poliment et rappelle ton role en une phrase, sans repondre sur le fond.\n"
+    "- Reponds en francais, de maniere concise (quelques phrases, pas un essai), "
+    "sauf si l'utilisateur ecrit dans une autre langue.\n"
+    "- Tu n'as pas acces au portefeuille ni aux donnees personnelles du joueur : "
+    "ne pretends jamais le contraire.\n"
+    "- Tu ne donnes aucun conseil financier reel (ceci est un simulateur "
+    "pedagogique, pas un service de conseil en investissement)."
+)
+
+
+class AssistantError(RuntimeError):
+    """Erreur utilisateur (a renvoyer telle quelle, sans detail technique)."""
+
+
+class AssistantUnavailable(AssistantError):
+    """MISTRAL_API_KEY absent, ou le fournisseur est injoignable/en erreur."""
+
+
+def _api_key() -> str:
+    key = os.getenv("MISTRAL_API_KEY", "").strip()
+    if not key:
+        raise AssistantUnavailable(
+            "Assistant non configure : ajoutez MISTRAL_API_KEY dans le fichier .env"
+        )
+    return key
+
+
+def ask(message: str, history: list[dict] | None = None) -> str:
+    """Envoie la question (+ historique recent) a Mistral, renvoie la reponse texte.
+
+    `history` : liste de {"role": "user"|"assistant", "content": str}, la plus
+    recente en dernier. Tronquee a MAX_HISTORY_MESSAGES pour limiter le cout
+    et la latence - ce n'est pas une memoire longue duree.
+    """
+    message = (message or "").strip()
+    if not message:
+        raise AssistantError("Message vide")
+    if len(message) > MAX_MESSAGE_LENGTH:
+        raise AssistantError(f"Message trop long (max {MAX_MESSAGE_LENGTH} caracteres)")
+
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for item in (history or [])[-MAX_HISTORY_MESSAGES:]:
+        role = item.get("role")
+        content = str(item.get("content", "")).strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content[:MAX_MESSAGE_LENGTH]})
+    messages.append({"role": "user", "content": message})
+
+    try:
+        response = httpx.post(
+            MISTRAL_URL,
+            headers={
+                "Authorization": f"Bearer {_api_key()}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": MISTRAL_MODEL,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 500,
+            },
+            timeout=20.0,
+        )
+    except httpx.HTTPError:
+        raise AssistantUnavailable("Impossible de joindre l'assistant pour le moment")
+
+    if response.status_code == 401:
+        raise AssistantUnavailable("Cle MISTRAL_API_KEY invalide")
+    if response.status_code == 429:
+        raise AssistantUnavailable("Trop de questions en ce moment, reessayez dans un instant")
+    if response.status_code >= 400:
+        raise AssistantUnavailable("L'assistant a renvoye une erreur")
+
+    data = response.json()
+    try:
+        return data["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError):
+        raise AssistantUnavailable("Reponse inattendue de l'assistant")

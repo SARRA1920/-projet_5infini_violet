@@ -12,6 +12,7 @@ from app.services.audit import AuditOp, get_client_ip, log_event
 LOGIN_LIMIT = "5/minute"
 REGISTER_LIMIT = "10/hour"
 RESET_PASSWORD_LIMIT = "3/hour"
+ASSISTANT_LIMIT = "10/minute"  # agent conversationnel (cout API, abus)
 
 
 def client_ip(request: Request) -> str:
