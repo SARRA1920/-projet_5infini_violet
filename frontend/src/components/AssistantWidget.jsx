@@ -44,7 +44,11 @@ export default function AssistantWidget() {
     const text = input.trim();
     if (!text || sending) return;
 
-    const history = messages.map(({ role, content }) => ({ role, content }));
+    // Seuls les derniers echanges servent de contexte (le backend n'en garde
+    // que 8) ; chaque message est borne a la limite acceptee par l'API.
+    const history = messages
+      .slice(-8)
+      .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     setMessages((m) => [...m, { role: "user", content: text }]);
     setInput("");
     setError("");

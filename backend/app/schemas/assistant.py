@@ -3,7 +3,9 @@ from pydantic import BaseModel, Field
 
 class AssistantMessage(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
-    content: str = Field(max_length=1000)
+    # Les reponses de l'assistant peuvent depasser 1000 caracteres : la limite
+    # est plus large ici, le service tronque de toute facon chaque element.
+    content: str = Field(max_length=4000)
 
 
 class AssistantChatRequest(BaseModel):

@@ -45,6 +45,8 @@ SYSTEM_PROMPT = (
     "Regles :\n"
     "- Si la question ne porte ni sur l'application ni sur la finance, refuse "
     "poliment et rappelle ton role en une phrase, sans repondre sur le fond.\n"
+    "- Ecris en texte simple, sans markdown (pas de **, #, ni tableaux) : la "
+    "bulle de chat affiche le texte brut.\n"
     "- Reponds en francais, de maniere concise (quelques phrases, pas un essai), "
     "sauf si l'utilisateur ecrit dans une autre langue.\n"
     "- Tu n'as pas acces au portefeuille ni aux donnees personnelles du joueur : "
@@ -103,7 +105,11 @@ def ask(message: str, history: list[dict] | None = None) -> str:
                 "model": GROQ_MODEL,
                 "messages": messages,
                 "temperature": 0.3,
-                "max_tokens": 500,
+                # gpt-oss "reflechit" avant de repondre et ce raisonnement
+                # consomme des tokens : effort bas + marge suffisante pour
+                # ne pas couper la reponse en plein milieu.
+                "reasoning_effort": "low",
+                "max_tokens": 1500,
             },
             timeout=20.0,
         )
