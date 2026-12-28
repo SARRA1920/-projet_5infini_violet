@@ -12,9 +12,12 @@ pour un usage de demonstration etudiante.
 """
 from __future__ import annotations
 
+import logging
 import os
 
 import httpx
+
+logger = logging.getLogger("assistant")
 
 MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
 MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
@@ -103,7 +106,17 @@ def ask(message: str, history: list[dict] | None = None) -> str:
     if response.status_code == 429:
         raise AssistantUnavailable("Trop de questions en ce moment, reessayez dans un instant")
     if response.status_code >= 400:
-        raise AssistantUnavailable("L'assistant a renvoye une erreur")
+        # Journalise le detail cote serveur (status + corps de reponse) pour le
+        # diagnostic, sans l'exposer au joueur - le corps peut contenir des
+        # details techniques (nom de modele invalide, quota, etc.).
+        logger.error(
+            "Erreur Mistral %s sur /chat/completions : %s",
+            response.status_code,
+            response.text[:2000],
+        )
+        raise AssistantUnavailable(
+            f"L'assistant a renvoye une erreur (code {response.status_code}) - voir les logs backend"
+        )
 
     data = response.json()
     try:
