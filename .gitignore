@@ -25,3 +25,5 @@ Thumbs.db
 backend/data_import/
 backend/app/data_import/
 backend/app/ia/data/*.jsonl
+.patch_backups/
+*.patch
