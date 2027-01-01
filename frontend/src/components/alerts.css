@@ -1,0 +1,356 @@
+/* Alertes de prix : modales (création / protection) et cloche de notifications.
+   Même langage visuel que le reste de l'application (voir shell.css) : panneau
+   #151a24, texte atténué #93a0b5, accent cyan. Le thème clair s'applique via
+   le filtre global html[data-theme="light"] (hooks/useTheme.js), donc aucune
+   déclinaison nécessaire ici. Propriétés logiques (inset-inline-*) pour que la
+   cloche se retourne proprement en arabe RTL. */
+
+/* ---------- Overlay + carte ---------- */
+.alerts-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(8, 12, 20, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.alerts-modal {
+  width: min(100%, 460px);
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+  background: #151a24;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.alerts-modal h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.alerts-modal .modal-lead {
+  margin: 0.3rem 0 0.9rem;
+  color: #93a0b5;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.alerts-form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.alerts-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.alerts-field > span {
+  color: #93a0b5;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.alerts-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e8eef8;
+  font: inherit;
+}
+
+.alerts-field input:focus {
+  outline: none;
+  border-color: rgba(34, 211, 238, 0.55);
+}
+
+.alerts-field input::placeholder {
+  color: rgba(147, 160, 181, 0.55);
+}
+
+.alerts-hint {
+  margin: 0;
+  color: #93a0b5;
+  font-size: 0.76rem;
+}
+
+.alerts-radios {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.alerts-radio {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.alerts-radio strong {
+  font-size: 0.84rem;
+}
+
+.alerts-radio small {
+  color: #93a0b5;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.alerts-radio.on {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.alerts-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.alerts-actions .primary-btn {
+  flex: 1;
+}
+
+.alerts-error {
+  margin: 0;
+  color: #ff5d73;
+  font-size: 0.82rem;
+}
+
+/* Bouton secondaire, propre aux modales d'alerte (portée locale : aucun
+   risque de changer l'allure des autres boutons de l'application). */
+.alerts-modal .ghost-btn {
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #93a0b5;
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.alerts-modal .ghost-btn:hover {
+  color: #e8eef8;
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.alerts-modal .ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Cloche de notifications (barre supérieure) ---------- */
+.alert-bell {
+  position: relative;
+}
+
+.alert-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e8eef8;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.alert-bell-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.alert-bell-badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff5d73;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.alert-bell-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  width: min(92vw, 360px);
+  max-height: 420px;
+  overflow-y: auto;
+  z-index: 80;
+  background: #151a24;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  padding: 0.6rem;
+}
+
+.alert-bell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.25rem 0.5rem;
+}
+
+.alert-bell-head strong {
+  font-size: 0.88rem;
+}
+
+.alert-bell-head button {
+  padding: 0.25rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #93a0b5;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.alert-bell-head button:hover {
+  color: #e8eef8;
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.alert-item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.55rem;
+  border-radius: 10px;
+}
+
+.alert-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.alert-item.unseen {
+  background: rgba(34, 211, 238, 0.06);
+}
+
+.alert-item-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.alert-item-chip {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(34, 211, 238, 0.14);
+  color: #22d3ee;
+  white-space: nowrap;
+}
+
+.alert-item-chip.danger {
+  background: rgba(255, 93, 115, 0.14);
+  color: #ff5d73;
+}
+
+.alert-item-top strong {
+  font-size: 0.86rem;
+}
+
+.alert-item-top time {
+  margin-inline-start: auto;
+  color: #93a0b5;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.alert-item-line {
+  color: #c3cede;
+  font-size: 0.79rem;
+}
+
+.alert-item-note {
+  color: #93a0b5;
+  font-size: 0.74rem;
+}
+
+.alert-bell-empty {
+  margin: 0.4rem 0.5rem 0.6rem;
+  color: #93a0b5;
+  font-size: 0.8rem;
+}
+
+.alert-bell-foot {
+  padding-top: 0.45rem;
+}
+
+.alert-bell-foot button {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e8eef8;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.alert-bell-foot button:hover {
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+/* ---------- Page Marchés : tableau des alertes ---------- */
+.alert-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #93a0b5;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.alert-row-btn:hover {
+  color: #e8eef8;
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.alert-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.alert-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #3dd68c;
+}
+
+.alert-status.done .dot {
+  background: #93a0b5;
+}

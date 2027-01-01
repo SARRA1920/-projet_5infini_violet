@@ -502,3 +502,47 @@ class FormationScore(Base):
     last_done_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     user: Mapped["User"] = relationship()
+
+
+# ---------- Alertes : prix, protection manuelle et notifications ----------
+class PriceAlert(Base):
+    """Alerte de prix one-shot et notification de déclenchement.
+
+    Trois usages, une seule table :
+    - **alerte libre** (label "alert") : « préviens-moi quand AAPL passe
+      au-dessus / en dessous de X », créée depuis la page Marchés ;
+    - **protection manuelle** (label "stop_loss" / "take_profit") : même
+      idée, posée sur une position détenue quand l'utilisateur préfère
+      être averti plutôt que laissée au moteur automatique ;
+    - **notification système** (label "auto_close") : ligne créée par le
+      planificateur quand le stop-loss / take-profit automatique d'une
+      position (colonnes Position.stop_loss / take_profit) a clôturé la
+      position — pour que la cloche raconte ce qui s'est passé hors écran.
+
+    Au déclenchement (services/alerts.py, appelé par le planificateur du
+    carnet d'ordre) : action "notify" -> la ligne devient une notification
+    (active=False, seen=False) ; action "auto_sell" -> une vente au dernier
+    cours connu est exécutée via place_order (quantité limitée à la position
+    réellement détenue), puis la ligne devient une notification.
+    """
+
+    __tablename__ = "price_alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    symbol: Mapped[str] = mapped_column(String(20))                     # ex. "AAPL"
+    direction: Mapped[str] = mapped_column(String(10))                  # "above" | "below"
+    threshold: Mapped[Decimal] = mapped_column(Numeric(18, 4))          # seuil déclencheur
+    action: Mapped[str] = mapped_column(String(12), default="notify")   # "notify" | "auto_sell"
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 6), nullable=True)  # qty à vendre (auto_sell), None = toute la position
+    label: Mapped[str] = mapped_column(String(20), default="alert")     # alert | stop_loss | take_profit | auto_close
+
+    active: Mapped[bool] = mapped_column(Boolean, default=True)         # False dès le déclenchement
+    seen: Mapped[bool] = mapped_column(Boolean, default=False)          # cloche : lue ou non
+    triggered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    triggered_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    executed_quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 6), nullable=True)  # vente auto réellement exécutée
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    user: Mapped["User"] = relationship()

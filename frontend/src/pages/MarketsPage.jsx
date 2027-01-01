@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { filters, quotes as maquetteQuotes } from "../data/maquette.js";
+import { api } from "../services/api.js";
+import { formatDateTime, formatDecimal } from "../services/format.js";
 import { useI18n } from "../context/I18nContext.jsx";
+import AlertModal from "../components/AlertModal.jsx";
 
 function Sparkline({ points, up, id }) {
   const line = points.map((y, index) => `${index ? "L" : "M"}${index * 16},${y}`).join(" ");
@@ -48,6 +51,10 @@ export default function MarketsPage() {
   const [notice, setNotice] = useState("");
   const [quotes, setQuotes] = useState(maquetteQuotes);
   const [live, setLive] = useState(false);
+  // Alertes de prix : symbole sélectionné (null = modale fermée) + liste de
+  // l'utilisateur pour le panneau « Mes alertes de prix ».
+  const [alertSymbol, setAlertSymbol] = useState(null);
+  const [alerts, setAlerts] = useState([]);
   const query = (params.get("q") || "").trim().toLowerCase();
 
   useEffect(() => {
@@ -68,6 +75,14 @@ export default function MarketsPage() {
       })
       .catch(() => setLive(false));
   }, []);
+
+  function loadAlerts() {
+    api("/trading/alerts")
+      .then(setAlerts)
+      .catch(() => setAlerts([]));
+  }
+
+  useEffect(loadAlerts, []);
 
   const rows = useMemo(
     () =>
@@ -98,11 +113,24 @@ export default function MarketsPage() {
               : t("Cours de la maquette : l'historique Twelve Data n'est pas encore importé.")}
           </p>
         </div>
-        <button type="button" className="primary-btn" onClick={() => setNotice(t("Les alertes seront branchées avec les données de marché."))}>
+        <button type="button" className="primary-btn" onClick={() => setAlertSymbol("")}>
           {t("Créer une alerte")}
         </button>
       </div>
       {notice && <p className="banner">{notice}</p>}
+
+      {alertSymbol !== null && (
+        <AlertModal
+          symbol={alertSymbol}
+          symbols={quotes.map((row) => row.symbol)}
+          onClose={() => setAlertSymbol(null)}
+          onCreated={(message) => {
+            setAlertSymbol(null);
+            setNotice(message);
+            loadAlerts();
+          }}
+        />
+      )}
 
       <div className="ticker-grid">
         {cards.map((row) => (
@@ -143,12 +171,13 @@ export default function MarketsPage() {
               <th>{t("Plus bas")}</th>
               <th>{t("Volume")}</th>
               <th>{t("Tendance")}</th>
+              <th>{t("Alerte")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan="7">{t("Aucun actif ne correspond à cette recherche.")}</td>
+                <td colSpan="8">{t("Aucun actif ne correspond à cette recherche.")}</td>
               </tr>
             )}
             {rows.map((row) => (
@@ -176,10 +205,115 @@ export default function MarketsPage() {
                 <td>
                   <Sparkline points={row.spark} up={row.up} id={row.symbol} />
                 </td>
+                <td>
+                  <button
+                    type="button"
+                    className="alert-row-btn"
+                    title={t("Créer une alerte sur cet actif")}
+                    onClick={() => setAlertSymbol(row.symbol)}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                      <path
+                        d="M12 3a6 6 0 0 0-6 6v3.2c0 .5-.2 1-.5 1.4L4 16h16l-1.5-2.4a2.5 2.5 0 0 1-.5-1.4V9a6 6 0 0 0-6-6z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {t("Créer une alerte")}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </article>
+
+      <article className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>{t("Mes alertes de prix")}</h2>
+            <p>{t("Surveillez vos actifs : soyez prévenu, ou vendez automatiquement, dès que le seuil est atteint.")}</p>
+          </div>
+          <button type="button" className="primary-btn" onClick={() => setAlertSymbol("")}>
+            {t("Créer une alerte")}
+          </button>
+        </div>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{t("Actif")}</th>
+                <th>{t("Condition")}</th>
+                <th>{t("Seuil")}</th>
+                <th>{t("Action au déclenchement")}</th>
+                <th>{t("Statut")}</th>
+                <th>{t("Supprimer")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alerts.length === 0 && (
+                <tr>
+                  <td colSpan="6">{t("Aucune alerte pour le moment.")}</td>
+                </tr>
+              )}
+              {alerts.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <strong>{row.symbol}</strong>
+                  </td>
+                  <td>
+                    {row.direction === "above"
+                      ? t("passe au-dessus de")
+                      : t("passe en dessous de")}
+                  </td>
+                  <td>{formatDecimal(row.threshold)}</td>
+                  <td>
+                    {row.action === "auto_sell"
+                      ? t("Vendre automatiquement")
+                      : t("Me notifier")}
+                    {row.quantity ? ` (${formatDecimal(row.quantity, 0)})` : ""}
+                  </td>
+                  <td>
+                    {row.active ? (
+                      <span className="alert-status">
+                        <span className="dot" />
+                        {t("Active")}
+                      </span>
+                    ) : (
+                      <span className="alert-status done">
+                        <span className="dot" />
+                        {t("Déclenchée")}
+                        {row.triggered_price !== null && row.triggered_price !== undefined &&
+                          ` — ${formatDecimal(row.triggered_price)}`}
+                        {row.triggered_at &&
+                          ` · ${formatDateTime(row.triggered_at)}`}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="alert-row-btn"
+                      onClick={async () => {
+                        try {
+                          await api(`/trading/alerts/${row.id}`, { method: "DELETE" });
+                          setNotice(t("Alerte supprimée."));
+                          loadAlerts();
+                        } catch (err) {
+                          setNotice(err.message);
+                        }
+                      }}
+                    >
+                      {t("Supprimer")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </article>
     </section>
   );

@@ -7,6 +7,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.actuarial.api import router as actuarial_router
 from app.api.admin import router as admin_router
+from app.api.alerts import router as alerts_router
 from app.api.assistant import router as assistant_router
 from app.api.analysis import router as analysis_router
 from app.api.auth import router as auth_router
@@ -78,6 +79,7 @@ app.include_router(backtest_router)
 app.include_router(quotes_router)
 app.include_router(stress_router)
 app.include_router(trading_router)
+app.include_router(alerts_router)
 app.include_router(admin_router)
 app.include_router(formation_router)
 app.include_router(arcade_router)
