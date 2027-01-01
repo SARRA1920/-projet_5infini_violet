@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../services/api.js";
 import { formatDateTime, formatDecimal, formatSigned, signClass } from "../services/format.js";
 import { useI18n } from "../context/I18nContext.jsx";
+import ProtectionModal from "../components/ProtectionModal.jsx";
 import "./trading.css";
 
 const pct = (value) => (value === null || value === undefined ? "—" : `${formatDecimal(value)} %`);
@@ -13,20 +14,25 @@ export default function PortfolioPage() {
   const [transactions, setTransactions] = useState([]);
   const [risk, setRisk] = useState(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  // Protection d'une position : symbole sélectionné (null = modale fermée).
+  const [protectionSymbol, setProtectionSymbol] = useState(null);
 
-  useEffect(() => {
-    api("/trading/risk")
-      .then(setRisk)
-      .catch(() => setRisk(null));
-  }, []);
-
-  useEffect(() => {
+  function loadPortfolio() {
     Promise.all([api("/trading/portfolio"), api("/trading/transactions")])
       .then(([nextPortfolio, nextTransactions]) => {
         setPortfolio(nextPortfolio);
         setTransactions(nextTransactions);
       })
       .catch((err) => setError(err.message));
+  }
+
+  useEffect(loadPortfolio, []);
+
+  useEffect(() => {
+    api("/trading/risk")
+      .then(setRisk)
+      .catch(() => setRisk(null));
   }, []);
 
   const positions = portfolio?.positions || [];
@@ -51,6 +57,22 @@ export default function PortfolioPage() {
           {t("Valorisation incomplète : cours indisponible pour {liste}. La valeur des positions et la valeur totale ne comptent pas ces lignes.", { liste: unpriced.join(", ") })}
         </p>
       )}
+
+      {protectionSymbol !== null && (
+        <ProtectionModal
+          symbol={protectionSymbol}
+          onClose={() => setProtectionSymbol(null)}
+          onSaved={(message) => {
+            setProtectionSymbol(null);
+            setError("");
+            setNotice(message);
+            loadPortfolio();
+            api("/trading/risk").then(setRisk).catch(() => {});
+          }}
+        />
+      )}
+
+      {notice && <p className="banner">{notice}</p>}
 
       <div className="stat-grid">
         <article className="stat-card">
@@ -135,12 +157,13 @@ export default function PortfolioPage() {
                 <th>{t("+/- %")}</th>
                 <th>{t("Stop loss")}</th>
                 <th>{t("Take profit")}</th>
+                <th>{t("Protection")}</th>
               </tr>
             </thead>
             <tbody>
               {portfolio && positions.length === 0 && (
                 <tr>
-                  <td colSpan="9">
+                  <td colSpan="10">
                     {t("Aucune position ouverte.")} <Link to="/trading">{t("Passez un premier ordre")}</Link>.
                   </td>
                 </tr>
@@ -163,6 +186,15 @@ export default function PortfolioPage() {
                   </td>
                   <td>{row.stop_loss ? formatDecimal(row.stop_loss) : "—"}</td>
                   <td>{row.take_profit ? formatDecimal(row.take_profit) : "—"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="alert-row-btn"
+                      onClick={() => setProtectionSymbol(row.symbol)}
+                    >
+                      {t("Régler")}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

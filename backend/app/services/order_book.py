@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.models.models import PendingOrder, PendingOrderStatus, PendingOrderType, Position
+from app.services.alerts import evaluate_alerts, record_auto_close
 from app.services.prices import PriceUnavailableError, get_current_price
 from app.services.trading import InsufficientFundsError, InsufficientPositionError, TradingError, place_order
 
@@ -43,6 +44,7 @@ def _check_positions_stop_loss_take_profit(db: Session) -> int:
             continue
 
         reason = "stop-loss" if hit_stop else "take-profit"
+        level = position.stop_loss if hit_stop else position.take_profit
         try:
             place_order(
                 db,
@@ -51,6 +53,10 @@ def _check_positions_stop_loss_take_profit(db: Session) -> int:
                 "sell",
                 position.quantity,
             )
+            # Notification de cloche : la clôture et son événement sont validés
+            # ensemble (jamais de vente sans que la cloche puisse la raconter).
+            # `level` est capturé avant place_order, qui remet les SL/TP à None.
+            record_auto_close(db, position, reason, price, level)
             db.commit()
             triggered += 1
             logger.info(
@@ -122,10 +128,11 @@ def run_order_book_check() -> None:
     try:
         n_sl_tp = _check_positions_stop_loss_take_profit(db)
         n_limit = _check_pending_limit_orders(db)
-        if n_sl_tp or n_limit:
+        n_alerts = evaluate_alerts(db)
+        if n_sl_tp or n_limit or n_alerts:
             logger.info(
-                "Carnet d'ordre : %s stop-loss/take-profit, %s ordre(s) limite déclenché(s)",
-                n_sl_tp, n_limit,
+                "Carnet d'ordre : %s stop-loss/take-profit, %s ordre(s) limite, %s alerte(s) prix déclenchée(s)",
+                n_sl_tp, n_limit, n_alerts,
             )
     finally:
         db.close()

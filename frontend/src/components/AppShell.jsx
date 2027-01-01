@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useI18n } from "../context/I18nContext.jsx";
+import AlertBell from "./AlertBell.jsx";
 import GuideTour from "./GuideTour.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import NewsFeed from "./NewsFeed.jsx";
@@ -306,6 +307,7 @@ export default function AppShell() {
 
           <div className="top-actions">
             <span className="index-pill">{t("TUNINDEX +0,82 %")}</span>
+            <AlertBell />
             <LanguageSwitcher />
             <button
               type="button"
@@ -339,17 +341,9 @@ export default function AppShell() {
                 </svg>
               )}
             </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t("Notifications")}
-              onClick={() => setMenu(menu === "bell" ? null : "bell")}
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18">
-                <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              </svg>
-            </button>
+            {/* Cloche de notifications : voir AlertBell (alertes de prix + clôtures
+                automatiques SL/TP). L'ancienne cloche décorative, qui n'affichait
+                jamais que « Aucune notification pour le moment. », a été retirée. */}
             <button
               type="button"
               className="user-chip"
@@ -362,7 +356,6 @@ export default function AppShell() {
                 <em>{roleLabel}</em>
               </span>
             </button>
-            {menu === "bell" && <p className="pop pop-bell">{t("Aucune notification pour le moment.")}</p>}
             {menu === "user" && (
               <div className="pop pop-user">
                 <p>{user.email}</p>

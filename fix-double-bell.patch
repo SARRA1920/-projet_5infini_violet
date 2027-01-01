@@ -1,0 +1,49 @@
+diff --git a/docs/alertes.md b/docs/alertes.md
+index cbb1b68..252d8f2 100644
+--- a/docs/alertes.md
++++ b/docs/alertes.md
+@@ -71,7 +71,10 @@ frontend/src/
+   components/alerts.css          # styles (thème sombre + inversion clair)
+   pages/MarketsPage.jsx          # (modifié) bouton réel + panneau « Mes alertes »
+   pages/PortfolioPage.jsx        # (modifié) colonne « Protection »
+-  components/AppShell.jsx        # (modifié) <AlertBell /> dans la barre
++  components/AppShell.jsx        # (modifié) <AlertBell /> dans la barre ;
++                                 # l'ancienne cloche décorative (toujours vide,
++                                 # « Aucune notification pour le moment. ») est
++                                 # retirée : une seule cloche, fonctionnelle.
+   locales/{en,es,ar}.js          # ~54 nouvelles clés par langue
+ ```
+ 
+diff --git a/frontend/src/components/AppShell.jsx b/frontend/src/components/AppShell.jsx
+index cad5200..d7354ad 100644
+--- a/frontend/src/components/AppShell.jsx
++++ b/frontend/src/components/AppShell.jsx
+@@ -341,17 +341,9 @@ export default function AppShell() {
+                 </svg>
+               )}
+             </button>
+-            <button
+-              type="button"
+-              className="icon-btn"
+-              aria-label={t("Notifications")}
+-              onClick={() => setMenu(menu === "bell" ? null : "bell")}
+-            >
+-              <svg viewBox="0 0 24 24" width="18" height="18">
+-                <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+-                <path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" />
+-              </svg>
+-            </button>
++            {/* Cloche de notifications : voir AlertBell (alertes de prix + clôtures
++                automatiques SL/TP). L'ancienne cloche décorative, qui n'affichait
++                jamais que « Aucune notification pour le moment. », a été retirée. */}
+             <button
+               type="button"
+               className="user-chip"
+@@ -364,7 +356,6 @@ export default function AppShell() {
+                 <em>{roleLabel}</em>
+               </span>
+             </button>
+-            {menu === "bell" && <p className="pop pop-bell">{t("Aucune notification pour le moment.")}</p>}
+             {menu === "user" && (
+               <div className="pop pop-user">
+                 <p>{user.email}</p>
