@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api.js";
 import { formatDecimal } from "../services/format.js";
+import { useI18n } from "../context/I18nContext.jsx";
 import "./trading.css";
 
 const SIDES = [
@@ -22,6 +23,7 @@ function decimalText(value) {
 }
 
 export default function TradingPage() {
+  const { t } = useI18n();
   const [quotes, setQuotes] = useState([]);
   const [portfolio, setPortfolio] = useState(null);
   const [activeGroup, setActiveGroup] = useState("actions"); // Onglet actif par défaut
@@ -47,7 +49,7 @@ export default function TradingPage() {
   function loadPortfolio() {
     return api("/trading/portfolio")
       .then(setPortfolio)
-      .catch((err) => setNotice(`Portefeuille indisponible : ${err.message}`));
+      .catch((err) => setNotice(`${t("Portefeuille indisponible :")} ${err.message}`));
   }
 
   function loadPendingOrders() {
@@ -64,7 +66,7 @@ export default function TradingPage() {
         const firstStock = rows.find((row) => row.group === "actions");
         if (firstStock) setSymbol(firstStock.symbol);
       })
-      .catch((err) => setNotice(`Cours indisponibles : ${err.message}`));
+      .catch((err) => setNotice(`${t("Cours indisponibles :")} ${err.message}`));
     loadPortfolio();
     loadPendingOrders();
   }, []);
@@ -115,7 +117,7 @@ export default function TradingPage() {
     setError("");
     setResult(null);
     if (!quantity.trim()) {
-      setError("Indiquez une quantité.");
+      setError(t("Indiquez une quantité."));
       return;
     }
     const body = { symbol, side, quantity: decimalText(quantity) };
@@ -145,7 +147,7 @@ export default function TradingPage() {
     event.preventDefault();
     setLimitError("");
     if (!limitQuantity.trim() || !limitTrigger.trim()) {
-      setLimitError("Indiquez une quantité et un prix déclencheur.");
+      setLimitError(t("Indiquez une quantité et un prix déclencheur."));
       return;
     }
     setLimitBusy(true);
@@ -187,28 +189,28 @@ export default function TradingPage() {
     <section className="page trade-page">
       <div className="page-head">
         <div>
-          <p className="page-kicker">TradeLab / Trading</p>
-          <h1>Trading</h1>
-          <p className="page-lead">Passez un ordre au marché, exécuté au dernier cours connu.</p>
+          <p className="page-kicker">{t("TradeLab / Trading")}</p>
+          <h1>{t("Trading")}</h1>
+          <p className="page-lead">{t("Passez un ordre au marché, exécuté au dernier cours connu.")}</p>
         </div>
       </div>
       {notice && <p className="banner">{notice}</p>}
 
       <div className="stat-grid">
         <article className="stat-card">
-          <p>Cash disponible</p>
+          <p>{t("Cash disponible")}</p>
           <strong>{portfolio ? formatDecimal(portfolio.cash) : "—"}</strong>
         </article>
         <article className="stat-card">
-          <p>Valeur totale</p>
+          <p>{t("Valeur totale")}</p>
           <strong>{portfolio ? formatDecimal(portfolio.total_value) : "—"}</strong>
         </article>
         <article className="stat-card">
-          <p>Dernier cours {symbol}</p>
+          <p>{t("Dernier cours {symbole}", { symbole: symbol })}</p>
           <strong>{selected ? selected.last : "—"}</strong>
         </article>
         <article className="stat-card">
-          <p>Quantité détenue</p>
+          <p>{t("Quantité détenue")}</p>
           <strong>{held ? formatDecimal(held.quantity, 0) : "0"}</strong>
         </article>
       </div>
@@ -216,8 +218,8 @@ export default function TradingPage() {
       <article className="panel">
         <div className="panel-head">
           <div>
-            <h2>Nouvel ordre</h2>
-            <p>Stop loss et take profit sont surveillés en continu et exécutés automatiquement dès que le seuil est atteint.</p>
+            <h2>{t("Nouvel ordre")}</h2>
+            <p>{t("Stop loss et take profit sont surveillés en continu et exécutés automatiquement dès que le seuil est atteint.")}</p>
           </div>
         </div>
 
@@ -229,14 +231,14 @@ export default function TradingPage() {
               className={group.id === activeGroup ? "range active" : "range"}
               onClick={() => changeGroup(group.id)}
             >
-              {group.label}
+              {t(group.label)}
             </button>
           ))}
         </div>
 
         <form className="trade-form" onSubmit={onSubmit}>
           <label className="trade-field">
-            <span>Actif</span>
+            {t("Actif")}
             <select
               value={symbol}
               onChange={(event) => setSymbol(event.target.value)}
@@ -250,7 +252,7 @@ export default function TradingPage() {
             </select>
           </label>
           <div className="trade-field">
-            <span>Sens</span>
+            {t("Sens")}
             <div className="ranges">
               {SIDES.map((item) => (
                 <button
@@ -259,13 +261,13 @@ export default function TradingPage() {
                   className={item.id === side ? "range active" : "range"}
                   onClick={() => chooseSide(item.id)}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </button>
               ))}
             </div>
           </div>
           <label className="trade-field">
-            <span>Quantité</span>
+            {t("Quantité")}
             <input
               inputMode="decimal"
               value={quantity}
@@ -280,7 +282,7 @@ export default function TradingPage() {
               value={stopLoss}
               onChange={(event) => setStopLoss(event.target.value)}
               disabled={side === "sell"}
-              placeholder={side === "sell" ? "Achat uniquement" : "Inférieur au cours actuel"}
+              placeholder={side === "sell" ? t("Achat uniquement") : t("Inférieur au cours actuel")}
             />
           </label>
           <label className="trade-field">
@@ -290,22 +292,22 @@ export default function TradingPage() {
               value={takeProfit}
               onChange={(event) => setTakeProfit(event.target.value)}
               disabled={side === "sell"}
-              placeholder={side === "sell" ? "Achat uniquement" : "Supérieur au cours actuel"}
+              placeholder={side === "sell" ? t("Achat uniquement") : t("Supérieur au cours actuel")}
             />
           </label>
           <button className="primary-btn" type="submit" disabled={pending || !symbol}>
-            {pending ? "Envoi..." : side === "buy" ? "Acheter" : "Vendre"}
+            {pending ? t("Envoi...") : side === "buy" ? t("Acheter") : t("Vendre")}
           </button>
         </form>
         {preview && (
           <div className="order-preview">
             <p>
-              Montant de l'ordre : <strong>{formatDecimal(preview.amount)}</strong> · Cash après :{" "}
+              {t("Montant de l'ordre :")} <strong>{formatDecimal(preview.amount)}</strong> · {t("Cash après :")}{" "}
               <strong>{formatDecimal(preview.cash_after)}</strong>
             </p>
             <p>
-              Poids de {preview.symbol} après l'ordre :{" "}
-              <strong>{formatDecimal(preview.asset_weight_pct)} %</strong> · Part de cash :{" "}
+              {t("Poids de {symbole} après l'ordre :", { symbole: preview.symbol })}{" "}
+              <strong>{formatDecimal(preview.asset_weight_pct)} %</strong> · {t("Part de cash :")}{" "}
               <strong>{formatDecimal(preview.cash_weight_pct)} %</strong>
             </p>
             {preview.warnings.map((text) => (
@@ -318,8 +320,8 @@ export default function TradingPage() {
         {error && <p className="trade-error">{error}</p>}
         {result && (
           <p className="trade-ok">
-            Ordre exécuté : {result.side === "buy" ? "achat" : "vente"} de{" "}
-            {formatDecimal(result.quantity, 0)} {result.symbol} au prix de{" "}
+            {t("Ordre exécuté :")} {result.side === "buy" ? t("achat") : t("vente")} {" "}
+            {formatDecimal(result.quantity, 0)} {result.symbol} {t("au prix de")}{" "}
             {formatDecimal(result.price)}.
           </p>
         )}
@@ -328,17 +330,16 @@ export default function TradingPage() {
       <article className="panel">
         <div className="panel-head">
           <div>
-            <h2>Carnet d'ordre</h2>
+            <h2>{t("Carnet d'ordre")}</h2>
             <p>
-              Ordre à cours limité sur {symbol || "—"} : reste en attente jusqu'à ce que le cours
-              atteigne le prix déclencheur, vérifié automatiquement en tâche de fond.
+              {t("Ordre à cours limité sur {symbole} : reste en attente jusqu'à ce que le cours atteigne le prix déclencheur, vérifié automatiquement en tâche de fond.", { symbole: symbol || "—" })}
             </p>
           </div>
         </div>
 
         <form className="trade-form" onSubmit={onSubmitLimit}>
           <div className="trade-field">
-            <span>Sens</span>
+            {t("Sens")}
             <div className="ranges">
               {SIDES.map((item) => (
                 <button
@@ -347,13 +348,13 @@ export default function TradingPage() {
                   className={item.id === limitSide ? "range active" : "range"}
                   onClick={() => setLimitSide(item.id)}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </button>
               ))}
             </div>
           </div>
           <label className="trade-field">
-            <span>Quantité</span>
+            {t("Quantité")}
             <input
               inputMode="decimal"
               value={limitQuantity}
@@ -362,18 +363,18 @@ export default function TradingPage() {
             />
           </label>
           <label className="trade-field">
-            <span>Prix déclencheur</span>
+            {t("Prix déclencheur")}
             <input
               inputMode="decimal"
               value={limitTrigger}
               onChange={(event) => setLimitTrigger(event.target.value)}
               placeholder={
-                limitSide === "buy" ? "Inférieur au cours actuel" : "Supérieur au cours actuel"
+                limitSide === "buy" ? t("Inférieur au cours actuel") : t("Supérieur au cours actuel")
               }
             />
           </label>
           <button className="primary-btn" type="submit" disabled={limitBusy || !symbol}>
-            {limitBusy ? "Envoi..." : "Placer l'ordre"}
+            {limitBusy ? t("Envoi...") : t("Placer l'ordre")}
           </button>
         </form>
         {limitError && <p className="trade-error">{limitError}</p>}
@@ -382,12 +383,12 @@ export default function TradingPage() {
           <table className="order-book-table">
             <thead>
               <tr>
-                <th>Actif</th>
-                <th>Type</th>
-                <th>Sens</th>
-                <th>Quantité</th>
-                <th>Seuil</th>
-                <th>Statut</th>
+                <th>{t("Actif")}</th>
+                <th>{t("Type")}</th>
+                <th>{t("Sens")}</th>
+                <th>{t("Quantité")}</th>
+                <th>{t("Seuil")}</th>
+                <th>{t("Statut")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -397,27 +398,27 @@ export default function TradingPage() {
                   <td>{order.symbol}</td>
                   <td>
                     {order.order_type === "limit"
-                      ? "Limite"
+                      ? t("Limite")
                       : order.order_type === "stop_loss"
                       ? "Stop loss"
                       : "Take profit"}
                   </td>
-                  <td>{order.side === "buy" ? "Achat" : "Vente"}</td>
+                  <td>{order.side === "buy" ? t("Achat") : t("Vente")}</td>
                   <td>{formatDecimal(order.quantity, 0)}</td>
                   <td>{formatDecimal(order.trigger_price)}</td>
                   <td>
                     <span className={`order-status ${order.status}`}>
                       {order.status === "pending"
-                        ? "En attente"
+                        ? t("En attente")
                         : order.status === "executed"
-                        ? "Exécuté"
-                        : "Annulé"}
+                        ? t("Exécuté")
+                        : t("Annulé")}
                     </span>
                   </td>
                   <td>
                     {order.status === "pending" && (
                       <button type="button" className="order-cancel" onClick={() => cancelOrder(order.id)}>
-                        Annuler
+                        {t("Annuler")}
                       </button>
                     )}
                   </td>
@@ -426,7 +427,7 @@ export default function TradingPage() {
             </tbody>
           </table>
         ) : (
-          <p className="trade-warning">Aucun ordre dans le carnet pour l'instant.</p>
+          <p className="trade-warning">{t("Aucun ordre dans le carnet pour l'instant.")}</p>
         )}
       </article>
     </section>

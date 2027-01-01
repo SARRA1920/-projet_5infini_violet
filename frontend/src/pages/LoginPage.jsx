@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useI18n } from "../context/I18nContext.jsx";
 
 function MailIcon() {
   return (
@@ -23,6 +24,7 @@ function LockIcon() {
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -51,12 +53,12 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <form className="auth-form" onSubmit={onSubmit}>
-        <p className="auth-kicker">Heureux de vous revoir</p>
-        <h2>Connectez-vous</h2>
-        <p className="auth-lead">Accédez à votre salle de marché virtuelle.</p>
+        <p className="auth-kicker">{t("Heureux de vous revoir")}</p>
+        <h2>{t("Connectez-vous")}</h2>
+        <p className="auth-lead">{t("Accédez à votre salle de marché virtuelle.")}</p>
 
         <label className="field">
-          Adresse e-mail
+          {t("Adresse e-mail")}
           <span className="field-box">
             <MailIcon />
             <input
@@ -71,7 +73,7 @@ export default function LoginPage() {
         </label>
 
         <label className="field">
-          Mot de passe
+          {t("Mot de passe")}
           <span className="field-box">
             <LockIcon />
             <input
@@ -85,10 +87,10 @@ export default function LoginPage() {
             <button
               type="button"
               className="ghost-icon"
-              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              aria-label={showPassword ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}
               onClick={() => setShowPassword((value) => !value)}
             >
-              {showPassword ? "Masquer" : "Voir"}
+              {showPassword ? t("Masquer") : t("Voir")}
             </button>
           </span>
         </label>
@@ -100,14 +102,14 @@ export default function LoginPage() {
               checked={remember}
               onChange={(event) => setRemember(event.target.checked)}
             />
-            Se souvenir de moi
+            {t("Se souvenir de moi")}
           </label>
           <button
             type="button"
             className="text-link"
             onClick={() => navigate("/mot-de-passe-oublie", { state: { email } })}
           >
-            Mot de passe oublié ?
+            {t("Mot de passe oublié ?")}
           </button>
         </div>
 
@@ -115,13 +117,13 @@ export default function LoginPage() {
         {info && <p className="auth-info">{info}</p>}
 
         <button className="auth-submit" type="submit" disabled={pending}>
-          {pending ? "Connexion…" : "Se connecter →"}
+          {pending ? t("Connexion…") : t("Se connecter →")}
         </button>
 
         <p className="auth-switch">
-          Pas encore de compte ? <Link to="/register">Créer un compte</Link>
+          {t("Pas encore de compte ?")} <Link to="/register">{t("Créer un compte")}</Link>
         </p>
-        <p className="auth-secure">Connexion sécurisée · Données chiffrées</p>
+        <p className="auth-secure">{t("Connexion sécurisée · Données chiffrées")}</p>
       </form>
     </AuthLayout>
   );

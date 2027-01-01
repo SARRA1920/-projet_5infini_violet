@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useI18n } from "../context/I18nContext.jsx";
 import { api } from "../services/api.js";
 import { formatDecimal, formatSigned, signClass } from "../services/format.js";
+import { getLocale } from "../services/i18nStore.js";
 
 function linePath(values) {
   if (values.length < 2) return { line: "", area: "" };
@@ -23,6 +25,7 @@ function linePath(values) {
 // Nombre de points de la courbe gardés pour chaque période (jours de Bourse + 1).
 const RANGES = { "1J": 2, "1S": 6, "1M": 22, "1A": Infinity };
 
+// Libellés des catégories (traduits au rendu, voir buildAllocation).
 const GROUPS = [
   { id: "actions", label: "Actions", color: "#3dd68c" },
   { id: "obligations", label: "Obligations", color: "#22d3ee" },
@@ -56,6 +59,7 @@ function buildAllocation(portfolio, quotes) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [range, setRange] = useState("1M");
   const [risk, setRisk] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
@@ -91,7 +95,7 @@ export default function DashboardPage() {
   const topPositions = [...(portfolio?.positions || [])]
     .sort((a, b) => Number(b.market_value || 0) - Number(a.market_value || 0))
     .slice(0, 5);
-  const dateLabel = new Intl.DateTimeFormat("fr-FR", {
+  const dateLabel = new Intl.DateTimeFormat(getLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -116,38 +120,38 @@ export default function DashboardPage() {
       <div className="page-head">
         <div>
           <p className="page-kicker">{dateLabel}</p>
-          <h1>Bonjour {user.username}, prêt à trader ?</h1>
-          <p className="page-lead">Voici un aperçu de vos performances et des marchés aujourd'hui.</p>
+          <h1>{t("Bonjour {nom}, prêt à trader ?", { nom: user.username })}</h1>
+          <p className="page-lead">{t("Voici un aperçu de vos performances et des marchés aujourd'hui.")}</p>
         </div>
         <Link className="primary-btn" to="/trading">
-          Passer un ordre
+          {t("Passer un ordre")}
         </Link>
       </div>
 
       <div className="stat-grid">
         <article className="stat-card">
-          <p>Valeur du portefeuille</p>
+          <p>{t("Valeur du portefeuille")}</p>
           <strong>{risk ? formatDecimal(risk.total_value) : "—"}</strong>
-          <em>Capital de départ : {risk ? formatDecimal(risk.initial_capital) : "—"}</em>
+          <em>{t("Capital de départ :")} {risk ? formatDecimal(risk.initial_capital) : "—"}</em>
         </article>
         <article className="stat-card">
-          <p>Rendement total</p>
+          <p>{t("Rendement total")}</p>
           <strong className={risk ? signClass(risk.total_return_pct) : ""}>
             {risk ? `${formatSigned(risk.total_return_pct)} %` : "—"}
           </strong>
-          <em>Depuis le début</em>
+          <em>{t("Depuis le début")}</em>
         </article>
         <article className="stat-card">
-          <p>Gain réalisé</p>
+          <p>{t("Gain réalisé")}</p>
           <strong className={risk ? signClass(risk.realized_pnl_total) : ""}>
             {risk ? formatSigned(risk.realized_pnl_total) : "—"}
           </strong>
-          <em>Sur les ventes déjà effectuées</em>
+          <em>{t("Sur les ventes déjà effectuées")}</em>
         </article>
         <article className="stat-card">
-          <p>Risque (VaR 95 %, 1 jour)</p>
+          <p>{t("Risque (VaR 95 %, 1 jour)")}</p>
           <strong>{risk?.var_95_amount ? formatDecimal(risk.var_95_amount) : "—"}</strong>
-          <em>{risk?.var_95_pct ? `${formatDecimal(risk.var_95_pct)} % du portefeuille` : "Historique insuffisant"}</em>
+          <em>{risk?.var_95_pct ? `${formatDecimal(risk.var_95_pct)} % ${t("du portefeuille")}` : t("Historique insuffisant")}</em>
         </article>
       </div>
 
@@ -155,8 +159,8 @@ export default function DashboardPage() {
         <article className="panel">
           <div className="panel-head">
             <div>
-              <h2>Performance du portefeuille</h2>
-              <p>Évolution de la valeur totale</p>
+              <h2>{t("Performance du portefeuille")}</h2>
+              <p>{t("Évolution de la valeur totale")}</p>
             </div>
             <div className="ranges">
               {Object.keys(RANGES).map((key) => (
@@ -175,7 +179,7 @@ export default function DashboardPage() {
             <span className={change === null ? "" : signClass(change)}>
               {change === null ? "—" : `${formatSigned(change)} %`}
             </span>
-            <span>Composition actuelle appliquée à l'historique des prix</span>
+            <span>{t("Composition actuelle appliquée à l'historique des prix")}</span>
           </p>
           <svg className="perf-chart" viewBox="0 0 640 180" role="img" aria-label="Courbe de performance">
             <defs>
@@ -192,23 +196,23 @@ export default function DashboardPage() {
         <article className="panel">
           <div className="panel-head">
             <div>
-              <h2>Allocation des actifs</h2>
-              <p>Répartition actuelle</p>
+              <h2>{t("Allocation des actifs")}</h2>
+              <p>{t("Répartition actuelle")}</p>
             </div>
           </div>
           <div className="alloc">
             <div className="donut" style={{ background: `conic-gradient(${gradient})` }}>
               <div>
                 <strong>{portfolio ? compact(portfolio.total_value) : "—"}</strong>
-                <span>Total</span>
+                <span>{t("Total")}</span>
               </div>
             </div>
-            {allocation.length === 0 && <p>Répartition indisponible.</p>}
+            {allocation.length === 0 && <p>{t("Répartition indisponible.")}</p>}
             <ul>
               {allocation.map((slice) => (
                 <li key={slice.label}>
                   <i style={{ background: slice.color }} />
-                  {slice.label}
+                  {t(slice.label)}
                   <b>{formatDecimal(slice.value.toFixed(1), 1)} %</b>
                 </li>
               ))}
@@ -220,24 +224,24 @@ export default function DashboardPage() {
       <article className="panel">
         <div className="panel-head">
           <div>
-            <h2>Positions principales</h2>
-            <p>Vos plus grosses positions ouvertes</p>
+            <h2>{t("Positions principales")}</h2>
+            <p>{t("Vos plus grosses positions ouvertes")}</p>
           </div>
-          <Link to="/portefeuille">Voir tout</Link>
+          <Link to="/portefeuille">{t("Voir tout")}</Link>
         </div>
         <table className="data-table">
           <thead>
             <tr>
-              <th>Instrument</th>
-              <th>Quantité</th>
-              <th>Dernier</th>
-              <th>Variation</th>
+              <th>{t("Instrument")}</th>
+              <th>{t("Quantité")}</th>
+              <th>{t("Dernier")}</th>
+              <th>{t("Variation")}</th>
             </tr>
           </thead>
           <tbody>
             {topPositions.length === 0 && (
               <tr>
-                <td colSpan="4">Aucune position ouverte.</td>
+                <td colSpan="4">{t("Aucune position ouverte.")}</td>
               </tr>
             )}
             {topPositions.map((row) => (

@@ -1,6 +1,9 @@
 const TOKEN_KEY = "access_token";
 const REFRESH_KEY = "refresh_token";
 
+// Traduction des messages réseau et des détails d'erreur renvoyés par le backend.
+import { t } from "./i18nStore.js";
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 }
@@ -35,11 +38,11 @@ export function clearToken() {
 
 function errorMessage(data) {
   const detail = data?.detail;
-  if (typeof detail === "string") return detail;
+  if (typeof detail === "string") return t(detail);
   if (Array.isArray(detail) && detail.length > 0) {
     return detail.map((item) => item.msg).join(" ");
   }
-  return "Requête refusée";
+  return t("Requête refusée");
 }
 
 // Un seul renouvellement à la fois : les requêtes qui reçoivent un 401 en même
@@ -51,14 +54,14 @@ function refreshTokens() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const refreshToken = getRefreshToken();
-      if (!refreshToken) throw new Error("Pas de refresh token");
+      if (!refreshToken) throw new Error(t("Pas de refresh token"));
 
       const response = await fetch("/auth/refresh", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
-      if (!response.ok) throw new Error("Renouvellement refusé");
+      if (!response.ok) throw new Error(t("Renouvellement refusé"));
 
       const data = await response.json();
       setTokens(data.access_token, data.refresh_token, isRemembered());
@@ -84,7 +87,7 @@ export async function api(path, options = {}, alreadyRetried = false) {
   try {
     response = await fetch(path, { ...options, headers });
   } catch {
-    throw new Error("Backend injoignable");
+    throw new Error(t("Backend injoignable"));
   }
 
   // 401 sur une route protégée : on tente un renouvellement puis on rejoue la requête.
@@ -102,7 +105,7 @@ export async function api(path, options = {}, alreadyRetried = false) {
       await refreshTokens();
     } catch {
       forceLogout();
-      throw new Error("Session expirée, reconnectez-vous");
+      throw new Error(t("Session expirée, reconnectez-vous"));
     }
     return api(path, options, true);
   }

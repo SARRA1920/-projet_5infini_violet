@@ -8,6 +8,8 @@ import {
   ACTION_LABELS,
   ACTION_TONES,
 } from "../../services/ia.js";
+import AiCoach from "../../components/ai/AiCoach.jsx";
+import InfoTip from "../../components/ai/InfoTip.jsx";
 
 export default function AgentPage() {
   const [symbol, setSymbol] = useState("AAPL");
@@ -87,11 +89,23 @@ export default function AgentPage() {
 
           <div className="ia-metrics">
             <div className="metric">
-              <span className="metric-label">Confiance</span>
+              <span className="metric-label">
+                Confiance
+                <InfoTip label="Confiance">
+                  Le degré de certitude de l'agent : à quel point les trois signaux
+                  s'accordent entre eux (proche de 100 % = tous d'accord).
+                </InfoTip>
+              </span>
               <strong className="metric-value">{fmtPct(decision.confidence)}</strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Score composite</span>
+              <span className="metric-label">
+                Score composite
+                <InfoTip label="Score composite">
+                  La somme des trois signaux, entre -1 et +1. Au-delà de ±0,25 on achète
+                  ou vend, sinon on conserve.
+                </InfoTip>
+              </span>
               <strong className={`metric-value ${toneOf(decision.composite_score)}`}>
                 {decision.composite_score.toFixed(3)}
               </strong>
@@ -141,6 +155,17 @@ export default function AgentPage() {
           </div>
         </div>
       )}
+      <AiCoach
+        page="agent"
+        title="Comment l'agent décide"
+        accent="green"
+        points={[
+          ["La décision", "la somme de 3 signaux : prédiction IA (50 %) + technique RSI et moyennes mobiles (30 %) + sentiment des actualités (20 %)."],
+          ["Le filtre de tendance", "l'achat est bloqué si la SMA20 passe sous la SMA50 : on n'achète pas dans une tendance qui chute (et symétriquement pour la vente)."],
+          ["Signaux combinés", "chaque ligne montre sa contribution chiffrée : rien n'est une boîte noire, tu peux contester chaque chiffre."],
+        ]}
+        fact="L'agent utilise une logique transparente plutôt qu'un réseau de neurones : ici, expliquer vaut mieux qu'impressionner — et le filtre de tendance est né d'un vrai bug du backtest, documenté dans le code."
+      />
     </div>
   );
 }

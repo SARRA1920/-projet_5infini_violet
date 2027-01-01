@@ -7,6 +7,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.actuarial.api import router as actuarial_router
 from app.api.admin import router as admin_router
+from app.api.assistant import router as assistant_router
 from app.api.analysis import router as analysis_router
 from app.api.auth import router as auth_router
 from app.api.arcade import router as arcade_router
@@ -83,6 +84,7 @@ app.include_router(arcade_router)
 app.include_router(multiplayer_router)
 app.include_router(actuarial_router)
 app.include_router(ia_router)
+app.include_router(assistant_router)
 
 
 @app.get("/health")

@@ -16,6 +16,8 @@ import {
 } from "recharts";
 import { iaApi } from "../../services/ia.js";
 import { fmtPct, toneOf, HORIZONS } from "../../services/ia.js";
+import AiCoach from "../../components/ai/AiCoach.jsx";
+import InfoTip from "../../components/ai/InfoTip.jsx";
 
 // Options de réglages de réalisme du backtest.
 const CAPITAL_OPTIONS = [
@@ -177,7 +179,13 @@ export default function BacktestPage() {
 
           <div className="ia-metrics">
             <div className="metric metric-confidence">
-              <span className="metric-label">Taux de réussite (hors échantillon)</span>
+              <span className="metric-label">
+                Taux de réussite (hors échantillon)
+                <InfoTip label="Taux de réussite">
+                  Le pourcentage de décisions dont la direction était correcte, sur des
+                  jours jamais vus à l'entraînement. 50-60 % est déjà bien.
+                </InfoTip>
+              </span>
               <strong className={`metric-value ${winTone}`}>{fmtPct(data.win_rate)}</strong>
               <div className="conf-gauge">
                 <div
@@ -199,17 +207,35 @@ export default function BacktestPage() {
               </strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Vs marché</span>
+              <span className="metric-label">
+                Vs marché
+                <InfoTip label="Vs marché">
+                  La vraie question : fait-on mieux que « acheter et ne rien faire »
+                  (buy &amp; hold) sur la même période ?
+                </InfoTip>
+              </span>
               <strong className={`metric-value ${beatsMarket ? "up" : "down"}`}>
                 {beatsMarket ? "surperforme" : "sous-performe"}
               </strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Drawdown maximal</span>
+              <span className="metric-label">
+                Drawdown maximal
+                <InfoTip label="Drawdown maximal">
+                  La plus grosse baisse en cours de route depuis un sommet : ta pire
+                  douleur possible si tu avais suivi la stratégie.
+                </InfoTip>
+              </span>
               <strong className="metric-value down">−{fmtPct(data.max_drawdown)}</strong>
             </div>
             <div className="metric">
-              <span className="metric-label">IC (prédit vs réel)</span>
+              <span className="metric-label">
+                IC (prédit vs réel)
+                <InfoTip label="Coefficient d'information">
+                  Corrélation entre prédictions et réalité. 0 = le modèle ne prédit rien ;
+                  un bon modèle réel dépasse rarement 0,3.
+                </InfoTip>
+              </span>
               <strong className={`metric-value ${toneOf(data.information_coefficient)}`}>
                 {data.information_coefficient.toFixed(3)}
               </strong>
@@ -350,7 +376,14 @@ export default function BacktestPage() {
                     <th>Prédit</th>
                     <th>Réel</th>
                     <th>Direction ?</th>
-                    <th>Entraînement (échantillons)</th>
+                    <th>
+                      Entraînement (échantillons)
+                      <InfoTip label="Entraînement">
+                        Le nombre d'exemples dont disposait le modèle ce jour-là. Il
+                        grossit avec le temps sans jamais contenir le futur : la preuve
+                        visuelle qu'il n'y a pas de fuite de données.
+                      </InfoTip>
+                    </th>
                     <th>Position</th>
                     <th>P&amp;L net</th>
                   </tr>
@@ -385,6 +418,18 @@ export default function BacktestPage() {
           </div>
         </div>
       )}
+      <AiCoach
+        page="backtest"
+        title="Comprendre le backtest"
+        accent="amber"
+        points={[
+          ["C'est quoi un backtest ?", "on rejoue la stratégie sur l'historique : qu'aurait donné l'IA jour après jour, frais et slippage déduits ?"],
+          ["Taux de réussite", "le % de bonnes directions sur des jours jamais vus. Autour de 50-60 %, c'est déjà bien — un vrai fonds ne fait pas 90 %."],
+          ["Buy & hold", "le concurrent honnête : acheter et ne rien faire sur la même période. La courbe d'équité compare les deux en base 100."],
+          ["Le journal", "la colonne « entraînement » grossit jour après jour : preuve visible que le modèle n'a jamais triché en regardant le futur."],
+        ]}
+        fact="La première version de ce backtest affichait ~95 % de réussite… parce qu'elle trichait (elle s'entraînait sur les jours qu'elle testait). La correction anti-fuite est aujourd'hui prouvée par un test automatique."
+      />
     </div>
   );
 }

@@ -16,6 +16,8 @@ import {
 } from "recharts";
 import { iaApi } from "../../services/ia.js";
 import { fmtPct, fmtPrice, toneOf, HORIZONS } from "../../services/ia.js";
+import AiCoach from "../../components/ai/AiCoach.jsx";
+import InfoTip from "../../components/ai/InfoTip.jsx";
 
 export default function PredictionPage() {
   const [symbol, setSymbol] = useState("AAPL");
@@ -123,23 +125,47 @@ export default function PredictionPage() {
               <strong className="metric-value">{fmtPrice(data.last_close)}</strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Rendement prédit ({data.horizon}j)</span>
+              <span className="metric-label">
+                Rendement prédit ({data.horizon}j)
+                <InfoTip label="Rendement prédit">
+                  De combien de pourcentage le cours devrait bouger d'ici J+{data.horizon}.
+                  Une estimation moyenne, pas une certitude.
+                </InfoTip>
+              </span>
               <strong className={`metric-value ${toneOf(data.predicted_return)}`}>
                 {fmtPct(data.predicted_return)}
               </strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Prix projeté</span>
+              <span className="metric-label">
+                Prix projeté
+                <InfoTip label="Prix projeté">
+                  Le prix si le rendement prédit se réalise : dernier cours × (1 + rendement
+                  prédit).
+                </InfoTip>
+              </span>
               <strong className="metric-value">{fmtPrice(data.predicted_close)}</strong>
             </div>
             <div className="metric">
-              <span className="metric-label">Intervalle (10-90%)</span>
+              <span className="metric-label">
+                Intervalle (10-90%)
+                <InfoTip label="Intervalle 10-90%">
+                  Dans 8 cas sur 10, le résultat réel tombe entre ces deux bornes. Une
+                  fourchette étroite = modèle plus sûr de lui.
+                </InfoTip>
+              </span>
               <strong className="metric-value">
                 {fmtPct(data.interval_low)} → {fmtPct(data.interval_high)}
               </strong>
             </div>
             <div className="metric metric-confidence">
-              <span className="metric-label">Confiance du modèle</span>
+              <span className="metric-label">
+                Confiance du modèle
+                <InfoTip label="Confiance du modèle">
+                  L'accord entre les 200 arbres de la forêt : s'ils prédisent tous la même
+                  chose, la confiance est haute.
+                </InfoTip>
+              </span>
               <strong className="metric-value">{fmtPct(data.confidence)}</strong>
               <div className="conf-gauge" title={`Dispersion des arbres : ${fmtPct(1 - data.confidence)}`}>
                 <div
@@ -149,7 +175,13 @@ export default function PredictionPage() {
               </div>
             </div>
             <div className="metric">
-              <span className="metric-label">Échantillon d'entraînement</span>
+              <span className="metric-label">
+                Échantillon d'entraînement
+                <InfoTip label="Échantillon d'entraînement">
+                  Le nombre de lignes d'historique utilisées pour l'entraînement — plus il y
+                  en a, plus le modèle a vu de situations différentes.
+                </InfoTip>
+              </span>
               <strong className="metric-value">{data.n_samples} lignes</strong>
             </div>
           </div>
@@ -417,6 +449,18 @@ export default function PredictionPage() {
           )}
         </div>
       )}
+      <AiCoach
+        page="prediction"
+        title="Comment lire la prédiction"
+        accent="cyan"
+        points={[
+          ["Les 6 tuiles", "rendement prédit = la variation attendue ; intervalle = la fourchette raisonnable ; confiance = l'accord des 200 arbres ; échantillon = l'historique utilisé."],
+          ["La bande du graphique", "aire bleue = borne haute, aire rouge = borne basse. Plus la bande est étroite, plus le modèle est confiant — une prédiction est probabiliste, pas une promesse."],
+          ["Importance des features", "les indices que le modèle utilise le plus (ex. drawdown_20 = distance au plus haut récent)."],
+          ["Diagnostic & précision", "le modèle mesure lui-même son biais, sa calibration, et compare ses anciennes prédictions au prix réel."],
+        ]}
+        fact="Le modèle n'apprend pas le prix brut mais le rendement « en excès » par rapport à la tendance récente : c'est ce qui évite le biais « tout monte, donc prédis toujours la hausse »."
+      />
     </div>
   );
 }

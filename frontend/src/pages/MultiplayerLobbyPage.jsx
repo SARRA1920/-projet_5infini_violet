@@ -68,7 +68,7 @@ export default function MultiplayerLobbyPage() {
     <section className="page ag">
       <div className="ag-header">
         <p className="ag-prompt">Salle de jeu · temps réel</p>
-        <h1>Même salle en temps réel</h1>
+        <h1>Traders en direct</h1>
         <p className="page-lead">
           La même logique que la salle avec IA (choc + suite calculée par l'IA), mais
           partagée : tous les joueurs voient le même choc, au même jour, et le jour

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
 import "./arcade.css";
 
 const TYPES = [
@@ -8,7 +9,7 @@ const TYPES = [
     key: "event",
     code: "TYPE_01",
     status: "LIVE",
-    title: "Crise surprise",
+    title: "Trader en crise",
     text: "Rejoue une vraie crise financière tunisienne ou mondiale. À chaque partie, une crise différente est tirée au hasard dans nos données réelles.",
     cta: "Jouer",
     ready: true,
@@ -17,7 +18,7 @@ const TYPES = [
     key: "strategy",
     code: "TYPE_02",
     status: "LIVE",
-    title: "Test de stratégie",
+    title: "Stratège du marché",
     text: "Choisis une stratégie de trading (day trading, position, swing, trend, scalping) et applique-la sur une vraie action BVMT.",
     cta: "Choisir une stratégie",
     ready: true,
@@ -26,7 +27,7 @@ const TYPES = [
     key: "ai",
     code: "TYPE_03",
     status: "LIVE",
-    title: "Avec intelligence artificielle",
+    title: "Duel contre l'IA",
     text: "Un choc brutal frappe une vraie action. Plus aucune vraie donnée ensuite : l'IA calcule la suite de la courbe (modèle stochastique calibré par l'IA) et tu joues sur cette suite.",
     cta: "Jouer",
     ready: true,
@@ -35,7 +36,7 @@ const TYPES = [
     key: "live",
     code: "TYPE_04",
     status: "LIVE",
-    title: "Même salle en temps réel",
+    title: "Traders en direct",
     text: "La même logique que la salle IA, mais partagée : tous les joueurs voient le même choc, au même jour, et peuvent voir les trades des autres en direct.",
     cta: "Créer / rejoindre",
     ready: true,
@@ -43,6 +44,7 @@ const TYPES = [
 ];
 
 export default function ArcadePage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,30 +112,29 @@ export default function ArcadePage() {
   return (
     <section className="page ag">
       <div className="ag-header">
-        <p className="ag-prompt">Entraînement libre</p>
-        <h1>Salles de jeu</h1>
+        <p className="ag-prompt">{t("Entraînement libre")}</p>
+        <h1>{t("Salles de jeu")}</h1>
         <p className="page-lead">
-          Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises,
-          stratégies de trading, assistance par IA et sessions en temps réel.
+          {t("Quatre façons de s'entraîner, en dehors du parcours de Formation : crises surprises, stratégies de trading, assistance par IA et sessions en temps réel.")}
         </p>
       </div>
       {error && <p className="status error">{error}</p>}
 
       <div className="ag-grid">
-        {TYPES.map((t) => (
-          <article key={t.key} className={`ag-card${t.ready ? "" : " dim"}`}>
+        {TYPES.map((type) => (
+          <article key={type.key} className={`ag-card${type.ready ? "" : " dim"}`}>
             <div className="ag-card-bar">
-              <span className="ag-card-code">{t.code}</span>
-              <span className="ag-suit">{t.status}</span>
+              <span className="ag-card-code">{type.code}</span>
+              <span className="ag-suit">{type.status}</span>
             </div>
             <div className="ag-card-body">
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
+              <h3>{t(type.title)}</h3>
+              <p>{t(type.text)}</p>
             </div>
             <div className="ag-card-foot">
-              {!t.ready && <span className="ag-soon">en préparation</span>}
-              <button className="ag-btn" disabled={!t.ready || busy} onClick={() => onPlay(t)}>
-                {t.ready ? "▶" : "—"} {ctaFor(t)}
+              {!type.ready && <span className="ag-soon">{t("en préparation")}</span>}
+              <button className="ag-btn" disabled={!type.ready || busy} onClick={() => onPlay(type)}>
+                {type.ready ? "▶" : "—"} {t(ctaFor(type))}
               </button>
             </div>
           </article>

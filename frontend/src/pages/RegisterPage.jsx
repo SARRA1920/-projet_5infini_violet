@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useI18n } from "../context/I18nContext.jsx";
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -17,15 +19,15 @@ export default function RegisterPage() {
     event.preventDefault();
     setError("");
     if (username.trim().length < 3) {
-      setError("Le nom d'utilisateur doit contenir au moins 3 caractères.");
+      setError(t("Le nom d'utilisateur doit contenir au moins 3 caractères."));
       return;
     }
     if (password.length < 8) {
-      setError("Le mot de passe doit contenir au moins 8 caractères.");
+      setError(t("Le mot de passe doit contenir au moins 8 caractères."));
       return;
     }
     if (password !== confirm) {
-      setError("Les deux mots de passe ne correspondent pas.");
+      setError(t("Les deux mots de passe ne correspondent pas."));
       return;
     }
     setPending(true);
@@ -42,12 +44,12 @@ export default function RegisterPage() {
   return (
     <AuthLayout>
       <form className="auth-form" onSubmit={onSubmit}>
-        <p className="auth-kicker">Nouveau trader</p>
-        <h2>Créez votre compte</h2>
-        <p className="auth-lead">Un portefeuille de 100 000 est ouvert avec l'inscription.</p>
+        <p className="auth-kicker">{t("Nouveau trader")}</p>
+        <h2>{t("Créez votre compte")}</h2>
+        <p className="auth-lead">{t("Un portefeuille de 100 000 est ouvert avec l'inscription.")}</p>
 
         <label className="field">
-          Adresse e-mail
+          {t("Adresse e-mail")}
           <span className="field-box">
             <input
               type="email"
@@ -60,7 +62,7 @@ export default function RegisterPage() {
           </span>
         </label>
         <label className="field">
-          Nom d'utilisateur
+          {t("Nom d'utilisateur")}
           <span className="field-box">
             <input
               type="text"
@@ -73,7 +75,7 @@ export default function RegisterPage() {
           </span>
         </label>
         <label className="field">
-          Mot de passe
+          {t("Mot de passe")}
           <span className="field-box">
             <input
               type="password"
@@ -86,7 +88,7 @@ export default function RegisterPage() {
           </span>
         </label>
         <label className="field">
-          Confirmer le mot de passe
+          {t("Confirmer le mot de passe")}
           <span className="field-box">
             <input
               type="password"
@@ -100,10 +102,10 @@ export default function RegisterPage() {
         </label>
         {error && <p className="auth-error">{error}</p>}
         <button className="auth-submit" type="submit" disabled={pending}>
-          {pending ? "Création…" : "Créer le compte →"}
+          {pending ? t("Création…") : t("Créer le compte →")}
         </button>
         <p className="auth-switch">
-          Déjà un compte ? <Link to="/login">Se connecter</Link>
+          {t("Déjà un compte ?")} <Link to="/login">{t("Se connecter")}</Link>
         </p>
       </form>
     </AuthLayout>

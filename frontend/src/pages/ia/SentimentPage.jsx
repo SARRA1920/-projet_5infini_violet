@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { api } from "../../services/api.js";
 import { iaApi, postIa } from "../../services/ia.js";
 import { fmtPct, toneOf, SENTIMENT_LABELS, SENTIMENT_TONES } from "../../services/ia.js";
+import AiCoach from "../../components/ai/AiCoach.jsx";
+import InfoTip from "../../components/ai/InfoTip.jsx";
 
 export default function SentimentPage() {
   const [text, setText] = useState("");
@@ -132,6 +134,10 @@ export default function SentimentPage() {
             </div>
             <div className="sentiment-score">
               Score global :{" "}
+              <InfoTip label="Score global">
+                La moyenne des scores des titres pertinents, entre -1 (très négatif) et
+                +1 (très positif). 0 = ambiance neutre.
+              </InfoTip>
               <strong className={toneOf(symbolData.aggregate_score)}>
                 {symbolData.aggregate_score.toFixed(3)}
               </strong>
@@ -214,6 +220,18 @@ export default function SentimentPage() {
         )}
       </div>
 
+      <AiCoach
+        page="sentiment"
+        title="Comprendre le sentiment"
+        accent="violet"
+        points={[
+          ["Le score", "entre -1 (très négatif) et +1 (très positif) ; 0 = neutre. Le badge dit la même chose en mots."],
+          ["Français ou anglais ?", "texte FR → lexique financier maison (gère « ne…pas », « très », les accents) ; texte EN → VADER ou lexique financier boursier."],
+          ["Titres filtrés", "seuls les titres qui parlent vraiment de l'entreprise sont analysés — une news générique ne change plus le score de l'actif."],
+          ["La méthode affichée", "le moteur réellement utilisé pour ton texte (règle-fr, VADER…)."],
+        ]}
+        fact="La section « capte-t-il le marché ? » est volontairement prudente : elle mesure une corrélation concomitante (qui bouge ensemble), pas une preuve de cause à effet."
+      />
       {error && <p className="banner error">{error}</p>}
     </div>
   );

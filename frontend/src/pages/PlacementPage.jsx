@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../services/api.js";
+import { useI18n } from "../context/I18nContext.jsx";
 import "./formation.css";
 
 const LEVELS = {
@@ -53,6 +54,7 @@ function Gauge({ score, max, color }) {
 }
 
 export default function PlacementPage() {
+  const { t } = useI18n();
   const { refreshUser, logout } = useAuth();
   const navigate = useNavigate();
   const [quiz, setQuiz] = useState(null);
@@ -132,51 +134,50 @@ export default function PlacementPage() {
     <div className="pl">
       <header className="pl-header">
         <span className="pl-brand">TradeLab</span>
-        <span className="pl-crumb">Formation · Test de niveau</span>
+        <span className="pl-crumb">{t("Formation · Test de niveau")}</span>
         <button className="pl-logout" onClick={() => { logout(); navigate("/login", { replace: true }); }}>
-          Se déconnecter
+          {t("Se déconnecter")}
         </button>
       </header>
 
       {step === "intro" && (
         <section className="pl-hero">
-          <span className="pl-pill">Étape 1 sur 1 · facultatif</span>
-          <h1>Découvrons ton niveau</h1>
+          <span className="pl-pill">{t("Étape 1 sur 1 · facultatif")}</span>
+          <h1>{t("Découvrons ton niveau")}</h1>
           <p>
-            Avant d'entrer dans les salles de marché, un court test permet de te placer dans la bonne
-            difficulté. Pas de stress : il sert à adapter ta formation, pas à te noter.
+            {t("Avant d'entrer dans les salles de marché, un court test permet de te placer dans la bonne difficulté. Pas de stress : il sert à adapter ta formation, pas à te noter.")}
           </p>
           <ul className="pl-facts">
             <li>
               <strong>{questions.length}</strong>
-              <span>questions</span>
+              <span>{t("questions")}</span>
             </li>
             <li>
               <strong>≈ 5</strong>
-              <span>minutes</span>
+              <span>{t("minutes")}</span>
             </li>
             <li>
               <strong>1</strong>
-              <span>seule tentative</span>
+              <span>{t("seule tentative")}</span>
             </li>
           </ul>
           <p className="pl-note">
-            Ton niveau évoluera ensuite avec tes résultats dans les salles de marché.
+            {t("Ton niveau évoluera ensuite avec tes résultats dans les salles de marché.")}
           </p>
           <button className="pl-btn primary big" onClick={() => setStep("glossary")}>
-            C'est parti
+            {t("C'est parti")}
           </button>
           <button className="pl-btn ghost" onClick={skip} disabled={busy}>
-            {busy ? "..." : "Passer, je suis débutant"}
+            {busy ? "..." : t("Passer, je suis débutant")}
           </button>
         </section>
       )}
 
       {step === "glossary" && (
         <section className="pl-panel">
-          <h1>Les mots à connaître</h1>
+          <h1>{t("Les mots à connaître")}</h1>
           <p className="pl-sub">
-            Parcours ces {quiz.glossary.length} définitions : elles reviennent dans le test.
+            {t("Parcours ces {n} définitions : elles reviennent dans le test.", { n: quiz.glossary.length })}
           </p>
           <div className="pl-glossary">
             {quiz.glossary.map((g, i) => (
@@ -189,7 +190,7 @@ export default function PlacementPage() {
           </div>
           <div className="pl-actions end">
             <button className="pl-btn primary big" onClick={() => setStep("quiz")}>
-              Commencer le test
+              {t("Commencer le test")}
             </button>
           </div>
         </section>
@@ -199,10 +200,10 @@ export default function PlacementPage() {
         <section className="pl-panel">
           <div className="pl-top">
             <span>
-              Question <strong>{index + 1}</strong> / {questions.length}
+              {t("Question")} <strong>{index + 1}</strong> / {questions.length}
             </span>
             <span className={`pl-diff d${q.points}`}>
-              {DIFFICULTY[q.points]} · {q.points} pt{q.points > 1 ? "s" : ""}
+              {t(DIFFICULTY[q.points])} · {q.points} {t("pt")}{q.points > 1 ? "s" : ""}
             </span>
           </div>
           <div className="pl-steps">
@@ -235,16 +236,16 @@ export default function PlacementPage() {
           {error && <p className="status error">{error}</p>}
           <div className="pl-actions">
             <button className="pl-btn" onClick={() => setIndex(index - 1)} disabled={index === 0}>
-              ← Précédent
+              {t("← Précédent")}
             </button>
-            <span className="pl-hint">Astuce : touches 1 à 4 et flèches</span>
+            <span className="pl-hint">{t("Astuce : touches 1 à 4 et flèches")}</span>
             {isLast ? (
               <button className="pl-btn primary" onClick={submit} disabled={busy}>
-                {busy ? "Calcul…" : `Terminer (${answered}/${questions.length})`}
+                {busy ? t("Calcul…") : t("Terminer") + ` (${answered}/${questions.length})`}
               </button>
             ) : (
               <button className="pl-btn primary" onClick={() => setIndex(index + 1)}>
-                Suivant →
+                {t("Suivant →")}
               </button>
             )}
           </div>
@@ -258,14 +259,14 @@ export default function PlacementPage() {
               className="pl-pill"
               style={{ background: LEVELS[result.level].color, color: "#0a0d13" }}
             >
-              Niveau {LEVELS[result.level].label}
+              {t("Niveau {niveau}", { niveau: t(LEVELS[result.level].label) })}
             </span>
-            <h1>Test passé</h1>
+            <h1>{t("Test passé")}</h1>
             <p className="pl-sub">{LEVELS[result.level].text}</p>
           </div>
           <div className="pl-actions end">
             <button className="pl-btn primary big" onClick={() => navigate("/accueil", { replace: true })}>
-              Découvrir la plateforme
+              {t("Découvrir la plateforme")}
             </button>
           </div>
         </section>
@@ -277,10 +278,10 @@ export default function PlacementPage() {
             <Gauge score={result.score} max={result.max_score} color={LEVELS[result.level].color} />
             <div>
               <span className="pl-pill" style={{ background: LEVELS[result.level].color, color: "#0a0d13" }}>
-                Niveau {LEVELS[result.level].label}
+                {t("Niveau {niveau}", { niveau: t(LEVELS[result.level].label) })}
               </span>
               <h1>
-                {result.correct} bonnes réponses sur {result.total}
+                {result.correct} {t("bonnes réponses sur")} {result.total}
               </h1>
               <p className="pl-sub">{LEVELS[result.level].text}</p>
             </div>
@@ -293,14 +294,14 @@ export default function PlacementPage() {
                 className={`pl-scale-item${key === result.level ? " active" : ""}`}
                 style={key === result.level ? { borderColor: LEVELS[key].color } : undefined}
               >
-                <strong>{LEVELS[key].label}</strong>
+                <strong>{t(LEVELS[key].label)}</strong>
                 <span>{key === "debutant" ? "0 – 12" : key === "intermediaire" ? "13 – 25" : "26 – 36"}</span>
               </div>
             ))}
           </div>
 
           <details className="pl-review">
-            <summary>Voir la correction détaillée</summary>
+            <summary>{t("Voir la correction détaillée")}</summary>
             <ol>
               {questions.map((qq, i) => {
                 const d = result.details[i];
@@ -308,7 +309,7 @@ export default function PlacementPage() {
                   <li key={qq.id} className={d.correct ? "ok" : "ko"}>
                     <strong>{qq.prompt}</strong>
                     <p>
-                      {d.correct ? "✓ Correct" : "✗ Bonne réponse"} : {qq.options[d.answer]}
+                      {d.correct ? t("✓ Correct") : t("✗ Bonne réponse")} : {qq.options[d.answer]}
                     </p>
                     <p className="pl-expl">{d.explanation}</p>
                   </li>
@@ -319,7 +320,7 @@ export default function PlacementPage() {
 
           <div className="pl-actions end">
             <button className="pl-btn primary big" onClick={() => navigate("/accueil", { replace: true })}>
-              Découvrir la plateforme
+              {t("Découvrir la plateforme")}
             </button>
           </div>
         </section>

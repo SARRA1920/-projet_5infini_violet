@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import "./ia.css";
+import "../../components/ai/ai-coach.css";
 
 const TABS = [
   { to: "/ia", label: "Tableau de bord", end: true },
@@ -11,6 +12,9 @@ const TABS = [
 ];
 
 export default function IaLayout() {
+  // Le bouton « Guide » de la barre supérieure (AppShell) pilote désormais
+  // aussi le module IA : même préférence partagée (coachStore), un seul
+  // bouton pour toute la plateforme — plus de toggle spécifique ici.
   return (
     <section className="page ia-page">
       <div className="page-head">

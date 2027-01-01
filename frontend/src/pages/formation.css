@@ -83,3 +83,51 @@
 
 @keyframes pl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { .pl-hero, .pl-panel { padding: 1.2rem; } .pl-scale { grid-template-columns: 1fr; } }
+
+/* ---- Page formation thématique (dans la coque principale) ---- */
+.pl-result { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+.pl-gauge-sm { width: 128px; height: 128px; }
+.pl-gauge-sm .pl-gauge-text strong { font-size: 1.9rem; }
+
+/* ===== Formation thématique v2 : objectifs, chapitres, indices, coach =====
+   Classes ajoutées uniquement — rien de l'existant (placement) n'est modifié. */
+
+.pl-objectives { margin: 0.4rem 0 1.2rem; padding: 1.1rem 1.2rem; border-radius: 12px; background: rgba(34, 211, 238,.07); border: 1px solid rgba(34, 211, 238,.22); }
+.pl-objectives h3 { margin: 0 0 0.6rem; font-size: 1rem; color: #67e8f9; }
+.pl-objectives ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.pl-objectives li { display: flex; align-items: flex-start; gap: 0.55rem; color: #c7d3e4; font-size: 0.93rem; line-height: 1.45; }
+.pl-obj-check { flex: none; margin-top: 0.05rem; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: rgba(61, 214, 140,.2); color: #3dd68c; font-size: 0.72rem; font-weight: 700; }
+
+.pl-chapter { margin-bottom: 1.6rem; }
+.pl-chapter-title { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem !important; font-size: 1.12rem !important; color: #fff; }
+.pl-chapter-num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: rgba(34, 211, 238,.16); color: #67e8f9; font-size: 0.85rem; font-weight: 700; }
+
+.pl-analogy { margin-top: 0.6rem !important; padding: 0.55rem 0.7rem; border-radius: 8px; background: rgba(251, 191, 36,.08); border-left: 3px solid rgba(251, 191, 36,.55); color: #e8d9ad !important; font-size: 0.86rem !important; }
+.pl-analogy span { margin-right: 0.35rem; }
+.pl-example { margin-top: 0.45rem !important; padding: 0.55rem 0.7rem; border-radius: 8px; background: rgba(34, 211, 238,.07); border-left: 3px solid rgba(34, 211, 238,.55); color: #a9e7f2 !important; font-size: 0.86rem !important; }
+.pl-example span { margin-right: 0.35rem; }
+
+.pl-hintbox { margin-top: 1rem; }
+.pl-hint-toggle { background: none; border: none; padding: 0; color: #fbbf24; font-size: 0.88rem; font-weight: 600; cursor: pointer; border-bottom: 1px dashed rgba(251, 191, 36,.45); }
+.pl-hint-toggle:hover { color: #fcd34d; }
+.pl-hint-toggle.open { color: #fcd34d; border-bottom-color: transparent; }
+.pl-hint-text { margin: 0.5rem 0 0; padding: 0.65rem 0.8rem; border-radius: 10px; background: rgba(251, 191, 36,.09); border: 1px solid rgba(251, 191, 36,.25); color: #e8d9ad; font-size: 0.88rem; line-height: 1.5; animation: pl-in .2s ease; }
+
+.pl-coach-emoji { margin-right: 0.3rem; }
+.pl-review-vs { display: grid; gap: 0.25rem; margin: 0.35rem 0; }
+.pl-review-you { color: #f87171; font-size: 0.9rem; }
+.pl-review-good { color: #4ade80; font-size: 0.9rem; font-weight: 600; }
+
+.pl-next { margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid rgba(255,255,255,.09); }
+.pl-next h2 { margin: 0 0 0.3rem; font-size: 1.25rem; color: #fff; }
+.pl-next-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+.pl-next-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1rem 1.1rem; text-align: left; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); color: inherit; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
+.pl-next-card:hover { transform: translateY(-2px); border-color: rgba(34, 211, 238,.5); background: rgba(34, 211, 238,.07); }
+.pl-next-card strong { color: #fff; font-size: 0.97rem; }
+.pl-next-card span { color: #9fb0c8; font-size: 0.85rem; line-height: 1.5; }
+.pl-next-card em { color: #67e8f9; font-size: 0.83rem; font-style: normal; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .pl-review-vs { gap: 0.15rem; }
+  .pl-next-grid { grid-template-columns: 1fr; }
+}

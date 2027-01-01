@@ -478,3 +478,27 @@ class FinancialStatement(Base):
     dividend_per_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
 
     asset: Mapped["Asset"] = relationship()
+
+
+# ---------- Formation : scores des formations thématiques (IA, Actuariat) ----------
+class FormationScore(Base):
+    """Meilleure tentative d'un utilisateur à une formation thématique.
+
+    Contrairement au QCM de placement (une seule passation, fixe le niveau),
+    les formations thématiques sont répétables : on ne conserve que le
+    meilleur score et le nombre de tentatives, pour l'affichage dans la
+    liste des formations.
+    """
+
+    __tablename__ = "formation_scores"
+    __table_args__ = (UniqueConstraint("user_id", "theme", name="uq_formation_score_user_theme"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    theme: Mapped[str] = mapped_column(String(30))          # "ia" | "actuariat"
+    best_score: Mapped[int] = mapped_column(Integer)        # meilleure note obtenue
+    max_score: Mapped[int] = mapped_column(Integer)         # note maximale possible du thème
+    attempts: Mapped[int] = mapped_column(Integer, default=1)  # nombre de tentatives
+    last_done_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    user: Mapped["User"] = relationship()

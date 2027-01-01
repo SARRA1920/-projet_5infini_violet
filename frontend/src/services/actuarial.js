@@ -8,27 +8,31 @@ export function actuarialApi(path, params) {
   return api(`/api/actuarial${path}${query}`);
 }
 
-const percent = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const amount = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const ratio = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Les formats suivent la langue de l'interface (recréés à chaque appel :
+// Intl met en cache en interne, le coût est négligeable).
+import { getLocale, t } from "./i18nStore.js";
+
+const percent = () => new Intl.NumberFormat(getLocale(), { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = () => new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ratio = () => new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const missing = (value) => value === null || value === undefined || Number.isNaN(value);
 
-export const fmtPct = (value) => (missing(value) ? "—" : percent.format(value));
-export const fmtAmount = (value) => (missing(value) ? "—" : amount.format(value));
-export const fmtRatio = (value) => (missing(value) ? "—" : ratio.format(value));
-const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
-export const fmtCompact = (value) => (missing(value) ? "—" : compact.format(value));
+export const fmtPct = (value) => (missing(value) ? "—" : percent().format(value));
+export const fmtAmount = (value) => (missing(value) ? "—" : amount().format(value));
+export const fmtRatio = (value) => (missing(value) ? "—" : ratio().format(value));
+const compact = () => new Intl.NumberFormat(getLocale(), { notation: "compact", maximumFractionDigits: 1 });
+export const fmtCompact = (value) => (missing(value) ? "—" : compact().format(value));
 export const fmtNum = (value, digits = 4) =>
-  missing(value) ? "—" : value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  missing(value) ? "—" : value.toLocaleString(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const toneOf = (value) => (missing(value) || value === 0 ? "" : value > 0 ? "up" : "down");
 
 export const ASSET_CLASS_LABELS = {
-  stock: "Actions",
-  bond: "Obligations",
-  commodity: "Matières premières",
-  forex: "Devises",
-  cash: "Liquidités",
+  stock: () => t("Actions"),
+  bond: () => t("Obligations"),
+  commodity: () => t("Matières premières"),
+  forex: () => t("Devises"),
+  cash: () => t("Liquidités"),
 };
 
 export const ASSET_CLASS_COLORS = {
@@ -40,17 +44,17 @@ export const ASSET_CLASS_COLORS = {
 };
 
 export const METHOD_LABELS = {
-  historical: "Historique",
-  parametric: "Paramétrique",
-  monte_carlo: "Monte Carlo",
+  historical: () => t("Historique"),
+  parametric: () => t("Paramétrique"),
+  monte_carlo: () => t("Monte Carlo"),
 };
 
 export const PERIODS = [
-  { value: 63, label: "3 mois" },
-  { value: 126, label: "6 mois" },
-  { value: 252, label: "1 an" },
-  { value: 504, label: "2 ans" },
-  { value: 0, label: "Tout l'historique" },
+  { value: 63, label: () => t("3 mois") },
+  { value: 126, label: () => t("6 mois") },
+  { value: 252, label: () => t("1 an") },
+  { value: 504, label: () => t("2 ans") },
+  { value: 0, label: () => t("Tout l'historique") },
 ];
 
 // Saisie en pourcentage ("3,5") -> fraction (0.035) ; null si vide ou invalide.
@@ -71,8 +75,8 @@ export function postActuarial(path, body) {
 }
 
 export const DATA_SOURCE_LABELS = {
-  real_market_data: "Données de marché réelles",
-  synthetic: "Données synthétiques",
-  user_assumption: "Hypothèse utilisateur",
-  simulated: "Résultat simulé",
+  real_market_data: () => t("Données de marché réelles"),
+  synthetic: () => t("Données synthétiques"),
+  user_assumption: () => t("Hypothèse utilisateur"),
+  simulated: () => t("Résultat simulé"),
 };
